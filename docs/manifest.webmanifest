@@ -1,7 +1,6 @@
 {
  "name": "Prize chart",
  "short_name": "Prize chart",
- "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "any",

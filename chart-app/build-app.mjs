@@ -38,7 +38,7 @@ const at = html.indexOf('</head>');            // the first one is the real end 
 if (at < 0 || at > 6000) throw new Error('the head was not where it was expected');
 html = html.slice(0, at) + head + '\n' + html.slice(at);
 fs.writeFileSync(path.join(out, 'index.html'), html);
-fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({ name: 'Prize chart', short_name: 'Prize chart', start_url: './', scope: './', display: 'standalone', orientation: 'any', background_color: '#F4F6FC', theme_color: '#0A1A5C',
+fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({ name: 'Prize chart', short_name: 'Prize chart', scope: './', display: 'standalone', orientation: 'any', background_color: '#F4F6FC', theme_color: '#0A1A5C',
   icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }, null, 1));
 fs.writeFileSync(path.join(out, 'sw.js'), `// Keeps the last copy of the app so it still opens with no internet. Fresh from the network whenever there is one.
 const KEEP = 'prize-chart-1';

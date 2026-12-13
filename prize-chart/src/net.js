@@ -101,7 +101,7 @@
     if (m){
       if (lsGet(CODEK) !== m[1]){ lsSet(CACHEK, null); lsSet(QUEUEK, []); }
       lsSet(CODEK, m[1]);
-      try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      /* the code stays in the address, so an icon added to the home screen from here opens straight in */
     }
     NET.code = String(lsGet(CODEK) || '');
     NET.queue = lsGet(QUEUEK); if (!Array.isArray(NET.queue)) NET.queue = [];
