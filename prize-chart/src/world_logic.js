@@ -1,0 +1,415 @@
+  /* ================= Star Island: a small 3D world the two of them explore together ================= */
+  /* This part is plain sums with no drawing: the map, walking and jumping, the places to win stars and their questions.
+     The drawing and the controls are further down, in the page part. Distances are in blocks; x runs east, z runs south, y is up. */
+  var ISLE = (function(){
+    var CELL = 2, X0 = -50, Z0 = -28, GW = 50, GH = 28, DEEP = -3, STEP = 0.65, RAD = 0.36, TALL = 1.7, SPEED = 6.2, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
+    var STAR_IDS = ['r1', 'r2', 'r3', 'r4', 'hill', 'river', 'words'];
+    var RINGS = [{ id: 'r1', x: -11, z: -3 }, { id: 'r2', x: 11, z: -3 }, { id: 'r3', x: -11, z: 10 }, { id: 'r4', x: 11, z: 10 }];
+    var MEN = [[-3, -4.6], [0, -5.2], [3, -4.6]];                                 /* where a ring's three snowmen stand, from its middle */
+    var CROSS = [
+      { id: 'river', kind: 'count', x0: 23, dx: 2, cols: 6, lanes: [-4, 4] },     /* stepping stones east, to the East Isle */
+      { id: 'words', kind: 'spell', x0: -23, dx: -2, cols: 7, lanes: [-4, 4] }    /* letter stones west, to the Word Islet */
+    ];
+    var HILL = { x: 0, z: -15, top: 4, py: 4.4, half: 1.2, plats: [[-4.3, -19.4], [0, -21.1], [4.3, -19.4]], steps: [[-7.5, 1], [-9.5, 2], [-11.5, 3]] };      /* steps: half-height blocks up the front, so the hill can be walked up */
+    var PADS = [[37, -7], [45, -7]], BRIDGE = [[41, -11], [41, -13], [41, -15]], TEAM = { x: 41, z: -18 };
+    var SPAWN = [[-2, 8], [2, 8]], TREE = { x: 0, z: -2 };
+    var GEMS = [[-2, 5], [2, 5], [6, 0], [10, 0], [14, 0], [18, 0], [-6, 0], [-10, 0], [-14, 0], [-18, 0], [0, -6], [0, -8.6], [0, -10.6], [-6.5, 8.5], [6.5, 8.5], [-6.5, -4.2], [6.5, -4.2],
+      [40, 3], [44, 2], [37, 0], [-41, 2.2], [-43, 2.2], [-41, -2.2], [-43, -2.2]];
+    var LOOKALIKE = { a: 'eo', b: 'dp', c: 'eo', d: 'bp', e: 'ai', f: 'tl', g: 'qy', h: 'nk', i: 'lj', j: 'iy', k: 'hx', l: 'it', m: 'nw', n: 'mu', o: 'ac', p: 'qb', q: 'pg', r: 'nv', s: 'zc', t: 'fl', u: 'nv', v: 'uw', w: 'vm', x: 'kz', y: 'gv', z: 'sx' };
+    var HGT = null, DECOR = null, SOLID = null, PF = 0, PW = false, PS = false;
+
+    /* ---------- the map: one height for every 2 by 2 square. Water is anything below 0. ---------- */
+    function cellH(cx, cz){
+      var d = Math.sqrt(cx * cx + cz * cz * 1.08), a = Math.atan2(cz, cx), edge = 21.6 + 1.2 * Math.sin(3 * a + 0.6) + 0.8 * Math.sin(5 * a + 2.1), h = DEEP, ax = Math.abs(cx), az = Math.abs(cz), dh;
+      if (d < edge) h = d > edge - 3 ? 0.4 : 1;
+      if (az < 9 && ax < 22) h = Math.max(h, ax > 19 ? 0.4 : 1);                               /* straight shores where the stones start */
+      if (az < 10 && ax > 22 && ax < 34) h = DEEP;                                             /* the two channels */
+      dh = Math.sqrt(cx * cx + (cz + 15) * (cz + 15));
+      if (h >= 1){ if (dh < 2.9) h = 4; else if (dh < 5.2) h = 3; else if (dh < 7.6) h = 2; }  /* Jump Hill */
+      if (cx > 34 && cx < 48 && az < 10) h = (cx < 36 || cx > 46 || az > 8) ? 0.4 : 1;         /* East Isle */
+      if (cx > 38 && cx < 44 && cz > -20 && cz < -16) h = 0.9;                                 /* Star Rock */
+      if (cx < -36 && cx > -48 && az < 8) h = (cx > -38 || cx < -46 || az > 6) ? 0.4 : 1;      /* Word Islet */
+      return h;
+    }
+    function heights(){
+      var i, j;
+      if (!HGT){ HGT = []; for (j = 0; j < GH; j++) for (i = 0; i < GW; i++) HGT.push(cellH(X0 + CELL * i + 1, Z0 + CELL * j + 1)); }
+      return HGT;
+    }
+    function groundAt(x, z){
+      var i = Math.floor((x - X0) / CELL), j = Math.floor((z - Z0) / CELL);
+      return (i < 0 || j < 0 || i >= GW || j >= GH) ? DEEP : heights()[j * GW + i];
+    }
+    function lcg(seed){ var s = seed >>> 0; return function(){ s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+    /* Trees, rocks, lamps and presents. They are the same every game, and stay off the paths and away from the places to play. */
+    function decor(){
+      var r, out, tries, a, d, x, z;
+      function free(x, z, gap, tall){
+        var h = groundAt(x, z);
+        if (tall && z > -8.5 && z < 14.5 && Math.abs(x) < 15.5) return false;                                       /* tall trees keep to the edges, out of the way of the view */
+        if ((h !== 1 && h !== 0.4) || groundAt(x + 1.3, z) < 0.3 || groundAt(x - 1.3, z) < 0.3 || groundAt(x, z + 1.3) < 0.3 || groundAt(x, z - 1.3) < 0.3) return false;
+        if (Math.abs(z) < 3 || (Math.abs(x) < 3 && z < 11) || x * x + z * z < 64) return false;                    /* the paths and the square */
+        if (Math.abs(z) < 9.2 && Math.abs(x) > 15.5) return false;                                                  /* the shores by the stones */
+        if (x * x + (z + 15) * (z + 15) < 88) return false;                                                         /* the hill */
+        if (RINGS.some(function(g){ return Math.abs(x - g.x) < 5.6 && z > g.z - 7.6 && z < g.z + 5; })) return false;
+        if (Math.abs(x) < 6 && z > 4 && z < 12) return false;                                                       /* where they start */
+        if (GEMS.some(function(g){ return Math.abs(x - g[0]) < 1.9 && Math.abs(z - g[1]) < 1.9; })) return false;
+        return !out.some(function(o){ var dx = o.x - x, dz = o.z - z; return dx * dx + dz * dz < gap * gap; });
+      }
+      if (DECOR) return DECOR;
+      r = lcg(11); out = []; tries = 0;
+      while (out.length < 22 && tries++ < 1500){ a = r() * 6.2832; d = 8 + r() * 13; x = Math.round(Math.cos(a) * d * 10) / 10; z = Math.round(Math.sin(a) * d * 10) / 10; if (free(x, z, 3.4, true)) out.push({ t: 'pine', x: x, z: z, s: 0.85 + Math.round(r() * 50) / 100 }); }
+      tries = 0;
+      while (out.length < 30 && tries++ < 1500){ a = r() * 6.2832; d = 8 + r() * 13; x = Math.round(Math.cos(a) * d * 10) / 10; z = Math.round(Math.sin(a) * d * 10) / 10; if (free(x, z, 2.6)) out.push({ t: 'rock', x: x, z: z, s: 0.5 + Math.round(r() * 35) / 100 }); }
+      tries = 0; a = out.length + 10;
+      while (out.length < a && tries++ < 1500){ d = r() * 6.2832; x = Math.round(Math.cos(d) * (7 + r() * 12) * 10) / 10; z = Math.round(Math.sin(d) * (7 + r() * 12) * 10) / 10; if (free(x, z, 2.4)) out.push({ t: 'bush', x: x, z: z, s: 0.8 + Math.round(r() * 40) / 100 }); }
+      out.push({ t: 'pine', x: 45.2, z: 5.6, s: 1.05 }, { t: 'pine', x: 37.6, z: 6.4, s: 0.9 }, { t: 'rock', x: 44.6, z: -2.4, s: 0.6 },
+        { t: 'pine', x: -39.6, z: -5.4, s: 1 }, { t: 'house', x: -44.8, z: -4.4, s: 1 }, { t: 'chest', x: -42, z: 0, s: 1 },
+        { t: 'lamp', x: -5.6, z: 5.4, s: 1 }, { t: 'lamp', x: 5.6, z: 5.4, s: 1 }, { t: 'lamp', x: -5.6, z: -6.4, s: 1 }, { t: 'lamp', x: 5.6, z: -6.4, s: 1 },
+        { t: 'lamp', x: 18.4, z: -7.6, s: 1 }, { t: 'lamp', x: -18.4, z: -7.6, s: 1 }, { t: 'lamp', x: 37, z: -3.4, s: 1 },
+        { t: 'gift', x: -2.5, z: 0.3, s: 1, c: 0 }, { t: 'gift', x: 2.4, z: 0.1, s: 0.9, c: 1 }, { t: 'gift', x: -1.3, z: 1, s: 0.8, c: 2 }, { t: 'gift', x: 1.5, z: 1.1, s: 1.05, c: 3 });
+      return (DECOR = out);
+    }
+    /* The things you cannot walk through, as boxes: [x0, x1, z0, z1, y0, y1]. */
+    function solids(){
+      if (SOLID) return SOLID;
+      SOLID = [[TREE.x - 1.5, TREE.x + 1.5, TREE.z - 1.5, TREE.z + 1.5, 0, 9]];
+      HILL.steps.forEach(function(s){ SOLID.push([HILL.x - 1, HILL.x + 1, s[0] - 0.5, s[0] + 0.5, s[1], s[1] + 0.5]); });
+      decor().forEach(function(o){
+        var y = groundAt(o.x, o.z), w = o.t === 'pine' ? 0.5 * o.s : o.t === 'bush' ? 0.5 * o.s : o.t === 'rock' ? o.s : o.t === 'lamp' ? 0.22 : o.t === 'house' ? 1.6 : o.t === 'chest' ? 0.8 : 0.46 * o.s;
+        var top = o.t === 'pine' ? 4 : o.t === 'bush' ? 0.75 * o.s : o.t === 'rock' ? o.s * 1.15 : o.t === 'lamp' ? 3 : o.t === 'house' ? 5 : o.t === 'chest' ? 0.9 : 0.6 * o.s;
+        SOLID.push([o.x - w, o.x + w, o.z - w, o.z + w, y, y + top]);
+      });
+      return SOLID;
+    }
+
+    /* ---------- standing, walls and falling ---------- */
+    function stoneUp(L, col, row){ return L.st !== 'idle' && !L.gone[col][row]; }
+    function stoneSafe(L, col, row){ return L.st === 'done' || col >= L.n || (col <= L.at && row === L.right[col]); }
+    /* One point on the map. Sets PF, the highest floor that can be stepped onto from height y, and PW, whether something stands in the way. */
+    function probe(g, x, z, y){
+      var S = solids(), i, b, h = groundAt(x, z), L, c, col, row, top;
+      PF = DEEP; PW = false; PS = false;
+      if (h > y + STEP) PW = true; else { PF = h; PS = h >= 0.3; }
+      for (i = 0; i < S.length; i++){
+        b = S[i];
+        if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]){ if (b[5] > y + STEP){ if (b[4] < y + TALL) PW = true; } else if (b[5] > PF){ PF = b[5]; PS = false; } }
+      }
+      if (!g) return;
+      for (i = 0; i < g.lanes.length; i++){
+        L = g.lanes[i]; c = CROSS[L.ci]; col = Math.round((x - c.x0) / c.dx); row = Math.round((z - L.z) / 2) + 1;
+        if (col >= 0 && col < c.cols && row >= 0 && row <= 2 && stoneUp(L, col, row)){ if (STONE > y + STEP) PW = true; else if (STONE > PF){ PF = STONE; PS = stoneSafe(L, col, row); } }
+      }
+      if (g.bridge) for (i = 0; i < BRIDGE.length; i++){
+        b = BRIDGE[i];
+        if (Math.abs(x - b[0]) <= 1 && Math.abs(z - b[1]) <= 1){ if (STONE > y + STEP) PW = true; else if (STONE > PF){ PF = STONE; PS = true; } }
+      }
+      for (i = 0; i < 3; i++){
+        b = HILL.plats[i]; top = HILL.py;
+        if (!g.hill.gone[i] && Math.abs(x - b[0]) <= HILL.half && Math.abs(z - b[1]) <= HILL.half){ if (top > y + STEP){ if (top - 0.45 < y + TALL) PW = true; } else if (top > PF){ PF = top; PS = false; } }
+      }
+    }
+    var RING9 = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+    function floorAt(g, x, z, y){
+      var best = DEEP, i;
+      for (i = 0; i < 9; i++){ probe(g, x + RING9[i][0] * RAD * 0.9, z + RING9[i][1] * RAD * 0.9, y); if (PF > best) best = PF; }
+      return best;
+    }
+    function blockedAt(g, x, z, y){
+      var i;
+      for (i = 0; i < 5; i++){ probe(g, x + RING9[i][0] * RAD, z + RING9[i][1] * RAD, y); if (PW) return true; }
+      return false;
+    }
+    function turnTo(a, b, k){ var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * Math.min(1, k); }
+    /* One player, one small step of time: walk, bump into things, jump, fall, and pop back to dry land after a splash. */
+    function stepPlayer(g, p, dt){
+      var c = p.ctl, m = Math.sqrt(c.mx * c.mx + c.mz * c.mz), k = Math.min(1, dt * 12), tx, tz, nx, nz, f, sp;
+      if (p.dead > 0){
+        p.dead -= dt;
+        if (p.dead <= 0){ p.x = p.safe.x; p.y = p.safe.y; p.z = p.safe.z; p.vx = p.vy = p.vz = 0; p.ground = true; p.dead = 0; g.ev.push({ k: 'back', p: p.id }); }
+        return;
+      }
+      if (m > 1){ c.mx /= m; c.mz /= m; }
+      tx = c.mx * SPEED; tz = c.mz * SPEED;
+      p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k;
+      nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else p.vx = 0;
+      nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else p.vz = 0;
+      if (c.jump){ p.jbuf = 0.16; c.jump = false; } else if (p.jbuf > 0) p.jbuf -= dt;
+      f = floorAt(g, p.x, p.z, p.y);
+      if (p.ground){
+        if (f < p.y - STEP){ p.ground = false; p.coy = 0.12; p.vy = 0; }
+        else p.y = f;
+      }
+      if (!p.ground){
+        if (p.coy > 0) p.coy -= dt;
+        p.vy -= GRAV * dt; p.y += p.vy * dt; p.air += dt;
+        f = floorAt(g, p.x, p.z, p.y);
+        if (p.vy <= 0 && p.y <= f){ p.y = f; p.vy = 0; p.ground = true; if (p.air > 0.25) g.ev.push({ k: 'land', p: p.id }); p.air = 0; }
+      }
+      if (p.jbuf > 0 && (p.ground || p.coy > 0)){ p.vy = JUMP; p.ground = false; p.coy = 0; p.jbuf = 0; p.air = 0; g.ev.push({ k: 'jump', p: p.id }); }
+      sp = Math.sqrt(p.vx * p.vx + p.vz * p.vz);
+      if (sp > 0.6){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 14); if (p.ground) p.walk += sp * dt * 1.9; }
+      p.speed = sp;
+      if (p.ground){ probe(g, p.x, p.z, p.y); if (PS && Math.abs(PF - p.y) < 0.02){ p.safe.x = p.x; p.safe.y = p.y; p.safe.z = p.z; } }
+      if (p.y < -0.45){ p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
+    }
+
+    /* ---------- questions ---------- */
+    function nextQ(g, p){
+      if (p.qi >= p.qs.length){ p.qs = p.kid === 'harry' ? harryGame({ tables: p.tables, op: 'both', questions: 12 }, g.rnd) : effieGame({ skills: p.skills, questions: 12 }, g.rnd); p.qi = 0; }
+      return p.qs[p.qi++];
+    }
+    /* Three answers: the right one and two near misses. */
+    function three(q, rnd){ var o = snowOptions(q, rnd).filter(function(v){ return v !== q.num; }).slice(0, 2); o.push(q.num); return shuffle(o, rnd); }
+    /* Two wrong numbers for a counting stone: counting on by one by mistake, and one other near miss.
+       A wrong stone never shows a number from the count itself, so the next number is only ever on the next row of stones. */
+    function countWrong(v, s, rnd){
+      var seen = {}, rest = [v - s + 1, v + 1, v - 1, v + 2, v - 2, v + 3].filter(function(x){ var ok = x > 0 && x % s !== 0 && !seen[x]; seen[x] = 1; return ok; }), a = rest.shift();
+      return [a, pick(rest.slice(0, 3), rnd)];
+    }
+    /* Two wrong letters: one that looks or sounds like the right one, and one other. Never a letter that comes just before or after in the word. */
+    function letterWrong(ch, rnd, avoid){
+      var no = ch + (avoid || ''), like = (LOOKALIKE[ch] || 'ae').split('').filter(function(x){ return no.indexOf(x) < 0; }), abc = 'abcdefghijklmnopqrstuvwxyz', a = like.length ? like[Math.floor(rnd() * like.length)] : '', b = '', n = 0;
+      while ((!a || no.indexOf(a) >= 0) && n++ < 60) a = abc.charAt(Math.floor(rnd() * 26));
+      n = 0;
+      while ((!b || b === a || no.indexOf(b) >= 0) && n++ < 60) b = abc.charAt(Math.floor(rnd() * 26));
+      return [a, b];
+    }
+    function wordPool(p){ return (p.words && p.words.length ? p.words : TWORDS[p.kid]).filter(function(w){ return w.length >= 3 && w.length <= 7; }); }
+    function stoneXZ(L, col, row){ var c = CROSS[L.ci]; return [c.x0 + c.dx * col, L.z + (row - 1) * 2]; }
+    /* Sets a row of stones up for one child: counting in steps for the river, or the letters of a word for the Word Islet.
+       The right stone in each row is never more than one place across from the last, so there is always a way to walk on. */
+    function openLane(g, L, p){
+      var c = CROSS[L.ci], r = g.rnd, seq = [], i, row, v, w, col, opt;
+      if (c.kind === 'count'){ L.step = pick(p.steps && p.steps.length ? p.steps : (p.kid === 'harry' ? [3, 4] : [10, 2, 5]), r); for (i = 1; i <= c.cols; i++) seq.push(i * L.step); L.word = ''; }
+      else { L.word = pick(wordPool(p), r); seq = L.word.split(''); L.step = 0; }
+      L.n = seq.length; L.seq = seq; L.vals = []; L.right = []; L.gone = []; L.miss = []; L.at = -1; L.owner = p.id; L.st = 'live';
+      row = Math.floor(r() * 3);
+      for (col = 0; col < c.cols; col++){
+        if (col < L.n){
+          if (col){ opt = [row - 1, row, row + 1].filter(function(x){ return x >= 0 && x <= 2; }); row = pick(opt, r); }
+          w = c.kind === 'count' ? countWrong(seq[col], L.step, r) : letterWrong(seq[col], r, (seq[col - 1] || '') + (seq[col + 1] || ''));
+          v = [w[0], w[1], w[1]]; if (row === 0) v = [seq[col], w[0], w[1]]; else if (row === 1) v = [w[0], seq[col], w[1]]; else v = [w[0], w[1], seq[col]];
+          L.vals.push(v); L.right.push(row);
+        } else { L.vals.push(['', '', '']); L.right.push(-1); }
+        L.gone.push([false, false, false]); L.miss.push(0);
+      }
+      g.ev.push({ k: 'lane', p: p.id, ci: L.ci, li: L.li });
+    }
+
+    /* ---------- a game ---------- */
+    function newPlayer(kid, slot, o){
+      var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
+      o = o || {};
+      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false }, safe: { x: sp[0], y: y, z: sp[1] },
+        walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, qs: [], qi: 0 };
+    }
+    function newGame(kids, opts, rnd){
+      var g = { t: 0, rnd: rnd || Math.random, players: [], stars: {}, got: 0, need: 0, team: false, bridge: false, lit: false, pad: [false, false], gems: {}, gemN: 0, ev: [], rings: [], lanes: [], lead: 0,
+        hill: { owner: '', q: null, opts: [], gone: [false, false, false], gold: -1, miss: 0 } };
+      opts = opts || {};
+      kids.forEach(function(k, i){ g.players.push(newPlayer(k, i, opts[k])); });
+      g.need = kids.length * STAR_IDS.length + 1;
+      RINGS.forEach(function(r){ g.rings.push({ id: r.id, x: r.x, z: r.z, owner: '', q: null, opts: [], gone: [true, true, true], miss: 0, wait: 0, by: {} }); });
+      CROSS.forEach(function(c, ci){ c.lanes.forEach(function(lz, li){ g.lanes.push({ ci: ci, li: li, z: lz, st: 'idle', owner: '', n: 0, seq: [], vals: [], right: [], gone: [], miss: [], at: -1, word: '', step: 0 }); }); });
+      return g;
+    }
+    function byId(g, id){ var i; for (i = 0; i < g.players.length; i++) if (g.players[i].id === id) return g.players[i]; return null; }
+    function near(p, x, z, r){ var dx = p.x - x, dz = p.z - z; return dx * dx + dz * dz < r * r; }
+    function has(g, p, id){ return !!g.stars[id + '|' + p.id]; }
+    function starsOf(g, pid){ var n = 0, k; for (k in g.stars) if (k.split('|')[1] === pid) n++; return n; }
+    function allIn(g){ var i; if (!g.team) return false; for (i = 0; i < g.players.length; i++) if (starsOf(g, g.players[i].id) < STAR_IDS.length) return false; return true; }
+    function giveStar(g, p, id){
+      var k = id + '|' + p.id;
+      if (g.stars[k]) return;
+      g.stars[k] = 1; g.got++; p.stars = starsOf(g, p.id) + (g.team ? 1 : 0);
+      g.ev.push({ k: 'star', p: p.id, st: id });
+      if (!g.lit && allIn(g)){ g.lit = true; g.ev.push({ k: 'lit' }); }
+    }
+    function askRing(g, R, p){ R.q = nextQ(g, p); R.opts = three(R.q, g.rnd); R.gone = [false, false, false]; R.miss = 0; R.wait = 0; g.ev.push({ k: 'ask', p: p.id, st: R.id }); }
+    /* A snowman was hit, by a tap or by walking into it. */
+    function answer(g, pid, i){
+      var p = byId(g, pid), R, n;
+      if (!p || !p.task || p.task === 'hill') return false;
+      R = g.rings.filter(function(x){ return x.id === p.task; })[0];
+      if (!R || R.owner !== pid || !R.q || R.wait > 0 || R.gone[i] || i < 0 || i > 2) return false;
+      if (R.opts[i] === R.q.num){
+        p.answered++; if (!R.miss) p.right++;
+        n = R.by[pid] = (R.by[pid] || 0) + 1;
+        g.ev.push({ k: 'right', p: pid, st: R.id, i: i, q: R.q, first: !R.miss });
+        R.gone = [true, true, true];
+        if (n >= 3){ R.owner = ''; R.q = null; p.task = ''; giveStar(g, p, R.id); } else R.wait = 1;
+      } else { R.gone[i] = true; R.miss++; g.ev.push({ k: 'wrong', p: pid, st: R.id, i: i, q: R.q }); }
+      return true;
+    }
+    /* Everything that is not walking: rings, stones, the hill, the gems, the two squares and the bridge. */
+    function places(g, dt){
+      var H = g.hill, i, j, p, R, L, c, col, row, s, zx, k, on, n;
+      function locals(fn){ var a; for (a = 0; a < g.players.length; a++) if (g.players[a].local && g.players[a].dead <= 0) fn(g.players[a]); }
+      /* rings: one child at a time. Stand in the ring and three snowmen pop up. Three right answers win the star. */
+      for (i = 0; i < g.rings.length; i++){
+        R = g.rings[i];
+        if (R.owner){
+          p = byId(g, R.owner);
+          if (!p || has(g, p, R.id) || !near(p, R.x, R.z, 7.5)){ if (p && p.task === R.id) p.task = ''; R.owner = ''; R.q = null; R.gone = [true, true, true]; g.ev.push({ k: 'left', st: R.id }); continue; }
+          if (R.wait > 0){ R.wait -= dt; if (R.wait <= 0) askRing(g, R, p); continue; }
+          for (j = 0; j < 3; j++) if (!R.gone[j] && p.dead <= 0 && near(p, R.x + MEN[j][0], R.z + MEN[j][1], 1.15)){ answer(g, p.id, j); break; }
+        } else locals(function(q){ if (!R.owner && !q.task && q.ground && near(q, R.x, R.z, 1.9) && !has(g, q, R.id)){ R.owner = q.id; q.task = R.id; askRing(g, R, q); } });
+      }
+      /* stepping stones */
+      for (i = 0; i < g.lanes.length; i++){
+        L = g.lanes[i]; c = CROSS[L.ci]; zx = c.x0 - c.dx;
+        if (L.st === 'idle'){
+          locals(function(q){
+            if (L.st === 'idle' && q.ground && Math.abs(q.x - zx) < 1.6 && Math.abs(q.z - L.z) < 3.1 && !has(g, q, c.id) && !g.lanes.some(function(o){ return o.ci === L.ci && o.st === 'live' && o.owner === q.id; })) openLane(g, L, q);
+          });
+        } else if (L.st === 'live'){
+          p = byId(g, L.owner);
+          if (!p || !p.local || p.dead > 0 || !p.ground || Math.abs(p.y - STONE) > 0.12) continue;
+          col = Math.round((p.x - c.x0) / c.dx) + 0; row = Math.round((p.z - L.z) / 2) + 1;      /* adding 0 turns a minus nought into a plain nought */
+          if (col < 0 || col >= L.n || row < 0 || row > 2 || L.gone[col][row]) continue;
+          s = stoneXZ(L, col, row);
+          if (Math.abs(p.x - s[0]) > 0.72 || Math.abs(p.z - s[1]) > 0.72) continue;
+          if (row === L.right[col]){
+            if (col > L.at){
+              for (k = L.at + 1; k <= col; k++){ p.answered++; if (!L.miss[k]) p.right++; }
+              L.at = col; g.ev.push({ k: 'step', p: p.id, ci: L.ci, li: L.li, col: col, row: row, v: L.seq[col] });
+              if (col === L.n - 1){
+                L.st = 'done';
+                for (k = 0; k < L.n; k++) for (j = 0; j < 3; j++) L.gone[k][j] = j !== L.right[k];
+                giveStar(g, p, c.id);
+              }
+            }
+          } else { L.gone[col][row] = true; L.miss[col]++; g.ev.push({ k: 'crack', p: p.id, ci: L.ci, li: L.li, col: col, row: row }); }
+        }
+      }
+      /* the hill: get to the top, then jump onto the right answer */
+      if (H.owner){
+        p = byId(g, H.owner);
+        if (!p || has(g, p, 'hill') || !near(p, HILL.x, HILL.z, 16)){ if (p && p.task === 'hill') p.task = ''; H.owner = ''; H.q = null; }
+        else if (p.ground && p.dead <= 0 && Math.abs(p.y - HILL.py) < 0.12) for (j = 0; j < 3; j++){
+          if (!H.gone[j] && Math.abs(p.x - HILL.plats[j][0]) < HILL.half - 0.15 && Math.abs(p.z - HILL.plats[j][1]) < HILL.half - 0.15){
+            if (H.opts[j] === H.q.num){ p.answered++; if (!H.miss) p.right++; H.gold = j; g.ev.push({ k: 'right', p: p.id, st: 'hill', i: j, q: H.q, first: !H.miss }); H.owner = ''; H.q = null; p.task = ''; giveStar(g, p, 'hill'); }
+            else { H.gone[j] = true; H.miss++; g.ev.push({ k: 'wrong', p: p.id, st: 'hill', i: j, q: H.q }); }
+            break;
+          }
+        }
+      } else locals(function(q){
+        if (!H.owner && !q.task && q.ground && q.y > HILL.top - 0.1 && Math.abs(q.x - HILL.x) < 2.1 && Math.abs(q.z - HILL.z) < 3.1 && !has(g, q, 'hill')){
+          H.owner = q.id; q.task = 'hill'; H.q = nextQ(g, q); H.opts = three(H.q, g.rnd); H.gone = [false, false, false]; H.gold = -1; H.miss = 0; g.ev.push({ k: 'ask', p: q.id, st: 'hill' });
+        }
+      });
+      /* gems */
+      locals(function(q){
+        var a, gy;
+        for (a = 0; a < GEMS.length; a++) if (!g.gems[a] && near(q, GEMS[a][0], GEMS[a][1], 1.05)){ gy = groundAt(GEMS[a][0], GEMS[a][1]); if (q.y > gy - 0.6 && q.y < gy + 1.8){ g.gems[a] = q.id; g.gemN++; q.gems++; g.ev.push({ k: 'gem', p: q.id, i: a }); } }
+      });
+      /* the two yellow squares: everyone playing has to stand on one at the same time, then the bridge stays for good */
+      on = [false, false]; n = 0;
+      for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (p.dead <= 0) for (j = 0; j < 2; j++) if (!on[j] && near(p, PADS[j][0], PADS[j][1], 1.1) && Math.abs(p.y - 1) < 0.3){ on[j] = true; n++; break; } }
+      g.pad = on;
+      if (!g.bridge && n >= Math.min(2, g.players.length)){ g.bridge = true; g.ev.push({ k: 'bridge' }); }
+      if (g.bridge && !g.team) for (i = 0; i < g.players.length; i++){
+        p = g.players[i];
+        if (p.dead <= 0 && near(p, TEAM.x, TEAM.z, 1.4)){
+          g.team = true; g.got++;
+          for (j = 0; j < g.players.length; j++) g.players[j].stars = starsOf(g, g.players[j].id) + 1;
+          g.ev.push({ k: 'team', p: p.id });
+          if (!g.lit && allIn(g)){ g.lit = true; g.ev.push({ k: 'lit' }); }
+          break;
+        }
+      }
+    }
+    /* One small step of time for the whole island. Two children on one screen are kept within sight of each other. */
+    function tick(g, dt){
+      var loc = [], was = [], i, a, b, d0, d1;
+      g.t += dt;
+      for (i = 0; i < g.players.length; i++) if (g.players[i].local){ loc.push(g.players[i]); was.push([g.players[i].x, g.players[i].z]); }
+      for (i = 0; i < loc.length; i++) stepPlayer(g, loc[i], dt);
+      if (loc.length === 2 && loc[0].dead <= 0 && loc[1].dead <= 0){
+        a = loc[0]; b = loc[1];
+        d1 = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+        if (d1 > LEASH){
+          d0 = Math.sqrt((was[0][0] - was[1][0]) * (was[0][0] - was[1][0]) + (was[0][1] - was[1][1]) * (was[0][1] - was[1][1]));
+          if (d1 > d0){ a.x = was[0][0]; a.z = was[0][1]; b.x = was[1][0]; b.z = was[1][1]; a.vx = a.vz = b.vx = b.vz = 0; if (g.t - g.lead > 4){ g.lead = g.t; g.ev.push({ k: 'leash' }); } }
+        }
+      }
+      places(g, dt);
+    }
+
+    /* ---------- two iPads in one island: the other child is drawn here, but is walked on their own iPad ---------- */
+    function recount(g){
+      var i, p;
+      g.need = g.players.length * STAR_IDS.length + 1; g.got = g.team ? 1 : 0;
+      for (i = 0; i < g.players.length; i++){ p = g.players[i]; p.stars = starsOf(g, p.id) + (g.team ? 1 : 0); g.got += starsOf(g, p.id); }
+      if (!g.lit && allIn(g)){ g.lit = true; g.ev.push({ k: 'lit' }); }
+    }
+    function addRemote(g, kid){
+      var p = byId(g, kid);
+      if (p) return p.local ? null : p;
+      if (g.players.length >= 2 || g.lit) return null;
+      p = newPlayer(kid, g.players.length, {}); p.local = false; p.tx = p.x; p.ty = p.y; p.tz = p.z; p.tyaw = 0; p.seen = g.t;
+      g.players.push(p); recount(g); g.ev.push({ k: 'peer', p: kid, on: true });
+      return p;
+    }
+    function dropRemote(g, kid){
+      var i;
+      for (i = 0; i < g.players.length; i++) if (g.players[i].id === kid && !g.players[i].local){
+        g.players.splice(i, 1);
+        g.lanes.forEach(function(L){ if (L.owner === kid && L.st === 'live'){ L.st = 'idle'; L.owner = ''; } });
+        g.ev.push({ k: 'peer', p: kid, on: false }); recount(g);
+        return true;
+      }
+      return false;
+    }
+    /* What this iPad tells the other about its own child. */
+    function share(g, p){
+      var st = [], gm = [], ln = [], k;
+      for (k in g.stars) if (k.split('|')[1] === p.id) st.push(k.split('|')[0]);
+      for (k in g.gems) gm.push(+k);
+      g.lanes.forEach(function(L){ if (L.owner === p.id && L.st !== 'idle') ln.push({ ci: L.ci, li: L.li, st: L.st, n: L.n, seq: L.seq, vals: L.vals, right: L.right, gone: L.gone, at: L.at, word: L.word, step: L.step }); });
+      return { k: p.id, st: st, gm: gm, br: g.bridge, tm: g.team, n: p.answered, r: p.right, ln: ln };
+    }
+    /* What the other iPad says its child has won. Stars, gems, the bridge and the team star are only ever added, so the two iPads always end up agreeing. */
+    function merge(g, kid, d){
+      var p = byId(g, kid);
+      if (!p || p.local || !d) return;
+      (Array.isArray(d.st) ? d.st : []).forEach(function(id){ var k = id + '|' + kid; if (STAR_IDS.indexOf(id) >= 0 && !g.stars[k]){ g.stars[k] = 1; g.ev.push({ k: 'star', p: kid, st: id }); } });
+      (Array.isArray(d.gm) ? d.gm : []).forEach(function(n){ if (isNum(n) && n >= 0 && n < GEMS.length && !g.gems[n]){ g.gems[n] = kid; g.gemN++; } });
+      if (d.br && !g.bridge){ g.bridge = true; g.ev.push({ k: 'bridge' }); }
+      if (d.tm && !g.team){ g.team = true; g.ev.push({ k: 'team', p: kid }); }
+      if (isNum(d.n)) p.answered = d.n;
+      if (isNum(d.r)) p.right = d.r;
+      (Array.isArray(d.ln) ? d.ln : []).forEach(function(m){
+        var L = m ? g.lanes.filter(function(x){ return x.ci === m.ci && x.li === m.li; })[0] : null, c = L ? CROSS[L.ci] : null;
+        if (!L || (m.st !== 'live' && m.st !== 'done') || !Array.isArray(m.vals) || !Array.isArray(m.right) || !Array.isArray(m.gone) || m.vals.length !== c.cols || m.right.length !== c.cols || m.gone.length !== c.cols) return;
+        if (L.st !== 'idle' && L.owner !== kid && (L.st === 'done' || L.owner < kid)) return;       /* both took the same stones at once: the first name in the alphabet keeps them */
+        L.st = m.st; L.owner = kid; L.n = +m.n || 0; L.seq = m.seq || []; L.vals = m.vals; L.right = m.right; L.gone = m.gone; L.miss = L.right.map(function(){ return 0; }); L.at = isNum(m.at) ? m.at : -1; L.word = String(m.word || ''); L.step = +m.step || 0;
+      });
+      recount(g);
+    }
+
+    /* ---------- the result, as a code like every other game ---------- */
+    /* Stars and how many questions go in the spare bits. Harry's code is marked by its place bits; Effie's by the top bit. Bit 9 says they played together. */
+    function isleCode(kid, stars, answered, right, dom, team){
+      var m = Math.max(0, Math.min(8, stars)) | (Math.max(0, Math.min(31, answered)) << 4) | (team ? 512 : 0), g = { kid: kid, right: Math.max(0, Math.min(31, right, answered)), day: dom, nonce: 0 };
+      if (kid === 'harry'){ g.qsel = 3; g.op = 2; g.fast = true; g.mask = m; } else { g.qsel = 0; g.op = 0; g.fast = false; g.mask = 1024 | m; }
+      return g;
+    }
+    function isleDetail(g, d){
+      var m = g.mask & 511, stars = m & 15, n = m >> 4;
+      if (stars < 1 || stars > 8 || !(g.right >= 0) || g.right > n || !(g.day >= 1) || g.day > 31) return null;
+      if (g.kid === 'harry' ? (g.mask > 1023 || g.qsel !== 3 || g.op !== 2 || !g.fast) : (g.mask < 1024 || g.qsel !== 0 || g.op !== 0 || g.fast)) return null;
+      d.place = 'isle'; d.stars = stars; d.questions = n; d.fast = false; d.team = !!(g.mask & 512);
+      if (g.kid === 'harry'){ d.tables = []; d.op = 'isle'; } else d.skills = [];
+      return d;
+    }
+    function isleScore(d){
+      var p = Math.ceil(d.stars / 2), parts = [[d.stars + (d.stars === 1 ? ' star' : ' stars') + ' on Star Island', String(p)]];
+      if (d.stars >= 8){ p += 1; parts.push(['Lit the Star Tree', '+ 1']); }
+      return { points: p, parts: parts };
+    }
+    return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
+      heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
+      countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, merge: merge };
+  })();

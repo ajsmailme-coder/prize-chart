@@ -1,0 +1,19 @@
+:root{
+/* Plan: a squared-paper maths book. Points are gold star stickers stuck in the squares and counted in groups; prizes are tear-off tickets; the diary is ruled paper with a red margin. One ink colour per child. */
+--paper:#f3f6fb;--sheet:#fff;--grid:#cbdbf3;--rule:#a9bbdb;--ink:#17264a;--ink-soft:#52608a;
+--gold:#ffc41f;--gold-deep:#b57400;--red:#d9414f;--harry:#0e8560;--effie:#7650e0;
+--kid:var(--harry);--kid-soft:#d8f2e7;--kid-deep:#0a694b;
+--display:"Grandstander","Chalkboard SE","Comic Sans MS",cursive;--body:"Andika","Verdana","Segoe UI",sans-serif;
+color-scheme:light}
+body[data-kid="effie"]{--kid:var(--effie);--kid-soft:#e9e2ff;--kid-deep:#5133b8}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.45 var(--body);-webkit-tap-highlight-color:transparent}
+body.lock{overflow:hidden}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance}
+h2{font-size:27px;font-weight:900}
+button{-webkit-appearance:none;appearance:none;margin:0;font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--kid);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
