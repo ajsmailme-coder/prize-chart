@@ -140,12 +140,44 @@ function APP(boot){
     { id: 'other', icon: '⭐', name: 'Something else', label: 'Something else' }
   ];
   function reqById(id){ return REQS.filter(function(r){ return r.id === id; })[0] || null; }
-  function reqFields(id, text){
+  /* The Christmas holidays: reading is worth double. */
+  var HOLS = ['2026-12-19', '2027-01-03'];
+  function isHols(day){ return isDay(day) && day >= HOLS[0] && day <= HOLS[1]; }
+  function reqFields(id, text, day){
     var r = reqById(id), t;
     if (!r) return null;
     t = id === 'other' ? String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 40) : '';
-    return { kind: 'bonus', points: 1, label: t || r.label, req: r.id, wait: true };
+    return { kind: 'bonus', points: id === 'read' && isHols(day) ? 2 : 1, label: t || r.label, req: r.id, wait: true };
   }
+  /* Advent: one door a day from 1 to 25 December, each with a little surprise to read and do. */
+  var ADVENT = [
+    ['⭐', 'Star jump!', 'Do 10 star jumps. Count them out loud!'],
+    ['🦌', 'Reindeer fact', 'Reindeer can see light that people cannot see.'],
+    ['🔢', 'Count back', 'Count back from 20 to 0 as fast as you can.'],
+    ['🎨', 'Draw it', 'Draw a snowman with a funny hat.'],
+    ['🐧', 'Penguin walk', 'Walk like a penguin to the door and back.'],
+    ['📖', 'Story time', 'Read a page of a book to a grown-up.'],
+    ['❄️', 'Snow fact', 'No two snowflakes are the same shape.'],
+    ['🤗', 'Kind day', 'Say something kind to someone at home.'],
+    ['🧮', 'Double it', 'What is double 5? What is double 10?'],
+    ['🎵', 'Sing it', 'Sing Jingle Bells with your best voice.'],
+    ['🍪', 'Count the cookies', '3 cookies on a plate, 2 more come. How many now?'],
+    ['✏️', 'Neat letters', 'Write your name in your neatest letters.'],
+    ['🎄', 'Tree spy', 'Count the baubles on your tree.'],
+    ['🦉', 'Owl fact', 'Snowy owls have white feathers to hide in the snow.'],
+    ['🏃', 'Race the clock', 'How many hops can you do in 10 seconds?'],
+    ['🔤', 'Rhyme time', 'Find a word that rhymes with snow.'],
+    ['🧦', 'Sock sort', 'Find 3 pairs of socks that match.'],
+    ['🎁', 'Gift idea', 'Think of a present you could make for someone.'],
+    ['🐻', 'Polar bear fact', 'Polar bears have black skin under white fur.'],
+    ['➗', 'Share it', 'Share 6 sweets between 2 people. How many each?'],
+    ['🌟', 'Wish', 'Tell a grown-up your Christmas wish.'],
+    ['🕯️', 'Quiet time', 'Sit still and count 20 slow breaths.'],
+    ['🎅', 'Santa fact', 'Santa has a long way to go. Can you find the North Pole on a map?'],
+    ['🥕', 'Carrot for Rudolph', 'Get a carrot ready for the reindeer!'],
+    ['🎉', 'Merry Christmas!', 'Give everyone a big hug!']
+  ];
+  function adventFor(day){ var m = /^\d{4}-12-(\d\d)$/.exec(day || ''), n = m ? +m[1] : 0; return n >= 1 && n <= 25 ? { n: n, icon: ADVENT[n - 1][0], title: ADVENT[n - 1][1], text: ADVENT[n - 1][2] } : null; }
   /* Which activities to ask a child about: yesterday's, and today's once it is late enough in the day to have been to
      (3 o'clock on a school day, 10 o'clock at the weekend). Left out: ones on a break, ones already in the diary or already asked for,
      and ones this screen has had an answer to. told is that memory: a key for each, holding the time until which not to ask again. */
@@ -1194,7 +1226,7 @@ function APP(boot){
 
   /*__ISLE_LOGIC__*/
 
-  if (!boot) return { isWait: isWait, reqsFor: reqsFor, REQS: REQS, reqFields: reqFields, toldKey: toldKey, checkIns: checkIns, approveReq: approveReq, refuseReq: refuseReq, ISLE: ISLE, GLYPHS: GLYPHS, TSETS: TSETS, TWORDS: TWORDS, trailStrokes: trailStrokes, glyphZone: glyphZone, trailStep: trailStep, trailStars: trailStars, trailGame: trailGame, trailCode: trailCode, PLAN: PLAN, PLAN_START: PLAN_START, planView: planView, planCount: planCount, handsRounds: handsRounds, treeHint: treeHint, describe: describe, LEVELS: LEVELS, levelOf: levelOf, ITEMS: ITEMS, outfit: outfit, ROUTE: ROUTE, routeView: routeView, treeView: treeView, WORDS: WORDS, GAPS: GAPS, SPELL: SPELL, readGame: readGame, teamQuestions: teamQuestions, teamCode: teamCode, raceHistory: raceHistory, earnedBy: earnedBy, PLACES: PLACES, festive: festive, sleeps: sleeps, JOKES: JOKES, jokeFor: jokeFor, spoken: spoken, snowOptions: snowOptions, botDay: botDay, botNext: botNext, BOTS: BOTS, botPoints: botPoints, ordinal: ordinal, league: league, leagueSpot: leagueSpot, partyCards: partyCards, voiceScore: voiceScore, bestVoice: bestVoice, PICS: PICS, makeKey: makeKey, normKey: normKey, keyOf: keyOf, keyOk: keyOk, keyToken: keyToken, pinToken: pinToken, duoView: duoView, duoQuestions: duoQuestions, dowOf: dowOf, normClub: normClub, clubsFor: clubsFor, clubSlots: clubSlots, clubFields: clubFields, LESSONS: LESSONS, lessonCode: lessonCode, lessonEntryFields: lessonEntryFields, isPractice: isPractice, compose: compose, stateText: stateText, parseState: parseState, TAIL: TAIL, dayKey: dayKey, addDays: addDays, weekStart: weekStart, weekDays: weekDays, hash: hash, ttrsScore: ttrsScore, SKILL_POINTS: SKILL_POINTS, quickScore: quickScore, entriesFor: entriesFor, summarise: summarise, weekView: weekView, scaleFor: scaleFor, boardModel: boardModel, boardSentence: boardSentence, graphQuestions: graphQuestions, harryRound: harryRound, effieRound: effieRound, effieQ: effieQ, tableTotals: tableTotals, encodeGame: encodeGame, decodeGame: decodeGame, gameDetail: gameDetail, gameScore: gameScore, gameEntryFields: gameEntryFields, harryGame: harryGame, effieGame: effieGame, stickersFor: stickersFor, SKILL_BITS: SKILL_BITS };
+  if (!boot) return { isHols: isHols, adventFor: adventFor, ADVENT: ADVENT, isWait: isWait, reqsFor: reqsFor, REQS: REQS, reqFields: reqFields, toldKey: toldKey, checkIns: checkIns, approveReq: approveReq, refuseReq: refuseReq, ISLE: ISLE, GLYPHS: GLYPHS, TSETS: TSETS, TWORDS: TWORDS, trailStrokes: trailStrokes, glyphZone: glyphZone, trailStep: trailStep, trailStars: trailStars, trailGame: trailGame, trailCode: trailCode, PLAN: PLAN, PLAN_START: PLAN_START, planView: planView, planCount: planCount, handsRounds: handsRounds, treeHint: treeHint, describe: describe, LEVELS: LEVELS, levelOf: levelOf, ITEMS: ITEMS, outfit: outfit, ROUTE: ROUTE, routeView: routeView, treeView: treeView, WORDS: WORDS, GAPS: GAPS, SPELL: SPELL, readGame: readGame, teamQuestions: teamQuestions, teamCode: teamCode, raceHistory: raceHistory, earnedBy: earnedBy, PLACES: PLACES, festive: festive, sleeps: sleeps, JOKES: JOKES, jokeFor: jokeFor, spoken: spoken, snowOptions: snowOptions, botDay: botDay, botNext: botNext, BOTS: BOTS, botPoints: botPoints, ordinal: ordinal, league: league, leagueSpot: leagueSpot, partyCards: partyCards, voiceScore: voiceScore, bestVoice: bestVoice, PICS: PICS, makeKey: makeKey, normKey: normKey, keyOf: keyOf, keyOk: keyOk, keyToken: keyToken, pinToken: pinToken, duoView: duoView, duoQuestions: duoQuestions, dowOf: dowOf, normClub: normClub, clubsFor: clubsFor, clubSlots: clubSlots, clubFields: clubFields, LESSONS: LESSONS, lessonCode: lessonCode, lessonEntryFields: lessonEntryFields, isPractice: isPractice, compose: compose, stateText: stateText, parseState: parseState, TAIL: TAIL, dayKey: dayKey, addDays: addDays, weekStart: weekStart, weekDays: weekDays, hash: hash, ttrsScore: ttrsScore, SKILL_POINTS: SKILL_POINTS, quickScore: quickScore, entriesFor: entriesFor, summarise: summarise, weekView: weekView, scaleFor: scaleFor, boardModel: boardModel, boardSentence: boardSentence, graphQuestions: graphQuestions, harryRound: harryRound, effieRound: effieRound, effieQ: effieQ, tableTotals: tableTotals, encodeGame: encodeGame, decodeGame: decodeGame, gameDetail: gameDetail, gameScore: gameScore, gameEntryFields: gameEntryFields, harryGame: harryGame, effieGame: effieGame, stickersFor: stickersFor, SKILL_BITS: SKILL_BITS };
 
   /* ================= the page ================= */
   var KIDS = { harry: { name: 'Harry', groups: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, effie: { name: 'Effie', groups: [2, 5, 10] } };
@@ -1390,7 +1422,7 @@ function APP(boot){
     CUR = D;
     if (V.chat && !both && V.chat.kid !== kid) V.chat = null;
     paintMe(); paintScene(both, kid); paintChat();
-    if (both){ if (!V.lgWas) V.lgGo = Date.now(); V.lgWas = true; V.party = null; paintParty(); paintStatus(); paintTell(null); paintApproveBar(); paintRoute(); paintTree(); paintShelf(D.league); paintBoth(t, D.league); paintFab(); return; }
+    if (both){ if (!V.lgWas) V.lgGo = Date.now(); V.lgWas = true; V.party = null; paintParty(); paintStatus(); paintAdvent(null); paintTell(null); paintApproveBar(); paintRoute(); paintTree(); paintShelf(D.league); paintBoth(t, D.league); paintFab(); return; }
     V.lgWas = false;   /* a child's new stars wait until their own chart is looked at */
     var stick = stickersFor(kid, entries), newest = 0, got = [], cards, rec, pod, more;
     entries.forEach(function(e){ if ((e.at || 0) > newest) newest = e.at || 0; });
@@ -1404,7 +1436,7 @@ function APP(boot){
       if (cards.length) V.party = { kid: kid, cards: cards, i: -1 };
     }
     if (V.party) D.from = have;
-    paintStatus(); paintTell(D); paintApproveBar(); paintHero(D); paintPlan(kid, entries); paintBoard(D); paintTickets(D); paintWeek(D); paintClubs(D); paintLeagueStrip(D); paintSkills(D); paintStickers(D); paintRules(D); paintDiary(D); paintFab(); paintParty();
+    paintStatus(); paintAdvent(D); paintTell(D); paintApproveBar(); paintHero(D); paintPlan(kid, entries); paintBoard(D); paintTickets(D); paintWeek(D); paintClubs(D); paintLeagueStrip(D); paintSkills(D); paintStickers(D); paintRules(D); paintDiary(D); paintFab(); paintParty();
     if (V.party) return;
     rec = [have, newest, got.join(','), D.league.week, D.spot.place, more.lv, more.stops, more.tree, pod ? pod.week : ''].join('|');
     if (seen !== have || V.recKey[kid] !== rec){
@@ -2778,6 +2810,21 @@ function APP(boot){
     savePrefs();
     return true;
   }
+  /* The advent door on a child's own chart: opens once a day, kept on this iPad. */
+  function paintAdvent(D){
+    var box = $('advent-card'), a = D && V.view === 'kid' ? adventFor(D.today) : null, kid, open;
+    box.hidden = !a;
+    if (!a){ if (box._sig !== ''){ box._sig = ''; box.textContent = ''; } return; }
+    kid = D.kid; open = V.told[toldKey(kid, 'advent', D.today)] > Date.now();
+    paint(box, [kid, a.n, open ? 1 : 0, canSay() ? 1 : 0].join('|'), function(){
+      if (!open) return [h('span', { class: 'ti', 'aria-hidden': 'true', text: '🎁' }),
+        h('p', {}, h('b', { text: 'Door ' + a.n }), ' is ready!'),
+        h('button', { class: 'btn gold', type: 'button', id: 'advent-open', 'data-act': 'advent-open', text: 'Open it' })];
+      return [h('span', { class: 'ti', 'aria-hidden': 'true', text: a.icon }),
+        h('p', {}, h('b', { text: 'Door ' + a.n + ': ' + a.title }), h('br'), h('span', { id: 'advent-text', text: a.text })),
+        canSay() ? h('button', { class: 'say sm', type: 'button', id: 'advent-hear', 'data-act': 'hear', 'data-say': a.title + '. ' + a.text, 'aria-label': 'Read it to me' }, icon('say')) : null];
+    });
+  }
   function paintTell(D){
     var box = $('tell-card'), on = !!D && V.view === 'kid' && canTell(), kid, ins, waits, c;
     box.hidden = !on;
@@ -2834,7 +2881,7 @@ function APP(boot){
       h('div', { class: 'tells' }, REQS.map(function(r){
         var sent = toldToday(kid, r.id, t);
         return h('button', { class: 'tellb', type: 'button', id: 'tellb-' + r.id, 'data-act': 'tell-pick', 'data-v': r.id, disabled: sent || V.busy },
-          h('span', { class: 'ti', 'aria-hidden': 'true', text: r.icon }), h('span', { text: r.name }), sent ? h('small', { text: 'Sent today' }) : null);
+          h('span', { class: 'ti', 'aria-hidden': 'true', text: r.icon }), h('span', { text: r.name }), r.id === 'read' && isHols(t) && !sent ? h('small', { text: 'Double points!' }) : null, sent ? h('small', { text: 'Sent today' }) : null);
       }))];
   }
   /* The grown-up's list: yes, no, or change the points first. */
@@ -3590,6 +3637,12 @@ function APP(boot){
     },
     'family-share': function(){ try { window.navigator.share({ title: 'Our prize chart', url: netLink() }).catch(function(){}); } catch (e) {} },
     'family-leave': function(){ if (API && isUnlocked()) netLeave(); },
+    'advent-open': function(){
+      var t = today();
+      if (!adventFor(t)) return;
+      V.told[toldKey(V.kid, 'advent', t)] = new Date(2027, 0, 31).getTime();
+      savePrefs(); sfx('pop'); burst(60, true); render();
+    },
     'tell-yes': function(){
       var kid = V.kid, c = canTell() ? checkIns(STATE, kid, Date.now(), V.told)[0] : null;
       if (!c || V.busy) return;
@@ -3612,12 +3665,12 @@ function APP(boot){
       var id = b.getAttribute('data-v'), kid = V.kid, el;
       if (!G || G.view !== 'tell' || !canTell() || toldToday(kid, id, today())) return;
       if (id === 'other'){ G.step = 'other'; G.f.label = ''; renderSheet(); el = $('tell-text'); if (el){ try { el.focus(); } catch (e) {} } return; }
-      if (tellSend(kid, reqFields(id), today(), 'req:' + id)){ sfx('pop'); burst(36, true); }
+      if (tellSend(kid, reqFields(id, null, today()), today(), 'req:' + id)){ sfx('pop'); burst(36, true); }
     },
     'tell-send': function(){
       var kid = V.kid;
       if (!G || G.view !== 'tell' || !canTell() || toldToday(kid, 'other', today())) return;
-      if (tellSend(kid, reqFields('other', G.f.label), today(), 'req:other')){ sfx('pop'); burst(36, true); }
+      if (tellSend(kid, reqFields('other', G.f.label, today()), today(), 'req:other')){ sfx('pop'); burst(36, true); }
     },
     'tell-back': function(){ if (G && G.view === 'tell'){ G.step = null; renderSheet(); } },
     approve: function(){ if (!V.writer || V.busy) return; if (isUnlocked()) openSheet({ view: 'approve' }); else openSheet({ view: 'pin', after: 'approve' }); },

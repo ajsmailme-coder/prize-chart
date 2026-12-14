@@ -381,16 +381,16 @@
     return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * IG.cw, (1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5 + 0.5)) * IG.ch];
   }
   function isleCam(dt){
-    var g = IS.g, C = IS.cam, n = 0, x = 0, y = 0, z = 0, sep = 0, a = null, i, p, d, asp = IG.w / IG.h, k = dt <= 0 ? 1 : Math.min(1, dt * 5), hs;
+    var YW, PT, g = IS.g, C = IS.cam, n = 0, x = 0, y = 0, z = 0, sep = 0, a = null, i, p, d, asp = IG.w / IG.h, k = dt <= 0 ? 1 : Math.min(1, dt * 5), hs;
     for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (!p.local) continue; x += p.x; z += p.z; y += Math.max(0, p.dead > 0 ? p.safe.y : p.y); n++; if (a) sep = Math.sqrt((a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)); a = p; }
-    x /= n; y /= n; z = z / n - (n > 1 ? 1.6 : 2.6);
+    x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch || IPITCH; x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6);      /* look a little ahead, the way the camera faces */
     d = n > 1 ? Math.max(14.5, Math.min(40, 12.5 + sep * 0.95)) : 12.5;
     if (IS.fired){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
     if (asp < 1.15) d *= 1.15 / Math.max(0.5, asp);
     if (!C){ C = IS.cam = { x: x, y: y, z: z, d: d }; k = 1; }
     C.x += (x - C.x) * k; C.y += (y - C.y) * k * 0.6; C.z += (z - C.z) * k; C.d += (d - C.d) * k * 0.7;
     IG.fx = C.x; IG.fz = C.z;
-    IG.eye[0] = C.x; IG.eye[1] = C.y + Math.sin(IPITCH) * C.d; IG.eye[2] = C.z + Math.cos(IPITCH) * C.d;
+    IG.eye[0] = C.x + Math.sin(YW) * Math.cos(PT) * C.d; IG.eye[1] = C.y + Math.sin(PT) * C.d; IG.eye[2] = C.z + Math.cos(YW) * Math.cos(PT) * C.d;
     igLook(IG.V, IG.eye[0], IG.eye[1], IG.eye[2], C.x, C.y + 1, C.z);
     igPersp(IG.P, IFOV, asp, 0.5, 260);
     igMul(IG.VP, IG.P, IG.V);
@@ -577,7 +577,7 @@
       p = g.players[i]; pd = IS.pad[i]; if (!p.local || !pd) continue; mx = pd.mx; mz = pd.mz;
       if (i === 0 || !two){ mx += (K.d ? 1 : 0) - (K.a ? 1 : 0); mz += (K.s ? 1 : 0) - (K.w ? 1 : 0); }
       if (i === 1 || !two){ mx += (K.arrowright ? 1 : 0) - (K.arrowleft ? 1 : 0); mz += (K.arrowdown ? 1 : 0) - (K.arrowup ? 1 : 0); }
-      p.ctl.mx = mx; p.ctl.mz = mz;
+      b = IS.yaw || 0; p.ctl.mx = mx * Math.cos(b) + mz * Math.sin(b); p.ctl.mz = -mx * Math.sin(b) + mz * Math.cos(b);      /* push up = away from the camera, wherever it faces */
     }
     ISLE.tick(g, dt);
     if (IS.net.on) isleLink(dt);
@@ -722,6 +722,16 @@
     if (t.closest('[data-act]')) return;
     b = t.closest('.ijump');
     if (b){ i = +b.getAttribute('data-slot'); if (IS.g.players[i]) IS.g.players[i].ctl.jump = true; ev.preventDefault(); return; }
+    if (IS.who.length === 1){      /* one child: a stick appears wherever the left thumb lands; a finger anywhere else turns the camera; a quick tap still throws */
+      r = $('isle-cv').getBoundingClientRect(); pd = IS.pad[0];
+      if (x - r.left < r.width / 2 && pd.pid == null){
+        pd.pid = ev.pointerId == null ? 'm' : ev.pointerId; pd.ox = x; pd.oy = y; pd.R = 54; pd.t0 = Date.now(); pd.moved = 0;
+        b = $('isle-stick0'); if (b){ b.style.left = (x - r.left - 68) + 'px'; b.style.top = (y - r.top - 68) + 'px'; b.setAttribute('data-on', '1'); }
+        isleStick(0, x, y); ev.preventDefault(); return;
+      }
+      if (!IS.drag){ IS.drag = { pid: ev.pointerId == null ? 'm' : ev.pointerId, x: x, y: y, x0: x, y0: y, t0: Date.now() }; ev.preventDefault(); }
+      return;
+    }
     for (i = 0; i < IS.who.length; i++){
       pd = IS.pad[i]; if (pd.pid != null) continue;
       r = $('isle-stick' + i).getBoundingClientRect();
@@ -732,11 +742,24 @@
     }
     isleTap(x, y);
   }
-  function isleMove(ev){ var i, id = ev.pointerId == null ? 'm' : ev.pointerId; if (!IS || IS.step !== 'play') return; for (i = 0; i < IS.pad.length; i++) if (IS.pad[i].pid === id){ isleStick(i, ev.clientX, ev.clientY); ev.preventDefault(); } }
-  function isleUp(ev){
-    var i, id = ev.pointerId == null ? 'm' : ev.pointerId, k;
+  function isleMove(ev){
+    var i, id = ev.pointerId == null ? 'm' : ev.pointerId, L = IS && IS.drag;
     if (!IS || IS.step !== 'play') return;
-    for (i = 0; i < IS.pad.length; i++) if (IS.pad[i].pid === id){ IS.pad[i].pid = null; IS.pad[i].mx = 0; IS.pad[i].mz = 0; k = $('isle-knob' + i); if (k) k.style.transform = ''; }
+    if (L && L.pid === id){
+      IS.yaw = (IS.yaw || 0) - (ev.clientX - L.x) * 0.009;
+      IS.pitch = Math.max(0.3, Math.min(1.15, (IS.pitch || IPITCH) + (ev.clientY - L.y) * 0.005));
+      L.x = ev.clientX; L.y = ev.clientY; ev.preventDefault(); return;
+    }
+    for (i = 0; i < IS.pad.length; i++) if (IS.pad[i].pid === id){ IS.pad[i].moved = Math.max(IS.pad[i].moved || 0, Math.abs(ev.clientX - IS.pad[i].ox) + Math.abs(ev.clientY - IS.pad[i].oy)); isleStick(i, ev.clientX, ev.clientY); ev.preventDefault(); }
+  }
+  function isleUp(ev){
+    var i, id = ev.pointerId == null ? 'm' : ev.pointerId, k, L, pd, b;
+    if (!IS || IS.step !== 'play') return;
+    if (IS.drag && IS.drag.pid === id){ L = IS.drag; IS.drag = null; if (Math.abs(ev.clientX - L.x0) + Math.abs(ev.clientY - L.y0) < 12 && Date.now() - L.t0 < 400) isleTap(L.x0, L.y0); return; }
+    for (i = 0; i < IS.pad.length; i++) if (IS.pad[i].pid === id){
+      pd = IS.pad[i]; pd.pid = null; pd.mx = 0; pd.mz = 0; k = $('isle-knob' + i); if (k) k.style.transform = '';
+      if (IS.who.length === 1){ b = $('isle-stick' + i); if (b) b.removeAttribute('data-on'); if ((pd.moved || 0) < 12 && Date.now() - (pd.t0 || 0) < 400) isleTap(pd.ox, pd.oy); }
+    }
   }
   function isleKey(ev, down){
     var k = String(ev.key || '').toLowerCase(), g, two, n;
@@ -806,7 +829,7 @@
       h('p', { class: 'itoast', id: 'isle-toast', role: 'status', hidden: true }),
       who.map(function(k, i){
         var side = two ? (i ? 'r' : 'l') : 'l';
-        return [h('div', { class: 'istick', id: 'isle-stick' + i, 'data-kid': k, 'data-side': side, 'aria-hidden': 'true' }, h('i', { id: 'isle-knob' + i })),
+        return [h('div', { class: 'istick', id: 'isle-stick' + i, 'data-kid': k, 'data-side': side, 'data-float': two ? null : '1', 'aria-hidden': 'true' }, h('i', { id: 'isle-knob' + i })),
           h('button', { class: 'ijump', type: 'button', id: 'isle-jump' + i, 'data-kid': k, 'data-slot': i, 'data-side': two ? side : 'r', 'data-two': two ? '1' : '0', 'aria-label': KIDS[k].name + ': jump' }, h('span', { 'aria-hidden': 'true', text: 'Jump' }))];
       }))]);
     IG = isleGL(cv);

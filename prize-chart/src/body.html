@@ -90,6 +90,8 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 .club[data-s="asked"] .cd{background:var(--gold);color:var(--ink)}
 </style>
 <div class="approvebar" id="approve-bar" hidden></div>
+<style>.advent{display:flex;align-items:center;gap:12px;padding:12px 16px;border:2.5px solid var(--ink);border-radius:18px;background:linear-gradient(135deg,#C8102E,#8B0A1F);color:#fff;box-shadow:4px 4px 0 var(--ink)}.advent p{flex:1;font:700 19px/1.3 var(--display)}.advent .ti{flex:none;font-size:38px;line-height:1}.advent .say.sm{background:#fff}</style>
+<div class="advent" id="advent-card" role="region" aria-label="Advent door" hidden></div>
 <div class="tellcard" id="tell-card" role="region" aria-label="Tell a grown-up" hidden></div>
 <style>
 #both-view{display:none}
@@ -874,6 +876,8 @@ button.sball0{padding:0;box-shadow:0 6px 0 var(--ink)}
 .ihud[data-two="1"] .istick[data-kid="effie"]{border-color:#8B61F2}
 .ijump{pointer-events:auto;position:absolute;bottom:44px;width:96px;height:96px;padding:0;border:0;border-radius:50%;background:#2348FF;color:#fff;font:900 21px/1 var(--display);box-shadow:0 5px 0 #0A1A5C}
 .ijump:active{transform:translateY(4px);box-shadow:0 1px 0 #0A1A5C}
+.istick[data-float]{bottom:auto;opacity:0;transition:opacity .12s;pointer-events:none}.istick[data-float][data-on]{opacity:1}
+.ijump[data-two="0"]{bottom:120px;width:108px;height:108px;font-size:23px}
 .ijump[data-side="r"]{right:28px}
 .ijump[data-two="1"][data-side="l"]{left:182px}
 .ijump[data-two="1"][data-side="r"]{right:182px}
