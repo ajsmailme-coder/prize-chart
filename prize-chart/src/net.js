@@ -103,7 +103,7 @@
       lsSet(CODEK, m[1]);
       /* the code stays in the address, so an icon added to the home screen from here opens straight in */
     }
-    NET.code = String(lsGet(CODEK) || '');
+    NET.code = String(lsGet(CODEK) || (API && API.code) || '');      /* the app can carry the family code itself, so nobody has to type it */
     NET.queue = lsGet(QUEUEK); if (!Array.isArray(NET.queue)) NET.queue = [];
     c = lsGet(CACHEK);
     try {

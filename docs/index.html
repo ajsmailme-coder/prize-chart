@@ -36,7 +36,7 @@ button{-webkit-appearance:none;appearance:none;margin:0;font:inherit;color:inher
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>@font-face{font-family:'Grandstander';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/g500.woff2) format('woff2')}@font-face{font-family:'Grandstander';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/g700.woff2) format('woff2')}@font-face{font-family:'Grandstander';font-style:normal;font-weight:900;font-display:swap;src:url(fonts/g900.woff2) format('woff2')}@font-face{font-family:'Andika';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/a400.woff2) format('woff2')}@font-face{font-family:'Andika';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/a700.woff2) format('woff2')}</style>
-<script>window.CHART_API = {"url":"https://jqzmkaglazbttoowxbwj.supabase.co","key":"sb_publishable_gX-t_YdI66n1rNt30qHApg_kG3IvBG0"};</script>
+<script>window.CHART_API = {"url":"https://jqzmkaglazbttoowxbwj.supabase.co","key":"sb_publishable_gX-t_YdI66n1rNt30qHApg_kG3IvBG0","code":"y6zqgt-khd52q7thbugtn4vhexww3"};</script>
 </head>
 <body data-kid="harry">
 <script id="snap" type="application/json">
@@ -3350,7 +3350,7 @@ function APP(boot){
       lsSet(CODEK, m[1]);
       /* the code stays in the address, so an icon added to the home screen from here opens straight in */
     }
-    NET.code = String(lsGet(CODEK) || '');
+    NET.code = String(lsGet(CODEK) || (API && API.code) || '');      /* the app can carry the family code itself, so nobody has to type it */
     NET.queue = lsGet(QUEUEK); if (!Array.isArray(NET.queue)) NET.queue = [];
     c = lsGet(CACHEK);
     try {

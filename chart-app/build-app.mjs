@@ -32,7 +32,7 @@ const head = [
   '<link rel="apple-touch-icon" href="icon-180.png">',
   '<link rel="icon" type="image/png" href="icon-192.png">',
   `<style>${face}</style>`,
-  `<script>window.CHART_API = ${JSON.stringify({ url, key }).replace(/</g, '\\u003c')};</` + 'script>'
+  `<script>window.CHART_API = ${JSON.stringify(process.env.OPEN_CODE ? { url, key, code: process.env.OPEN_CODE } : { url, key }).replace(/</g, '\\u003c')};</` + 'script>'
 ].join('\n');
 const at = html.indexOf('</head>');            // the first one is the real end of the head; the page's own code mentions it again further down
 if (at < 0 || at > 6000) throw new Error('the head was not where it was expected');
