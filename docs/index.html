@@ -4702,8 +4702,8 @@ function APP(boot){
     (g.npcs || []).forEach(function(n){ if (Math.abs(n.x - fx) < 34 && Math.abs(n.z - fz) < 34) isleNpc(n); });
     g.players.forEach(function(p){ if (p.act && p.act.k === 'arm' && g.npcs && g.npcs[p.act.n]) isleArmTable(p, g.npcs[p.act.n]); });
     u = ghost('tree', T.x, T.z, 2.6, 7.4);
-    igCube(T.x, gy + 0.7, T.z, 1, 1.4, 1, [0.45, 0.3, 0.2], 0, u);
-    [[5, 0], [3.9, 1.3], [2.8, 2.6], [1.7, 3.9]].forEach(function(q, n){ igCube(T.x, gy + 1.85 + q[1], T.z, q[0], 1.3, q[0], n % 2 ? [0.08, 0.42, 0.3] : P.pine, 0, u); igCube(T.x, gy + 2.54 + q[1], T.z, q[0], 0.09, q[0], P.cap, 0, u); });
+    igCyl(T.x, gy + 0.8, T.z, 1, 1.6, 1, [0.45, 0.3, 0.2], 0, u);
+    [[5.8, 0], [4.6, 1.3], [3.4, 2.6], [2.2, 3.9]].forEach(function(q, n){ igCone(T.x, gy + 2.2 + q[1], T.z, q[0], 2.2, q[0], n % 2 ? [0.08, 0.42, 0.3] : P.pine, 0, u); if (P.snow) igCone(T.x, gy + 2.75 + q[1], T.z, q[0] * 0.5, 1.1, q[0] * 0.5, P.cap, 0, u); });
     IS.treeA = u;
     ISLE.decor().forEach(function(o, n){
       var y0, a, kind;
@@ -4883,7 +4883,7 @@ function APP(boot){
       }
     }
     gl.disable(gl.BLEND); gl.depthMask(true);
-    isleTags(); isleNpcTags(); isleEmoTags(); isleSayTags(); isleBubPlace(); isleCoinPops();
+    isleTags(); isleNpcTags(); isleEmoTags(); isleSayTags(); isleBubPlace(); isleCoinPops(); isleNpcSays();
   }
 
   /* ---------- the game on the screen ---------- */
@@ -5226,7 +5226,7 @@ function APP(boot){
       if (IS.prints.length > 70) IS.prints.shift();
     });
     g.players.forEach(function(q){ if (q.emo){ q.emo.t += dt; if (q.emo.t > 2.4) q.emo = null; } IS.wheelSpin[q.id] = (IS.wheelSpin[q.id] || 0) + (q.speed || 0) * dt * 2.6; });
-    frogStep(dt); wizStep(dt); teachStep(dt); treatStep(dt); petStep(dt);
+    frogStep(dt); wizStep(dt); teachStep(dt); treatStep(dt); petStep(dt); npcChatter();
     if (IS.saveAt && t >= IS.saveAt){ IS.saveAt = 0; savePrefs(); }
     IS.hi5 = IS.hi5.filter(function(f){ if (t < f.at) return true; isleSfx('clap'); islePuff(f.x, f.y, f.z, 16, [1, 0.86, 0.3], 3, 1, 0.14); isleConfetti(f.x, f.y, f.z, 10); return false; });
     if (IS.music > t && t - (IS.noteT || 0) > 0.45){ IS.noteT = t; g.players.forEach(function(q){ if (q.act && q.act.k === 'dance'){ IS.parts.push({ x: q.x + (Math.random() - 0.5), y: q.y + 2.2, z: q.z + (Math.random() - 0.5), vx: (Math.random() - 0.5), vy: 3.5, vz: 0, life: 1.2, max: 1.2, s: 0.18, c: CONF[Math.floor(Math.random() * CONF.length)], glow: 0.8 }); isleSfx(['n1', 'n2', 'n3', 'n4'][Math.floor(t * 2.2) % 4]); } }); }
@@ -6225,6 +6225,33 @@ function APP(boot){
       speakAs(ins / all.length > 0.9 ? 'Wow! Perfect writing! You stayed inside the lines! It’s on the wall now!' : 'Lovely writing! It’s on the wall now!', 'guide');
     });
   }
+  /* ---------- the friends chat to each other when they meet, with a sum or two in it ---------- */
+  var NPC_CHATS = [['Hello! What is five add five?', 'Ten! Easy peasy!'], ['Have you seen the Wizard?', 'He’s asleep again! Hee hee!'], ['How many legs does a spider have?', 'Eight! Wiggly wiggly!'], ['I counted twenty trees today!', 'Twenty? Wow! Two tens!'],
+    ['Shall we share these sweets?', 'Yes! Half each!'], ['What comes after nineteen?', 'Twenty!'], ['I love the library!', 'Me too! Stories are the best!'], ['What is double six?', 'Twelve!'], ['Bonjour! That’s hello in French!', 'Hola! That’s hello in Spanish!'], ['Race you to the tree!', 'You’re on!']];
+  function npcChatter(){
+    var g = IS.g, t = IS.t, i, j, a, b, p = g.players.filter(function(q){ return q.local; })[0], C, d;
+    if (!p || t < (IS.chatterT == null ? 20 : IS.chatterT)) return;
+    IS.chatterT = t + 3;
+    for (i = 0; i < g.npcs.length; i++) for (j = i + 1; j < g.npcs.length; j++){
+      a = g.npcs[i]; b = g.npcs[j];
+      if (a.act || b.act || (IS.chat && (IS.chat.key === 'n' + i || IS.chat.key === 'n' + j))) continue;
+      d = Math.hypot(a.x - b.x, a.z - b.z); if (d > 7 || Math.hypot(a.x - p.x, a.z - p.z) > 18) continue;
+      C = NPC_CHATS[Math.floor(Math.random() * NPC_CHATS.length)]; IS.chatterT = t + 40;
+      a.say = { text: C[0], t: t }; a.st = 'idle'; a.wait = 8; b.st = 'idle'; b.wait = 8; a.yaw = Math.atan2(b.x - a.x, b.z - a.z); b.yaw = Math.atan2(a.x - b.x, a.z - b.z);
+      speakAs(C[0], BOTS[i].id, function(){ if (!IS) return; b.say = { text: C[1], t: IS.t }; speakAs(C[1], BOTS[j].id); });
+      return;
+    }
+  }
+  function isleNpcSays(){
+    var g = IS.g, i, n, el, s2;
+    for (i = 0; i < (g.npcs || []).length; i++){
+      n = g.npcs[i]; el = $('isle-nsay' + i); if (!el) continue;
+      if (!n.say || IS.t - n.say.t > 4){ if (!el.hidden) el.hidden = true; continue; }
+      s2 = isleProj(n.x, n.y + 2.9, n.z); if (!s2){ el.hidden = true; continue; }
+      if (el.textContent !== n.say.text) el.textContent = n.say.text;
+      el.hidden = false; el.style.transform = 'translate(' + s2[0].toFixed(0) + 'px,' + s2[1].toFixed(0) + 'px) translate(-50%,-100%)';
+    }
+  }
   /* The children's own words, in a bubble over their heads for a few seconds. */
   function isleSayTags(){
     var g = IS.g, i, p, el, s;
@@ -6527,7 +6554,7 @@ function APP(boot){
       h('div', { class: 'itags', id: 'isle-ntags', 'aria-hidden': 'true' }, NPC_NAMES.map(function(L2, i){ return h('span', { class: 'itag ntag', id: 'isle-ntag' + i, style: { opacity: '0' } }, L2.icon + ' ' + L2.name); })),
       h('div', { class: 'itags', id: 'isle-emos', 'aria-hidden': 'true' }, who.concat(['x']).map(function(k, i){ return h('span', { class: 'iemo', id: 'isle-emo' + i, hidden: true }); })),
       h('div', { class: 'iwheel', id: 'isle-wheel', role: 'group', 'aria-label': 'Do something', hidden: true }, EMOTES.map(function(e, i){ var a = i / EMOTES.length * 6.2832 - Math.PI / 2; return h('button', { type: 'button', class: 'iwb', id: 'isle-emo-b' + i, 'data-act': 'isle-emo', 'data-v': e[0], 'data-slot': '0', style: { transform: 'translate(' + Math.round(Math.cos(a) * 108) + 'px,' + Math.round(Math.sin(a) * 108) + 'px)' } }, h('span', { text: e[1] }), h('small', { text: e[2] })); })),
-      h('div', { class: 'itags', id: 'isle-saids', 'aria-hidden': 'true' }, who.concat(['x']).map(function(k, i){ return h('span', { class: 'isaid', id: 'isle-said' + i, hidden: true }); })),
+      h('div', { class: 'itags', id: 'isle-saids', 'aria-hidden': 'true' }, who.concat(['x']).map(function(k, i){ return h('span', { class: 'isaid', id: 'isle-said' + i, hidden: true }); }), NPC_NAMES.map(function(x, i){ return h('span', { class: 'isaid', id: 'isle-nsay' + i, hidden: true }); })),
       h('div', { class: 'ibub', id: 'isle-bub', role: 'group', 'aria-label': 'Talk', hidden: true }),
       h('div', { class: 'imeet', id: 'isle-meet', role: 'group', 'aria-label': 'Say hello', hidden: true }),
       who.map(function(k, i){
