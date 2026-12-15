@@ -623,10 +623,10 @@
   }
   /* What one child's card says just now: their question, their stones, or where to go next. */
   function isleCard(p){
-    var g = IS.g, H = g.hill, o = { big: '', sub: '', say: '', pips: -1, fix: '', arrow: null, word: null }, R, L, c, n, i;
+    var g = IS.g, H = g.hill, o = { ring: null, opts: null, gone: null, wait: false, big: '', sub: '', say: '', pips: -1, fix: '', arrow: null, word: null }, R, L, c, n, i;
     if (p.task && p.task !== 'hill'){
       R = g.rings.filter(function(x){ return x.id === p.task; })[0];
-      if (R && R.q){ o.big = R.q.show; o.sub = 'Hit the right snowman!'; o.say = R.q.say; o.pips = R.by[p.id] || 0; if (R.miss >= 2) o.fix = R.q.fix; return o; }
+      if (R && R.q){ o.big = R.q.show; o.sub = 'Tap the answer to throw!'; o.ring = R; o.opts = R.opts; o.gone = R.gone; o.wait = R.wait > 0 || !!IS.aim[p.id]; o.say = R.q.say; o.pips = R.by[p.id] || 0; if (R.miss >= 2) o.fix = R.q.fix; return o; }
     }
     if (p.task === 'hill' && H.q){ o.big = H.q.show; o.sub = 'Jump on the right answer!'; o.say = H.q.say; if (H.miss >= 2) o.fix = H.q.fix; return o; }
     for (i = 0; i < g.lanes.length; i++){
@@ -654,7 +654,7 @@
     for (i = 0; i < g.players.length; i++){
       p = g.players[i]; if (!p.local) continue;
       o = isleCard(p); el = $('isle-q' + i); said = IS.said[p.id];
-      sig = [o.big, o.sub, o.pips, o.fix, o.word ? o.word.n : '', (said && t - said.t < 1.1) ? said.text : ''].join('|');
+      sig = [o.opts ? o.opts.join(',') + o.gone.join(',') + o.wait : '', o.big, o.sub, o.pips, o.fix, o.word ? o.word.n : '', (said && t - said.t < 1.1) ? said.text : ''].join('|');
       paint(el, sig, function(){
         var long = o.big.length > 14, word = null, yes = said && t - said.t < 1.1;
         if (o.word) word = h('p', { class: 'ibigq iword', id: 'isle-word' + i, 'aria-label': o.word.hide ? 'Spell the word' : 'The word is ' + o.word.w }, o.word.w.split('').map(function(ch, ix){ return h('span', { class: ix < o.word.n ? 'got' : '', text: (o.word.hide && ix >= o.word.n) ? '_' : ch }); }));
@@ -662,6 +662,7 @@
           yes ? h('p', { class: 'ibigq yes', id: 'isle-yes' + i, text: said.text }) : word ? word : o.big ? h('p', { class: 'ibigq' + (long ? ' long' : ''), id: 'isle-big' + i, text: o.big }) : null,
           h('p', { class: 'isub', id: 'isle-sub' + i }, o.arrow ? h('i', { class: 'iarr', id: 'isle-arr' + i }) : null, yes ? 'Yes!' : o.sub),
           (o.fix && !yes) ? h('p', { class: 'ifix', id: 'isle-fix' + i, text: o.fix }) : null,
+          (o.opts && !yes) ? h('div', { class: 'ians' }, o.opts.map(function(v, j){ return h('button', { class: 'ians-b', type: 'button', id: 'isle-ans' + i + '-' + j, 'data-act': 'isle-ans', 'data-slot': String(i), 'data-j': String(j), disabled: o.gone[j] || o.wait, text: String(v) }); })) : null,
           o.pips >= 0 ? h('p', { class: 'ipips', role: 'img', 'aria-label': o.pips + ' out of 3 done' }, [0, 1, 2].map(function(n){ return h('i', { class: n < o.pips ? 'on' : '' }); })) : null,
           (o.say && canSay()) ? h('button', { class: 'iear', type: 'button', id: 'isle-ear' + i, 'data-act': 'hear', 'data-say': spoken(o.say), 'aria-label': 'Hear it' }, icon('say')) : null];
       });
@@ -702,6 +703,13 @@
     IS.balls.push({ p: p.id, j: j, x0: p.x, y0: p.y + 1.4, z0: p.z, x1: mx, y1: 2.2, z1: mz + 0.5, t0: IS.t, dur: 0.3 });
     sfx('throw');
     void g;
+  }
+  /* A big answer button on the card: the child's character throws at that snowman. */
+  function isleAns(slot, j){
+    var g = IS && IS.g, p = g && g.players[slot], R;
+    if (!p || !p.local || IS.step !== 'play') return;
+    R = g.rings.filter(function(x){ return x.id === p.task; })[0];
+    if (R && R.q && R.owner === p.id) isleThrow(p, R, j);
   }
   function isleTap(x, y){
     var g = IS.g, r = $('isle-cv').getBoundingClientRect(), best = null, bd = 1e9, i, j, R, p, s, d;

@@ -3733,6 +3733,7 @@ function APP(boot){
     'ap-no': function(b){ apAnswer([b.getAttribute('data-id')], false); },
     'ap-all': function(){ apAnswer(reqsFor(STATE).map(function(e){ return e.id; }), true); },
     isle: function(){ isleOpen(); },
+    'isle-ans': function(b){ isleAns(+b.getAttribute('data-slot') || 0, +b.getAttribute('data-j') || 0); },
     'isle-who': function(b){ if (IS && IS.step === 'setup'){ IS.who = String(b.getAttribute('data-v') || '').split(',').filter(function(k){ return !!KIDS[k]; }); if (!IS.who.length) IS.who = ['harry']; isleBuild(); } },
     'isle-go': function(){ if (IS && IS.step === 'setup'){ unlockAudio(); isleStart(); } },
     'isle-new': function(){ if (IS){ isleStop(); IS = { step: 'setup', who: IS.who }; isleBuild(); } },
