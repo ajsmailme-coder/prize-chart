@@ -1379,7 +1379,29 @@ function APP(boot){
   /* ---------- speaking ---------- */
   function canSay(){ return sayOk && (!!TTS || (!!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function')); }
   var VOICES = { deer: [0.8, 0.95], fairy: [1.5, 1.02], robot: [0.45, 0.85] };   /* pitch and speed for each character, when a device voice speaks */
+  /* The friendly Google voice, through the family's own database. Falls back to the iPad's voice if it can't. */
+  var GV = { off: false, cache: {}, src: null, n: 0 };
+  function sayGoogle(text, who, fallback){
+    var key = (who || 'guide') + '|' + text, n = ++GV.n;
+    function play(buf){ if (n !== GV.n) return; try { if (GV.src) GV.src.stop(); } catch (e) {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} var s = AC.createBufferSource(); s.buffer = buf; s.connect(AC.destination); s.start(0); GV.src = s; }
+    unlockAudio();
+    if (!AC){ fallback(); return; }
+    if (GV.cache[key]){ play(GV.cache[key]); return; }
+    fetch(API.url + '/functions/v1/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API.key }, body: JSON.stringify({ code: NET.code, text: text, who: who === 'deer' || who === 'fairy' ? who : 'guide' }) })
+      .then(function(r){ if (r.status === 503 || r.status === 403) GV.off = true; return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (!d || !d.audio) throw new Error('no audio');
+        var bin = atob(d.audio), u = new Uint8Array(bin.length), i; for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return new Promise(function(res, rej){ AC.decodeAudioData(u.buffer, res, rej); });
+      })
+      .then(function(buf){ GV.cache[key] = buf; play(buf); })
+      .catch(function(){ if (n === GV.n) fallback(); });
+  }
   function say(text, who){
+    if (API && NET.code && !GV.off && window.fetch){ sayGoogle(text, who, function(){ sayLocal(text, who); }); return; }
+    sayLocal(text, who);
+  }
+  function sayLocal(text, who){
     if (TTS){ TTS.speak(text, { language: 'en' }).catch(function(){}); return; }       /* a Claude voice: the viewer's own choice of it */
     try {
       var ss = window.speechSynthesis, u = new window.SpeechSynthesisUtterance(text), began = false, v = null, pr = VOICES[who] || null;
@@ -1436,7 +1458,7 @@ function APP(boot){
       if (cards.length) V.party = { kid: kid, cards: cards, i: -1 };
     }
     if (V.party) D.from = have;
-    paintStatus(); paintAdvent(D); paintTell(D); paintApproveBar(); paintHero(D); paintPlan(kid, entries); paintBoard(D); paintTickets(D); paintWeek(D); paintClubs(D); paintLeagueStrip(D); paintSkills(D); paintStickers(D); paintRules(D); paintDiary(D); paintFab(); paintParty();
+    paintStatus(); paintAdvent(D); paintTell(D); greetOnce(D); paintApproveBar(); paintHero(D); paintPlan(kid, entries); paintBoard(D); paintTickets(D); paintWeek(D); paintClubs(D); paintLeagueStrip(D); paintSkills(D); paintStickers(D); paintRules(D); paintDiary(D); paintFab(); paintParty();
     if (V.party) return;
     rec = [have, newest, got.join(','), D.league.week, D.spot.place, more.lv, more.stops, more.tree, pod ? pod.week : ''].join('|');
     if (seen !== have || V.recKey[kid] !== rec){
@@ -1497,6 +1519,27 @@ function APP(boot){
           canSay() ? h('button', { class: 'chip hearchip', type: 'button', id: 'chat-again', 'data-act': 'chat-again', 'aria-label': 'Say it again' }, icon('say')) : null)];
     });
   }
+  /* What the character suggests next: the first thing on this week's plan that is not done yet. */
+  /* On a child's own iPad, their character says hello once a day with what to do next. */
+  function greetOnce(D){
+    var kid = D && D.kid, t = today();
+    if (!kid || V.view !== 'kid' || V.me !== kid || !V.built[kid] || V.party || G || V.chat || (IS && IS.step) || V.greeted === t + kid) return;
+    V.greeted = t + kid;
+    setTimeout(function(){ if (V.view === 'kid' && V.kid === kid && !V.party && !G && !V.chat){ V.chat = { kid: kid, n: 0, j: null }; chatGo('hi'); } }, 1600);
+  }
+  function guideNext(kid){
+    var pv = planView(kid, entriesFor(STATE, kid), Date.now()), w = pv.cur >= 0 ? pv.weeks[pv.cur] : null, m = w ? w.missions.filter(function(x){ return !x.done; })[0] : null, nm = KIDS[kid].name, ask = canTell(), isle = pick(['star', 'ice', 'jungle', 'volcano'], Math.random);
+    if (!m){
+      if (w) return { text: 'Wow, ' + nm + '! You have done all of this week’s plan! Shall we play on the islands?', act: 'isle', btn: 'Islands!' };
+      return { text: 'Shall we play on the islands, ' + nm + '?', act: 'isle', btn: 'Islands!' };
+    }
+    if (m.kind === 'write') return ask ? { text: nm + ', let’s go and do our handwriting! Then tell a grown-up.', act: 'tell-open', btn: 'I did it!' } : { text: nm + ', let’s go and do our handwriting! Ask a grown-up for paper.' };
+    if (m.kind === 'read') return ask ? { text: nm + ', let’s read a book together! Then tell a grown-up.', act: 'tell-open', btn: 'I read it!' } : { text: nm + ', let’s read a book! Then tell a grown-up.' };
+    if (m.kind === 'trace') return { text: nm + ', let’s go and trace some letters with the snail!', act: 'trail', btn: 'Snail Trail!' };
+    if (m.kind === 'sheet') return { text: nm + ', ask a grown-up for your lesson sheet, ' + m.v + '!' };
+    if (m.kind === 'sprint' || m.kind === 'div') return { text: nm + ', let’s ' + m.text.charAt(0).toLowerCase() + m.text.slice(1) + '! You need ' + (m.need - m.have) + ' more.', act: 'play', btn: 'Play!' };
+    return { text: nm + ', let’s ' + m.text.charAt(0).toLowerCase() + m.text.slice(1) + '!', act: 'isle', btn: 'Let’s go!' };
+  }
   /* The chat is a few short turns. The character says each one out loud, and the child taps a reply. */
   function chatGo(step){
     var c = V.chat, kid, K, M, t, sp, o = [], q, sum, have, next, spot;
@@ -1522,14 +1565,20 @@ function APP(boot){
       spot = leagueSpot(league(STATE, Date.now()), kid);
       t = 'You have ' + pts(have) + '. ' + (next ? 'Get ' + (next.cost - have) + ' more for ' + next.name + '. ' : 'You can get a prize! ') + 'You are ' + ordinal(spot.place) + ' in the race.';
       o = [['hi', 'Back'], ['bye', 'Bye!']];
+    } else if (step === 'next'){
+      c.go = guideNext(kid); t = c.go.text; o = c.go.act ? [['go', c.go.btn || 'Let’s go!'], ['hi', 'Something else']] : [['hi', 'OK!'], ['bye', 'Bye!']];
+    } else if (step === 'go' && c.go && c.go.act){
+      V.chat = null; render(); if (ACTS[c.go.act]) ACTS[c.go.act]({ getAttribute: function(){ return null; } }); return;
     } else if (step === 'bye'){
       t = 'Bye ' + K.name + '! See you soon!';
       setTimeout(function(){ if (V.chat === c && c.step === 'bye'){ V.chat = null; render(); } }, 2400);
     } else {
       step = 'hi';
-      t = 'Hi ' + K.name + '! I am ' + M.name + ' ' + M.kind + '. What shall we do?';
-      o = [['joke', 'Tell me a joke'], ['sum', 'Ask me a sum'], ['how', 'How am I doing?'], ['wear', 'Dress me up'], ['bye', 'Bye!']];
+      c.go = guideNext(kid);
+      t = 'Hi ' + K.name + '! ' + c.go.text;
+      o = [c.go.act ? ['go', c.go.btn || 'Let’s go!'] : null, ['joke', 'Tell me a joke'], ['sum', 'Ask me a sum'], ['how', 'How am I doing?'], ['wear', 'Dress me up'], ['bye', 'Bye!']];
     }
+    o = o.filter(function(x){ return !!x; });
     c.step = step; c.n++; c.view = { text: t, speak: spoken(sp || t), opts: o };
     render();
     if (V.sound && canSay()) say(c.view.speak, M.voice);
