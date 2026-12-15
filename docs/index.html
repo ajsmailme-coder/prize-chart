@@ -1072,9 +1072,23 @@ function APP(boot){
   function seqOk(seq){ return Array.isArray(seq) && seq.length === 3 && seq.every(function(n){ return typeof n === 'number' && n === Math.floor(n) && n >= 0 && n < PICS.length; }); }
   function keyHash(kid, salt, seq){ return hash('key|' + kid + '|' + salt + '|' + seq.join('.')); }
   function makeKey(kid, salt, seq){ return (seqOk(seq) && salt) ? { salt: String(salt), hash: keyHash(kid, String(salt), seq) } : null; }
-  function normKey(k){ return (k && typeof k === 'object' && typeof k.salt === 'string' && typeof k.hash === 'string' && k.salt && k.hash) ? { salt: k.salt, hash: k.hash } : null; }
+  function normKey(k){
+    if (!(k && typeof k === 'object' && typeof k.salt === 'string' && typeof k.hash === 'string' && k.salt && k.hash)) return null;
+    var o = { salt: k.salt, hash: k.hash };
+    if (k.num >= 4 && k.num <= 6 && k.num === Math.floor(k.num)) o.num = k.num;     /* a number code (4 to 6 numbers) instead of pictures */
+    return o;
+  }
+  /* A child's number code, kept the same way as the pictures: the numbers 0-9 in order, salted and hashed. */
+  function numSeq(code){ return /^[0-9]{4,6}$/.test(String(code)) ? String(code).split('').map(Number) : null; }
+  function makeNumKey(kid, salt, code){ var q = numSeq(code), k = q && salt ? { salt: String(salt), hash: keyHash(kid, String(salt), q), num: q.length } : null; return k; }
+  function keyLen(k){ return (k && k.num) || 3; }
   function keyOf(state, kid){ return (state && state[kid] && state[kid].key) || null; }
-  function keyOk(state, kid, seq){ var k = keyOf(state, kid); return !!k && seqOk(seq) && keyHash(kid, k.salt, seq) === k.hash; }
+  function keyOk(state, kid, seq){
+    var k = keyOf(state, kid);
+    if (!k) return false;
+    if (k.num) return Array.isArray(seq) && seq.length === k.num && seq.every(function(n){ return n >= 0 && n <= 9 && n === Math.floor(n); }) && keyHash(kid, k.salt, seq) === k.hash;
+    return seqOk(seq) && keyHash(kid, k.salt, seq) === k.hash;
+  }
   /* What a screen keeps once the right pictures have gone in. It changes when the pictures change, so every screen has to log in again. */
   function keyToken(kid, k){ return k ? hash('in|' + kid + '|' + k.salt + '|' + k.hash) : ''; }
   function pinToken(pin){ return (pin && pin.hash) ? hash('grown|' + pin.salt + '|' + pin.hash) : ''; }
@@ -1268,8 +1282,22 @@ function APP(boot){
       if (days.length >= 4) out.push({ id: 'week-' + ws, kid: kid, at: weeks[ws][days[3]] + 1, day: days[3], kind: 'week', points: 5, auto: true });
     });
     out.sort(function(a, b){ return a.day < b.day ? -1 : a.day > b.day ? 1 : (a.at || 0) - (b.at || 0); });
-    return out;
+    return capDays(out);
   }
+  /* No more than 15 points a day from 15 December 2026 (Adam). Anything over still shows in the diary, but counts as 0. */
+  var DAY_CAP = 15, CAP_FROM = '2026-12-15';
+  function capDays(list){
+    var used = {};
+    return list.map(function(e){
+      var u, left, cp, k;
+      if (!e || !(e.points > 0) || !isDay(e.day) || e.day < CAP_FROM) return e;
+      u = used[e.day] || 0; left = Math.max(0, DAY_CAP - u);
+      if (e.points <= left){ used[e.day] = u + e.points; return e; }
+      cp = {}; for (k in e) cp[k] = e[k]; cp.points = left; cp.capped = e.points - left; used[e.day] = DAY_CAP;
+      return cp;
+    });
+  }
+  function pointsToday(kid){ var t = today(), n = 0; entriesFor(STATE, kid).forEach(function(e){ if (e.day === t && e.points > 0) n += e.points; }); return n; }
   function summarise(entries){
     var balance = 0, earned = 0, tables = {}, skills = {}, won = [];
     entries.forEach(function(e){
@@ -2653,7 +2681,7 @@ function APP(boot){
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();
 
-  if (!boot) return { FACE: FACE, faceOf: faceOf, isHols: isHols, adventFor: adventFor, ADVENT: ADVENT, isWait: isWait, reqsFor: reqsFor, REQS: REQS, reqFields: reqFields, toldKey: toldKey, checkIns: checkIns, approveReq: approveReq, refuseReq: refuseReq, ISLE: ISLE, GLYPHS: GLYPHS, TSETS: TSETS, TWORDS: TWORDS, trailStrokes: trailStrokes, glyphZone: glyphZone, trailStep: trailStep, trailStars: trailStars, trailGame: trailGame, trailCode: trailCode, PLAN: PLAN, PLAN_START: PLAN_START, planView: planView, planCount: planCount, handsRounds: handsRounds, treeHint: treeHint, describe: describe, LEVELS: LEVELS, levelOf: levelOf, ITEMS: ITEMS, outfit: outfit, ROUTE: ROUTE, routeView: routeView, treeView: treeView, WORDS: WORDS, GAPS: GAPS, SPELL: SPELL, readGame: readGame, teamQuestions: teamQuestions, teamCode: teamCode, raceHistory: raceHistory, earnedBy: earnedBy, PLACES: PLACES, festive: festive, sleeps: sleeps, JOKES: JOKES, jokeFor: jokeFor, spoken: spoken, snowOptions: snowOptions, botDay: botDay, botNext: botNext, BOTS: BOTS, botPoints: botPoints, ordinal: ordinal, league: league, leagueSpot: leagueSpot, partyCards: partyCards, voiceScore: voiceScore, bestVoice: bestVoice, PICS: PICS, makeKey: makeKey, normKey: normKey, keyOf: keyOf, keyOk: keyOk, keyToken: keyToken, pinToken: pinToken, duoView: duoView, duoQuestions: duoQuestions, dowOf: dowOf, normClub: normClub, clubsFor: clubsFor, clubSlots: clubSlots, clubFields: clubFields, LESSONS: LESSONS, lessonCode: lessonCode, lessonEntryFields: lessonEntryFields, isPractice: isPractice, compose: compose, stateText: stateText, parseState: parseState, TAIL: TAIL, dayKey: dayKey, addDays: addDays, weekStart: weekStart, weekDays: weekDays, hash: hash, ttrsScore: ttrsScore, SKILL_POINTS: SKILL_POINTS, quickScore: quickScore, entriesFor: entriesFor, summarise: summarise, weekView: weekView, scaleFor: scaleFor, boardModel: boardModel, boardSentence: boardSentence, graphQuestions: graphQuestions, harryRound: harryRound, effieRound: effieRound, effieQ: effieQ, tableTotals: tableTotals, encodeGame: encodeGame, decodeGame: decodeGame, gameDetail: gameDetail, gameScore: gameScore, gameEntryFields: gameEntryFields, harryGame: harryGame, effieGame: effieGame, stickersFor: stickersFor, SKILL_BITS: SKILL_BITS };
+  if (!boot) return { capDays: capDays, DAY_CAP: DAY_CAP, FACE: FACE, faceOf: faceOf, isHols: isHols, adventFor: adventFor, ADVENT: ADVENT, isWait: isWait, reqsFor: reqsFor, REQS: REQS, reqFields: reqFields, toldKey: toldKey, checkIns: checkIns, approveReq: approveReq, refuseReq: refuseReq, ISLE: ISLE, GLYPHS: GLYPHS, TSETS: TSETS, TWORDS: TWORDS, trailStrokes: trailStrokes, glyphZone: glyphZone, trailStep: trailStep, trailStars: trailStars, trailGame: trailGame, trailCode: trailCode, PLAN: PLAN, PLAN_START: PLAN_START, planView: planView, planCount: planCount, handsRounds: handsRounds, treeHint: treeHint, describe: describe, LEVELS: LEVELS, levelOf: levelOf, ITEMS: ITEMS, outfit: outfit, ROUTE: ROUTE, routeView: routeView, treeView: treeView, WORDS: WORDS, GAPS: GAPS, SPELL: SPELL, readGame: readGame, teamQuestions: teamQuestions, teamCode: teamCode, raceHistory: raceHistory, earnedBy: earnedBy, PLACES: PLACES, festive: festive, sleeps: sleeps, JOKES: JOKES, jokeFor: jokeFor, spoken: spoken, snowOptions: snowOptions, botDay: botDay, botNext: botNext, BOTS: BOTS, botPoints: botPoints, ordinal: ordinal, league: league, leagueSpot: leagueSpot, partyCards: partyCards, voiceScore: voiceScore, bestVoice: bestVoice, PICS: PICS, makeKey: makeKey, makeNumKey: makeNumKey, normKey: normKey, keyOf: keyOf, keyOk: keyOk, keyToken: keyToken, pinToken: pinToken, duoView: duoView, duoQuestions: duoQuestions, dowOf: dowOf, normClub: normClub, clubsFor: clubsFor, clubSlots: clubSlots, clubFields: clubFields, LESSONS: LESSONS, lessonCode: lessonCode, lessonEntryFields: lessonEntryFields, isPractice: isPractice, compose: compose, stateText: stateText, parseState: parseState, TAIL: TAIL, dayKey: dayKey, addDays: addDays, weekStart: weekStart, weekDays: weekDays, hash: hash, ttrsScore: ttrsScore, SKILL_POINTS: SKILL_POINTS, quickScore: quickScore, entriesFor: entriesFor, summarise: summarise, weekView: weekView, scaleFor: scaleFor, boardModel: boardModel, boardSentence: boardSentence, graphQuestions: graphQuestions, harryRound: harryRound, effieRound: effieRound, effieQ: effieQ, tableTotals: tableTotals, encodeGame: encodeGame, decodeGame: decodeGame, gameDetail: gameDetail, gameScore: gameScore, gameEntryFields: gameEntryFields, harryGame: harryGame, effieGame: effieGame, stickersFor: stickersFor, SKILL_BITS: SKILL_BITS };
 
   /* ================= the page ================= */
   var KIDS = { harry: { name: 'Harry', groups: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, effie: { name: 'Effie', groups: [2, 5, 10] } };
@@ -2960,10 +2988,10 @@ function APP(boot){
       if (w) return { text: 'Wow, ' + nm + '! You have done all of this week’s plan! Shall we play on the islands?', act: 'isle', btn: 'Islands!' };
       return { text: 'Shall we play on the islands, ' + nm + '?', act: 'isle', btn: 'Islands!' };
     }
-    if (m.kind === 'write') return ask ? { text: nm + ', let’s go and do our handwriting! Then tell a grown-up.', act: 'tell-open', btn: 'I did it!' } : { text: nm + ', let’s go and do our handwriting! Ask a grown-up for paper.' };
+    if (m.kind === 'write') return API ? { text: nm + ', let’s go and do our handwriting! Ask a grown-up to print your sheet.', act: 'print', arg: (kid === 'harry' ? 'HW' : 'EW') + w.n, btn: '🖨 Print my sheet' } : { text: nm + ', let’s go and do our handwriting! Ask a grown-up for paper.' };
     if (m.kind === 'read') return ask ? { text: nm + ', let’s read a book together! Then tell a grown-up.', act: 'tell-open', btn: 'I read it!' } : { text: nm + ', let’s read a book! Then tell a grown-up.' };
     if (m.kind === 'trace') return { text: nm + ', let’s go and trace some letters with the snail!', act: 'trail', btn: 'Snail Trail!' };
-    if (m.kind === 'sheet') return { text: nm + ', ask a grown-up for your lesson sheet, ' + m.v + '!' };
+    if (m.kind === 'sheet') return API ? { text: nm + ', let’s do your lesson sheet, ' + m.v + '! Ask a grown-up to print it.', act: 'print', arg: String(m.v), btn: '🖨 Print ' + m.v } : { text: nm + ', ask a grown-up for your lesson sheet, ' + m.v + '!' };
     if (m.kind === 'sprint' || m.kind === 'div') return { text: nm + ', let’s ' + m.text.charAt(0).toLowerCase() + m.text.slice(1) + '! You need ' + (m.need - m.have) + ' more.', act: 'play', btn: 'Play!' };
     return { text: nm + ', let’s ' + m.text.charAt(0).toLowerCase() + m.text.slice(1) + '!', act: 'isle', btn: 'Let’s go!' };
   }
@@ -2995,7 +3023,7 @@ function APP(boot){
     } else if (step === 'next'){
       c.go = guideNext(kid); t = c.go.text; o = c.go.act ? [['go', c.go.btn || 'Let’s go!'], ['hi', 'Something else']] : [['hi', 'OK!'], ['bye', 'Bye!']];
     } else if (step === 'go' && c.go && c.go.act){
-      V.chat = null; render(); if (ACTS[c.go.act]) ACTS[c.go.act]({ getAttribute: function(){ return null; } }); return;
+      V.chat = null; render(); if (ACTS[c.go.act]) ACTS[c.go.act]({ getAttribute: function(){ return c.go.arg || null; } }); return;
     } else if (step === 'bye'){
       t = 'Bye ' + K.name + '! See you soon!';
       setTimeout(function(){ if (V.chat === c && c.step === 'bye'){ V.chat = null; render(); } }, 2400);
@@ -3201,11 +3229,11 @@ function APP(boot){
         h('p', { class: 'pwk', id: 'plan-week', text: pv.before ? 'Your plan starts on Monday!' : pv.after ? 'The 6 weeks are up. Well done!' : 'Week ' + w.n + ' of 6' }),
         h('p', { class: 'pfocus', id: 'plan-focus', text: (pv.before ? 'First up: ' : '') + w.name }),
         h('ul', { class: 'pmis', id: 'plan-list' }, w.missions.map(function(m, ix){
-          var go = live && !m.done && (m.kind === 'sprint' || m.kind === 'div' || m.kind === 'skill' || m.kind === 'team' || m.kind === 'trace');
+          var go = live && !m.done && (m.kind === 'sprint' || m.kind === 'div' || m.kind === 'skill' || m.kind === 'team' || m.kind === 'trace'), pr = !m.done && API ? (m.kind === 'sheet' ? String(m.v) : m.kind === 'write' ? (kid === 'harry' ? 'HW' : 'EW') + w.n : '') : '';
           return h('li', { class: 'pm', id: 'pm-' + ix, 'data-done': m.done ? '1' : '0', 'data-kind': m.kind },
             h('span', { class: 'ptick', 'aria-hidden': 'true', text: m.done ? '✓' : '' }),
             h('span', { class: 'ptxt' }, m.text, h('small', { text: m.need > 1 ? m.have + ' of ' + m.need : m.done ? 'Done' : 'To do' })),
-            go ? h('button', { class: 'btn sm', type: 'button', id: 'pm-go-' + ix, 'data-act': 'plan-go', 'data-k': m.kind, 'data-v': String(m.v), text: 'Go' }) : null);
+            go ? h('button', { class: 'btn sm', type: 'button', id: 'pm-go-' + ix, 'data-act': 'plan-go', 'data-k': m.kind, 'data-v': String(m.v), text: 'Go' }) : pr ? h('button', { class: 'btn sm', type: 'button', id: 'pm-print-' + ix, 'data-act': 'print', 'data-v': pr, text: '🖨 Print' }) : null);
         })),
         w.done ? h('p', { class: 'pdone', id: 'plan-done', text: 'Week ' + w.n + ' done! You are a star!' }) : null,
         h('button', { class: 'btn sm pall', type: 'button', id: 'plan-all', 'data-act': 'plan-all', text: 'See all 6 weeks' })];
@@ -5799,7 +5827,14 @@ function APP(boot){
   }
   /* The picture pad: to get into a chart (enter), or for a grown-up and child to choose the pictures (new, then confirm). */
   function viewPics(){
-    var kid = G.pk, K = KIDS[kid], mode = G.pm, wait = Date.now() < V.picWait, seq = G.seq || [];
+    var kid = G.pk, K = KIDS[kid], mode = G.pm, wait = Date.now() < V.picWait, seq = G.seq || [], nk = keyOf(STATE, kid);
+    if (mode === 'enter' && nk && nk.num) return [head('Hi ' + K.name + '!'), h('p', { class: 'sub', text: 'Type your secret numbers.' }), G.msg ? h('p', { class: 'warn', id: 'pic-msg', role: 'alert', text: G.msg }) : null,
+      h('div', { class: 'dots', id: 'num-dots', role: 'img', 'aria-label': seq.length + ' of ' + nk.num + ' numbers typed' }, Array.apply(null, Array(nk.num)).map(function(x, i){ return h('i', { class: i < seq.length ? 'on' : '' }); })),
+      h('div', { class: 'keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(function(k){
+        if (k === '') return h('span');
+        return h('button', { class: 'key', type: 'button', id: 'nk-' + k, 'data-act': 'pic', 'data-k': k, 'aria-label': k === 'del' ? 'Delete' : k, disabled: wait, text: k === 'del' ? '⌫' : k });
+      })),
+      h('div', { class: 'linkrow' }, pinInfo() ? h('button', { class: 'btn sm', type: 'button', id: 'pics-pin', 'data-act': 'pics-pin', text: 'I’m a grown-up' }) : null)];
     var title = mode === 'enter' ? K.name + '’s secret pictures' : mode === 'new' ? 'Pick ' + K.name + '’s secret pictures' : 'Tap them once more';
     var sub = mode === 'enter' ? 'Tap your 3 secret pictures, in order.'
       : mode === 'new' ? 'Let ' + K.name + ' tap 3 pictures, in an order ' + (kid === 'harry' ? 'he' : 'she') + ' will remember. The same picture can be used more than once.'
@@ -5816,10 +5851,11 @@ function APP(boot){
     if (!G || G.view !== 'pics' || Date.now() < V.picWait) return;
     if (k === 'del'){ G.seq = G.seq.slice(0, -1); G.msg = ''; renderSheet(); return; }
     k = +k;
-    if (!(k >= 0 && k < PICS.length) || G.seq.length >= 3) return;
+    var need = G.pm === 'enter' ? keyLen(keyOf(STATE, G.pk)) : 3, top = need === 3 ? PICS.length : 10;
+    if (!(k >= 0 && k < top) || G.seq.length >= need) return;
     G.seq = G.seq.concat([k]); G.msg = '';
     renderSheet();
-    if (G.seq.length < 3) return;
+    if (G.seq.length < need) return;
     var seq = G.seq, kid = G.pk, then = G.then;
     setTimeout(function(){                               /* the third picture shows for a moment before it is checked */
       if (!G || G.view !== 'pics' || G.seq !== seq) return;
@@ -5836,7 +5872,7 @@ function APP(boot){
         if (V.picFail >= 5){
           V.picFail = 0; V.picWait = Date.now() + 20000; G.msg = 'Too many tries. Wait a little, then have another go.';
           setTimeout(function(){ if (G && G.view === 'pics'){ G.msg = ''; renderSheet(); } }, 20300);
-        } else G.msg = 'Not those ones. Have another go.';
+        } else G.msg = keyLen(keyOf(STATE, kid)) === 3 ? 'Not those ones. Have another go.' : 'Not those numbers. Have another go.';
       } else if (G.pm === 'new'){ G.first = seq; G.pm = 'confirm'; }
       else if (G.first && seq.join() === G.first.join()){
         G.keyNew = makeKey(kid, newId(Date.now()), seq); G.keyDel = false; G.view = 'settings'; G.pm = null; G.first = null;
@@ -5893,6 +5929,10 @@ function APP(boot){
     return [head('Add points'),
       nreq ? h('button', { class: 'btn gold', type: 'button', id: 'go-approve', 'data-act': 'approve-go', text: '✋ To approve (' + nreq + ')' }) : null,
       kidSeg(),
+      h('div', { class: 'two', id: 'quick-row' },
+        h('button', { class: 'btn go', type: 'button', id: 'quick-read', 'data-act': 'quick-plan', 'data-v': 'read', disabled: V.busy, text: '📖 Read a book tonight' }),
+        h('button', { class: 'btn go', type: 'button', id: 'quick-write', 'data-act': 'quick-plan', 'data-v': 'write', disabled: V.busy, text: '✏️ Handwriting done' })),
+      h('p', { class: 'sub', id: 'cap-line', text: KIDS[kid].name + ' has ' + pts(pointsToday(kid)) + ' today. Most in a day: ' + DAY_CAP + '.' }),
       h('div', { class: 'opts', role: 'group', 'aria-label': 'What for' }, tabs.map(function(t){ return h('button', { class: 'chip', type: 'button', id: 'tab-' + t[0], 'data-act': 'tab', 'data-v': t[0], 'aria-pressed': String(G.tab === t[0]), text: t[1] }); })),
       G.tab === 'code' ? formCode() : G.tab === 'ttrs' ? formTtrs() : G.tab === 'skill' ? formSkill() : G.tab === 'quick' ? formQuick() : G.tab === 'clubs' ? formClubs() : formBonus(),
       h('div', { class: 'foot' },
@@ -6351,6 +6391,17 @@ function APP(boot){
     fun: function(){ V.fun = !V.fun; savePrefs(); render(); toast(V.fun ? 'Celebrations are on for this screen.' : 'Celebrations are off for this screen.'); },
     league: function(){ setView('both'); setTimeout(function(){ var el = $('lg-h'); if (el && el.scrollIntoView) el.scrollIntoView(); }, 60); },
     hear: function(b){ say(b.getAttribute('data-say')); },
+    'quick-plan': function(b){
+      var v = b.getAttribute('data-v'), kid = V.kid, f = v === 'read' ? { kind: 'bonus', points: 1, label: 'Read a book', req: 'read' } : { kind: 'bonus', points: 1, label: 'Handwriting', req: 'write' };
+      if (!G || !isUnlocked() || V.busy) return;
+      commitMany(kid, [{ day: today(), fields: f }]);
+    },
+    print: function(b){
+      var id = String(b.getAttribute('data-v') || '');
+      if (!/^(H|E|HW|EW)[1-6]$/.test(id)) return;
+      try { window.open('sheets/' + id + '.pdf', '_blank'); } catch (e) {}
+      toast('Opening ' + id + '. Tap Share, then Print.', 5000);
+    },
     'plan-go': function(b){
       var k = b.getAttribute('data-k'), vs = String(b.getAttribute('data-v') || '').split(','), gm;
       if (k === 'team'){ snowOpen(); return; }

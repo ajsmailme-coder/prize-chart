@@ -52,6 +52,7 @@ self.addEventListener('fetch', (e) => {
 });
 `);
 fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+fs.mkdirSync(path.join(out, 'sheets'), { recursive: true }); for (const f of fs.readdirSync(path.join(here, 'sheets'))) if (/^(H|E|HW|EW)[1-6]\.pdf$/.test(f)) fs.copyFileSync(path.join(here, 'sheets', f), path.join(out, 'sheets', f));      // the printable sheets
 for (const f of ['icon-180.png', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(here, 'icons', f), path.join(out, f));      // the home-screen icon, in the sizes iPads and phones ask for
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log('app built:', path.join(out, 'index.html'), html.length, 'chars (page was', before + ')');
