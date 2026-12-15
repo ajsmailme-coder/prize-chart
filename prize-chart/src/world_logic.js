@@ -15,7 +15,7 @@
     var SPAWN = [[-2, 8], [2, 8]], TREE = { x: 0, z: -2 };
     var GEMS = [[-2, 5], [2, 5], [6, 0], [10, 0], [14, 0], [18, 0], [-6, 0], [-10, 0], [-14, 0], [-18, 0], [0, -6], [0, -8.6], [0, -10.6], [-6.5, 8.5], [6.5, 8.5], [-6.5, -4.2], [6.5, -4.2],
       [40, 3], [44, 2], [37, 0], [-41, 2.2], [-43, 2.2], [-41, -2.2], [-43, -2.2],
-      [-24, -40], [-8, -46], [8, -46], [24, -40], [70, -10], [-70, -10], [100, 20], [-100, 0], [90, -70], [-90, -70], [0, -100], [20, 80], [-30, 96], [86, -86], [-88, 84], [104, 60], [60, 40], [-60, 40], [0, 110], [-40, -60], [-30, 30], [30, 30], [0, 48], [-44, -26], [44, -26], [-46, 28], [46, 28], [0, -56], [-14, 36], [14, 36]];
+      [-24, -40], [-8, -46], [8, -46], [24, -40], [70, -10], [-70, -10], [100, 20], [-100, 0], [90, -70], [-90, -70], [0, -100], [20, 80], [-30, 112], [86, -86], [-88, 84], [104, 60], [60, 40], [-60, 40], [0, 110], [-40, -60], [-30, 30], [30, 30], [0, 48], [-44, -26], [44, -26], [-46, 28], [46, 28], [0, -56], [-14, 36], [14, 36]];
     /* The big outside: the Snow Village to the north and the Trick Park to the south, joined to the old island all round the bays. */
     var VILLAGE = { x: 0, z: -44 }, PARK = { x: 0, z: 40 };
     /* The places round the big land: each language has its own corner, and there is a library, a writing wall and the snack stands. */
@@ -29,6 +29,17 @@
       { id: 'meadow', x: 76, z: 78, w: 22, d: 18, name: 'Frog Meadow', icon: '🐸' }
     ];
     var PONDS = [[76, 92, 7, 4.5], [-100, 40, 6, 9], [30, 104, 9, 5]];
+    /* The Center Parcs lazy river: a ring of water you float round in a rubber ring. Steps down from the bank both sides. */
+    var RIVER = { x: -34, z: 92, r0: 7, r1: 10 };
+    function riverR(x, z){ return Math.sqrt((x - RIVER.x) * (x - RIVER.x) + (z - RIVER.z) * (z - RIVER.z)); }
+    function inRiver(x, z){ var r = riverR(x, z); return r > RIVER.r0 - 1.2 && r < RIVER.r1 + 1.2; }
+    var FOREST = { x: 96, z: 42 }, YARD = { x: 96, z: 18 }, MINE = { x: -102, z: 66 }, FORGE = { x: -88, z: 66 }, TELE = { x: 0, z: 17 };
+    var OAKS = [[88, 34], [92, 40], [100, 36], [104, 44], [90, 48], [98, 50], [86, 42], [106, 52], [94, 56], [102, 30]];
+    var GOLD = [[-108, 60], [-104, 72], [-98, 58], [-96, 70], [-100, 76], [-106, 54]];
+    /* Ice patches: on the snowy islands you slide about on them, and sometimes slip over. */
+    var ICE = [[10, 24, 3.5], [-12, 22, 3], [24, -30, 4], [-26, -26, 3.5], [40, 50, 4], [-46, 30, 3.5], [60, -60, 4.5], [-60, -48, 4], [8, -82, 4], [70, 0, 3], [-30, 60, 3.5], [100, 80, 4]];
+    function onIce(x, z){ for (var i = 0; i < ICE.length; i++){ var dx = x - ICE[i][0], dz = z - ICE[i][1]; if (dx * dx + dz * dz < ICE[i][2] * ICE[i][2]) return true; } return false; }
+    var PLOTS = [[88, 12], [94, 10], [100, 10], [106, 12], [88, 24], [106, 24], [92, 28], [102, 28]];
     var STANDS = [{ k: 'juice', x: -12, z: -66, name: 'Juice Bar', icon: '🧃' }, { k: 'taco', x: -4, z: -66, name: 'Taco Stand', icon: '🌮' }, { k: 'ice', x: 4, z: -66, name: 'Ice Cream', icon: '🍦' }, { k: 'pop', x: 12, z: -66, name: 'Popcorn', icon: '🍿' }];
     var TEACHERS = [{ id: 'fr', x: 84, z: -30 }, { id: 'es', x: -84, z: -30 }, { id: 'de', x: 50, z: -88 }];
     function inArea(x, z, pad){ return AREAS.some(function(A){ return Math.abs(x - A.x) < A.w / 2 + (pad || 0) && Math.abs(z - A.z) < A.d / 2 + (pad || 0); }); }
@@ -60,6 +71,8 @@
       var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (118 + 4 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (120 + 4 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
       if (h >= 0) return h;
       if (e >= 1) return h;
+      var rr = riverR(cx, cz);
+      if (rr < RIVER.r1 + 2.5){ if (rr < RIVER.r0 - 2) return 1; if (rr < RIVER.r0 - 1) return 0.4; if (rr < RIVER.r0) return -0.1; if (rr < RIVER.r1) return -0.6; if (rr < RIVER.r1 + 1) return -0.1; if (rr < RIVER.r1 + 2) return 0.4; return 1; }
       if (az < 14 && ax > 21 && ax < 56) return h;                                              /* the bays */
       if (ax > 56 && ax < 60 && az < 14) return 0.4;                                            /* a beach at the end of each bay */
       for (var w = 0; w < PONDS.length; w++){ var pd = PONDS[w], qx = (cx - pd[0]) / pd[2], qz = (cz - pd[1]) / pd[3]; if (qx * qx + qz * qz < 1) return qx * qx + qz * qz > 0.6 ? 0.4 : h; }
@@ -115,6 +128,11 @@
         if (Math.abs(x - VILLAGE.x) < 20 && Math.abs(z - VILLAGE.z) < 9) return false;
         if (Math.abs(x - PARK.x) < 19 && Math.abs(z - PARK.z) < 11) return false;
         if (inArea(x, z, 3)) return false;
+        if (riverR(x, z) < RIVER.r1 + 5) return false;
+        if (Math.abs(x - FOREST.x) < 16 && Math.abs(z - FOREST.z) < 16) return false;
+        if (Math.abs(x - YARD.x) < 14 && Math.abs(z - YARD.z) < 10) return false;
+        if (Math.abs(x - MINE.x) < 14 && Math.abs(z - MINE.z) < 14) return false;
+        if (Math.abs(x - TELE.x) < 3 && Math.abs(z - TELE.z) < 3) return false;
         if (GEMS.some(function(g){ return Math.abs(x - g[0]) < 2.4 && Math.abs(z - g[1]) < 2.4; })) return false;
         if (NPC_HOMES.some(function(g){ return Math.abs(x - g[0]) < 3 && Math.abs(z - g[1]) < 3; })) return false;
         if (Math.abs(x) < 2.5 || Math.abs(z) < 2.5) return false;                                 /* the long paths */
@@ -133,6 +151,9 @@
       for (i = 0; i < PARK_STEPS.length; i++) out.push({ t: 'step', x: PARK_STEPS[i][0], z: PARK_STEPS[i][1], h: PARK_STEPS[i][2], s: PARK_STEPS[i][3] });
       [[-14, 32], [14, 32], [-14, 47], [14, 47]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
       STANDS.forEach(function(st){ out.push({ t: 'stand', x: st.x, z: st.z - 1.2, s: 1, k: st.k }); });
+      OAKS.forEach(function(q, i){ out.push({ t: 'oak', x: q[0], z: q[1], s: 1, i: i }); });
+      GOLD.forEach(function(q, i){ out.push({ t: 'goldrock', x: q[0], z: q[1], s: 1, i: i }); });
+      out.push({ t: 'forge', x: FORGE.x, z: FORGE.z, s: 1 }, { t: 'yardsign', x: YARD.x, z: YARD.z + 6, s: 1 }, { t: 'tele', x: TELE.x, z: TELE.z, s: 1 }, { t: 'mineentry', x: MINE.x - 6, z: MINE.z + 8, s: 1 });
       out.push({ t: 'library', x: -50, z: -97, s: 1 }, { t: 'wall', x: -70, z: 74, s: 1 });
       [['french', 84, -42], ['spanish', -84, -42], ['german', 50, -100]].forEach(function(q){ out.push({ t: 'flag', x: q[1], z: q[2], s: 1, k: q[0] }); out.push({ t: 'stall', x: q[1] - 6, z: q[2] + 2, s: 1, k: q[0] }, { t: 'stall', x: q[1] + 6, z: q[2] + 2, s: 1, k: q[0] }); });
       [[-6, -60], [6, -60], [-18, -66], [18, -66]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
@@ -149,6 +170,10 @@
         if (o.t === 'wall'){ SOLID.push([o.x - 8, o.x + 8, o.z - 0.4, o.z + 0.4, y, y + 4]); return; }
         if (o.t === 'stand'){ SOLID.push([o.x - 1.6, o.x + 1.6, o.z - 0.7, o.z + 0.7, y, y + 1.2]); return; }
         if (o.t === 'stall'){ SOLID.push([o.x - 1.4, o.x + 1.4, o.z - 0.6, o.z + 0.6, y, y + 1.1]); return; }
+        if (o.t === 'oak'){ SOLID.push([o.x - 0.4, o.x + 0.4, o.z - 0.4, o.z + 0.4, y, y + 1.2]); return; }
+        if (o.t === 'goldrock'){ SOLID.push([o.x - 0.8, o.x + 0.8, o.z - 0.8, o.z + 0.8, y, y + 1.2]); return; }
+        if (o.t === 'forge'){ SOLID.push([o.x - 1.2, o.x + 1.2, o.z - 1, o.z + 1, y, y + 1.4]); return; }
+        if (o.t === 'tele' || o.t === 'yardsign' || o.t === 'mineentry') return;
         if (o.t === 'flag'){ SOLID.push([o.x - 0.2, o.x + 0.2, o.z - 0.2, o.z + 0.2, y, y + 7]); return; }
         var w = o.t === 'pine' ? 0.5 * o.s : o.t === 'bush' ? 0.5 * o.s : o.t === 'rock' ? o.s : o.t === 'lamp' ? 0.22 : o.t === 'house' ? 1.6 : o.t === 'chest' ? 0.8 : 0.46 * o.s;
         var top = o.t === 'pine' ? 4 : o.t === 'bush' ? 0.75 * o.s : o.t === 'rock' ? o.s * 1.15 : o.t === 'lamp' ? 3 : o.t === 'house' ? 5 : o.t === 'chest' ? 0.9 : 0.6 * o.s;
@@ -223,6 +248,9 @@
       if (p.roll > 0){ p.roll -= dt; tx = Math.sin(p.yaw) * SPEED * 1.9; tz = Math.cos(p.yaw) * SPEED * 1.9; k = Math.min(1, dt * 20); }
       else if (p.dash > 0){ p.dash -= dt; tx = p.dvx; tz = p.dvz; k = Math.min(1, dt * 30); }
       else k = Math.min(1, dt * (m > 0.05 ? 9 : 14));          /* speeds up smoothly, stops quickly when the stick is let go */
+      p.ice = !!g.icy && p.ground && onIce(p.x, p.z) && p.ride < 0;
+      if (p.ice){ k = Math.min(1, dt * 1.3); if (!(p.slip > 0) && Math.sqrt(p.vx * p.vx + p.vz * p.vz) > 3.5 && g.rnd() < dt * 0.6){ p.slip = 1.1; g.ev.push({ k: 'slip', p: p.id }); } }
+      if (p.slip > 0){ p.slip -= dt; tx = p.vx * 0.97; tz = p.vz * 0.97; k = 1; }
       p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k;
       nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else p.vx = 0;
       nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else p.vz = 0;
@@ -252,7 +280,9 @@
       p.speed = sp;
       if (p.ground){ probe(g, p.x, p.z, p.y); if (PS && Math.abs(PF - p.y) < 0.02){ p.safe.x = p.x; p.safe.y = p.y; p.safe.z = p.z; } }
       if (p.ride >= 0){ var R2 = g.rides[p.ride]; R2.x = p.x; R2.z = p.z; R2.yaw = p.yaw; }
-      if (p.y < -0.45){ if (p.ride >= 0) getOff(g, p, true); p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
+      if (inRiver(p.x, p.z) && p.ground && p.y < 0){ var rx = p.x - RIVER.x, rz = p.z - RIVER.z, rl = Math.sqrt(rx * rx + rz * rz) || 1, cur = p.y < -0.3 ? 3.4 : 1.2, nx2 = p.x - rz / rl * cur * dt, nz2 = p.z + rx / rl * cur * dt;      /* the current carries you round */
+        if (!blockedAt(g, nx2, nz2, p.y)){ p.x = nx2; p.z = nz2; } p.swim = true; } else p.swim = false;
+      if (p.y < -0.45 && !inRiver(p.x, p.z)){ if (p.ride >= 0) getOff(g, p, true); p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
     }
 
     /* ---------- questions ---------- */
@@ -312,7 +342,7 @@
     function newPlayer(kid, slot, o){
       var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
       o = o || {};
-      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, race: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
+      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, race: null, slip: 0, ice: false, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
         walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qs: [], qi: 0 };
     }
     function newGame(kids, opts, rnd){
@@ -638,6 +668,7 @@
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
       startRace: startRace, RACE_SPEED: RACE_SPEED,
       RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
+      ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,

@@ -1401,7 +1401,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -2100,6 +2100,8 @@ function APP(boot){
     return { kid: kid, tables: tables, qs: teamQuestions(kid, place, tables, Math.random), i: 0, tries: 0, right: 0, hits: 0, st: 'ask', bad: [], busy: false, code: '', men: [0, 1, 2].map(function(){ return { st: 'up', gold: false }; }) };
   }
   /* Sound on an iPad has to be started by a whole tap. After that the game can make its noises on any touch. */
+  /* iPhones and iPads: play sound even when the silent switch is on (Safari 17+), and wake the audio on the first touch. */
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   function unlockAudio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended' && AC.resume) AC.resume(); } catch (e) {} }
   function placeOpen(id){ var i; for (i = 0; i < PRO.route.open; i++) if (ROUTE[i].id === id) return true; return false; }
   function placeOf(id){ var i; for (i = 0; i < ROUTE.length; i++) if (ROUTE[i].id === id) return ROUTE[i]; return ROUTE[0]; }
@@ -3851,6 +3853,7 @@ function APP(boot){
     'isle-quit': function(){ if (!IS) return; if (IS.step === 'play' && IS.g.got > 0) isleFinish(); else isleClose(); },
     'isle-sound': function(b){ V.sound = !V.sound; savePrefs(); b.setAttribute('aria-pressed', String(!!V.sound)); isleMusic(!!V.sound); },
     'isle-book': function(b){ isleBook(b.getAttribute('data-v')); },
+    'isle-type': function(b){ isleTypeOpen(+b.getAttribute('data-slot') || 0); },
     'isle-lib': function(b){ isleLibOpen(+b.getAttribute('data-slot') || 0); },
     'isle-wall': function(b){ isleWallOpen(+b.getAttribute('data-slot') || 0); },
     'isle-chat': function(b){ isleChat(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
@@ -4123,7 +4126,7 @@ function APP(boot){
       touch();
     });
     document.addEventListener('keydown', function(ev){
-      if (IS){ if (ev.key === 'Escape') ACTS['isle-quit'](); else if (isleKey(ev, true)) ev.preventDefault(); return; }
+      if (IS){ if (ev.target && /^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) return; if (ev.key === 'Escape') ACTS['isle-quit'](); else if (isleKey(ev, true)) ev.preventDefault(); return; }
       if (T && ev.key === 'Escape'){ trailClose(); return; }
       if (S && ev.key === 'Escape'){ snowClose(); return; }
       if (!G) return;
@@ -4188,6 +4191,7 @@ function APP(boot){
     if (Array.isArray(p.coinBank)) V.coinBank = p.coinBank.filter(function(c){ return c && KIDS[c.kid] && isNum(c.pts); }).slice(-10);
     if (Array.isArray(p.houses)) V.houses = p.houses.filter(function(x){ return x && KIDS[x.kid]; }).slice(-8);
     if (p.stash && typeof p.stash === 'object') V.stash = p.stash;
+    if (p.pet && typeof p.pet === 'object') V.pet = p.pet;
     if (p.isleSkin && typeof p.isleSkin === 'object'){ V.isleSkin = {}; ['harry', 'effie'].forEach(function(k){ var v = p.isleSkin[k]; if (typeof v === 'string' && /^[a-z]{0,10}$/.test(v)) V.isleSkin[k] = v; }); }
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();

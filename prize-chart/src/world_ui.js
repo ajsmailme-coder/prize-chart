@@ -199,6 +199,17 @@
         quad([c[0], lo, c[2], c[3], lo, c[5], c[3], h, c[5], c[0], h, c[2]], nb[k][3], mul(P.sideB, h - lo > 1.2 ? 0.9 : 1), h >= 2 ? mul(P.sideA, 1.02) : P.sideA);
       }
     }
+    /* little things on the ground: pebbles, grass tufts or snow lumps, and puddles */
+    (function(){ var r2 = ISLE.lcg(77), ii, jj, hh, gx, gz, kk;
+      for (jj = 0; jj < GH; jj++) for (ii = 0; ii < GW; ii++){
+        hh = H[jj * GW + ii]; if (hh !== 1 || r2() > 0.09) continue;
+        gx = ISLE.X0 + ii * 2 + 0.3 + r2() * 1.4; gz = ISLE.Z0 + jj * 2 + 0.3 + r2() * 1.4; if (isPath(gx, gz) || ISLE.inArea(gx, gz, 0) || gx * gx + gz * gz < 60) continue; kk = r2();
+        if (kk < 0.4) box(gx, 1.04, gz, 0.22 + r2() * 0.2, 0.1, 0.18 + r2() * 0.2, mul(P.rock, 0.85 + r2() * 0.2), null, r2() * 3);
+        else if (kk < 0.8){ if (P.snow) box(gx, 1.05, gz, 0.5, 0.12, 0.4, [1, 1, 1], null, r2() * 3); else { box(gx, 1.12, gz, 0.06, 0.26, 0.06, mul(P.top, 0.75)); box(gx + 0.1, 1.09, gz + 0.05, 0.06, 0.2, 0.06, mul(P.top, 0.82)); box(gx - 0.08, 1.1, gz + 0.06, 0.06, 0.22, 0.06, mul(P.top, 0.7)); } }
+        else box(gx, 1.008, gz, 0.9 + r2() * 0.6, 0.02, 0.6 + r2() * 0.5, P.snow ? [0.78, 0.88, 1] : mul(P.sea, 1.15), null, r2() * 3);
+      }
+      if (P.snow) ISLE.ICE.forEach(function(c2){ var a2; for (a2 = 0; a2 < 8; a2++) box(c2[0] + Math.cos(a2) * c2[2] * 0.35, 1.012, c2[1] + Math.sin(a2 * 1.3) * c2[2] * 0.35, c2[2] * 1.15, 0.02, c2[2] * 1.05, [0.72, 0.88, 1], [0.86, 0.95, 1], a2 * 0.4); });
+    })();
     ISLE.decor().forEach(function(o){
       var y = ISLE.groundAt(o.x, o.z), s = o.s, yaw = rnd() * 1.5, col;
       if (o.t === 'rock'){ box(o.x, y + s * 0.55, o.z, s * 2, s * 1.15, s * 1.7, P.rock, P.snow ? P.cap : mul(P.rock, 1.1), yaw); box(o.x + s * 0.9, y + s * 0.3, o.z + s * 0.5, s, s * 0.6, s * 0.9, mul(P.rock, 0.92), P.snow ? P.cap : P.rock, yaw + 0.7); }
@@ -231,6 +242,11 @@
         box(o.x, y + 3.5, o.z, 0.16, 7, 0.16, [0.85, 0.85, 0.9]); col = FLAG_COL[o.k];
         if (o.k === 'french') for (var fi = 0; fi < 3; fi++) box(o.x + 0.55 + fi * 0.7, y + 6.2, o.z, 0.7, 1.4, 0.06, col[fi]);
         else for (var fj = 0; fj < 3; fj++) box(o.x + 1.15, y + 6.7 - fj * (o.k === 'spanish' && fj === 1 ? 0.5 : 0.45) - (o.k === 'spanish' && fj === 2 ? 0.25 : 0), o.z, 2.1, o.k === 'spanish' && fj === 1 ? 0.7 : 0.46, 0.06, col[fj]);
+      } else if (o.t === 'forge'){
+        box(o.x, y + 0.6, o.z, 2.4, 1.2, 2, [0.4, 0.38, 0.42]); box(o.x, y + 1.25, o.z, 1.6, 0.1, 1.2, [1, 0.5, 0.15]); box(o.x - 0.6, y + 2.2, o.z - 0.6, 0.5, 2, 0.5, [0.35, 0.33, 0.36]); box(o.x + 1.6, y + 0.45, o.z, 0.9, 0.5, 0.5, [0.2, 0.2, 0.24]);
+      } else if (o.t === 'yardsign' || o.t === 'mineentry'){
+        if (o.t === 'mineentry'){ box(o.x, y + 1.6, o.z, 4, 3.2, 1.6, [0.45, 0.4, 0.38]); box(o.x, y + 1.2, o.z + 0.81, 2, 2.4, 0.04, [0.08, 0.07, 0.07]); box(o.x, y + 2.5, o.z + 0.85, 2.4, 0.25, 0.2, [0.5, 0.32, 0.18]); [-1.1, 1.1].forEach(function(dx){ box(o.x + dx, y + 1.2, o.z + 0.85, 0.25, 2.4, 0.2, [0.5, 0.32, 0.18]); }); }
+        else { box(o.x - 2, y + 0.9, o.z, 0.2, 1.8, 0.2, [0.5, 0.32, 0.18]); box(o.x + 2, y + 0.9, o.z, 0.2, 1.8, 0.2, [0.5, 0.32, 0.18]); box(o.x, y + 1.7, o.z, 4.4, 0.8, 0.12, [0.95, 0.8, 0.3]); for (var lg3 = 0; lg3 < 5; lg3++) box(o.x + 3 + (lg3 % 3) * 0.3, y + 0.15 + Math.floor(lg3 / 3) * 0.28, o.z - 1, 0.28, 0.28, 1.4, [0.55, 0.36, 0.2]); }
       } else if (o.t === 'step'){
         col = [[1, 0.56, 0.32], [0.32, 0.62, 1], [0.5, 0.84, 0.42], [1, 0.8, 0.3], [0.78, 0.52, 0.96]][Math.round(o.h * 1.7) % 5];
         box(o.x, y + o.h / 2, o.z, o.s, o.h, o.s, col, P.snow ? P.cap : mul(col, 1.12), 0);
@@ -407,7 +423,9 @@
     if (rk && !p.act){ aL = aR = rk === 'pram' ? -1.35 : -1.15; if (rk === 'bike'){ yy += 0.5; a = Math.sin(IS.wheelSpin[p.id] || 0) * 0.7; } else if (rk === 'scooter'){ yy += 0.26; a = 0.25; } }
     if (p.dead > 0) return;
     if (p.trick && p.trick.k === 'roll') yy = p.y;
-    igPush(); igT(p.x, yy + P2.bob * AV, p.z); igRY(p.yaw + (cheer ? Math.sin(t * 8) * 0.6 : 0) + P2.turn); igS(AV, AV, AV); igTrick(p.trick); if (P2.lean) igRX(P2.lean); igS(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
+    if (p.slip > 0){ aL = aR = -2.6 + Math.sin(t * 20) * 0.5; }
+    else if (p.ice && (p.speed || 0) > 1.5){ aL = -1.6 + Math.sin(t * 12) * 0.6; aR = -1.6 - Math.sin(t * 12) * 0.6; }
+    igPush(); igT(p.x, yy + P2.bob * AV, p.z); igRY(p.yaw + (cheer ? Math.sin(t * 8) * 0.6 : 0) + P2.turn + (p.slip > 0 ? (1.1 - p.slip) * 9 : 0)); igS(AV, AV, AV); igTrick(p.trick); if (p.slip > 0 && p.slip < 0.6) igRX(-Math.min(1.3, (0.6 - p.slip) * 5)); if (P2.lean) igRX(P2.lean); igS(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
     if (L.skin && ANIMALS[L.skin]) top = isleAnimal(L.skin, a, aL, aR, blink, t, p.speed || 0);
     else if (p.kid === 'harry'){
       limb(-0.16, 0.52, 0, a, 0, 0.22, 0.46, 0.24, fur); limb(0.16, 0.52, 0, -a, 0, 0.22, 0.46, 0.24, fur);
@@ -433,7 +451,7 @@
       [-1, 1].forEach(function(s){ igPush(); igT(s * 0.1, 1.08, -0.24); igRY(s * (0.5 + Math.sin(t * (p.ground ? 16 : 26)) * 0.35)); igT(s * 0.3, 0.1, 0); igS(0.56, 0.7, 0.04); igBox([0.84, 0.93, 1], 0.5, 0.72, true); igPop(); igPush(); igT(s * 0.1, 0.86, -0.24); igRY(s * (0.7 + Math.sin(t * 16 + 1) * 0.3)); igT(s * 0.22, -0.05, 0); igS(0.36, 0.4, 0.04); igBox([0.9, 0.84, 1], 0.5, 0.6, true); igPop(); });
       top = 1.84;
     }
-    if (w.hat) isleHat(w.hat, top);
+    if (rk && rk !== 'pram') isleHelmet(top, p.kid === 'harry' ? [0.15, 0.55, 1] : [0.75, 0.4, 1]); else if (w.hat) isleHat(w.hat, top);
     if (w.neck === 'scarf'){ igCube(0, 1.14, 0, 0.56, 0.12, 0.5, [0.86, 0.2, 0.22]); igCube(0.16, 0.96, 0.24, 0.14, 0.3, 0.06, [0.86, 0.2, 0.22]); }
     else if (w.neck === 'bow') igCube(0, 1.12, 0.23, 0.3, 0.12, 0.06, [0.14, 0.28, 1]);
     else if (w.neck === 'medal') igCube(0, 0.98, 0.225, 0.16, 0.16, 0.04, [1, 0.78, 0.24], 0.4);
@@ -534,7 +552,10 @@
     (g.rides || []).forEach(function(r){ if (r.by || Math.abs(r.x - fx) > 36 || Math.abs(r.z - fz) > 36) return; isleRide(r.k, r.x, ISLE.groundAt(r.x, r.z), r.z, r.yaw, 0, RIDE_COL[r.i % RIDE_COL.length]); });
     g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? 0.95 * AV + 0.25 : 0; if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
     if (IS.flag){ var fy = ISLE.groundAt(IS.flag.x, IS.flag.z); igCube(IS.flag.x, fy + 1.6, IS.flag.z, 0.12, 3.2, 0.12, [0.9, 0.9, 0.95]); igPush(); igT(IS.flag.x, fy + 2.8, IS.flag.z); igRY(Math.sin(t * 3) * 0.3); igT(0.5, 0, 0); for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) igCube(-0.375 + j * 0.25, 0.25 - k * 0.25, 0, 0.25, 0.25, 0.04, (j + k) % 2 ? [0.1, 0.1, 0.12] : [1, 1, 1]); igPop(); igCube(IS.flag.x, fy + 0.03, IS.flag.z, 3.2, 0.05, 3.2, [1, 0.78, 0.24], 0.7, 0.35 + Math.sin(t * 4) * 0.1, true); beam(IS.flag.x, fy, IS.flag.z, [1, 0.78, 0.24]); }
+    islePlaces(fx, fz);
+    g.players.forEach(function(p){ if (p.swim && p.dead <= 0) isleRing(p); });
     if (IS.wiz) isleWizard();
+    (IS.pets || []).forEach(function(P2){ if (Math.abs(P2.x - fx) < 30 && Math.abs(P2.z - fz) < 30) islePet(P2); });
     if (Math.abs(fx + 70) < 32 && Math.abs(fz - 74) < 32 && (V.wall || []).length) isleWallNames();
     Object.keys(IS.teach).forEach(function(k){ var T = IS.teach[k]; if (Math.abs(T.x - fx) < 34 && Math.abs(T.z - fz) < 34) isleTeacher(k); });
     g.players.forEach(function(p){ isleHeld(p); if (p.medal && p.dead <= 0) isleMedal(p.x, p.y, p.z, p.yaw, AV, 0.95); });
@@ -937,6 +958,7 @@
       }
       else if (ev.k === 'race'){ L = NPC_NAMES[ev.n]; IS.flag = { x: ev.x, z: ev.z, t: t }; isleToast('Ready… steady… GO! 🏁 Race ' + L.name + ' to the flag!', 2.4); speakAs('Ready, steady, go!', BOTS[ev.n].id); }
       else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(KIDS[p.kid].name + ' won the race! 🏆', 3); speakAs('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakAs('I won! Want to race again?', BOTS[ev.n].id); } }
+      else if (ev.k === 'slip'){ IS.slips = (IS.slips || 0) + 1; isleSfx('', [[700, 300, 0.5, 'sine', 0.07], [300, 900, 0.3, 'sine', 0.05, 0.45]]); if (p.local) kidSay(p, pickNew(['Whoaaa!', 'Wheeee! Oops!', 'Slippy slidey!', 'Woah, it’s icy!', 'Uh-oh! Bump!'], 'slip'), false); islePuff(p.x, p.y + 0.2, p.z, 10, [0.9, 0.96, 1], 2, 0.3, 0.12); }
       else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ IS.rode = (IS.rode || 0) + 1; if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
       else if (ev.k === 'arm'){
         L = NPC_NAMES[ev.n];
@@ -1007,6 +1029,8 @@
       p.tx = +d.x || 0; p.ty = +d.y || 0; p.tz = +d.z || 0; p.tyaw = +d.w || 0; p.speed = +d.s || 0; p.ground = !!d.g; p.dead = d.d ? 1 : 0;
       if (ISLE.TRICK_T[d.tk]){ if (!p.trick || p.trick.k !== d.tk || p.trick.t > +d.tt + 0.3) p.trick = { k: d.tk, t: +d.tt || 0, d: +d.td || 0 }; } else p.trick = null;
       p.rideK = ISLE.RIDE_SPEED[d.rk] ? d.rk : '';
+      if (PET_ICON[d.pk] && !petOf(p)){ IS.pets.push({ i: IS.pets.length, k: d.pk, name: KIDS[p.kid].name + '’s ' + d.pk, x: p.x, z: p.z, y: p.y, hx: p.x, hz: p.z, yaw: 0, owner: p.id, love: 2, walk: 0, speed: 0, next: 1e9, remote: true }); }
+      else if (!PET_ICON[d.pk] && petOf(p) && petOf(p).remote){ IS.pets = IS.pets.filter(function(q){ return q.owner !== p.id; }); }
       if (d.em && (!p.emo || p.emo.k !== d.em) && +d.et < 0.5){ var E2 = EMOTES.filter(function(e){ return e[0] === d.em; })[0]; if (E2){ p.emo = { k: d.em, t: +d.et || 0, icon: E2[1] }; emoteFx(p, d.em); } }
       if (ISLE.ACT_T[d.ak]){ if (!p.act || p.act.k !== d.ak) p.act = { k: d.ak, t: +d.at || 0, n: -1, pos: +d.ap || 0 }; p.act.pos = +d.ap || 0; } else p.act = null;
     }
@@ -1021,7 +1045,7 @@
     var g = IS.g, p = g.players[0], d;
     function r2(v){ return Math.round(v * 100) / 100; }
     if (full){ d = ISLE.share(g, p); d.lk = { col: IS.look[p.kid].col, wear: IS.look[p.kid].wear, skin: IS.look[p.kid].skin || '' }; liveCast('h', d); IS.net.h = IS.t; IS.net.dirty = false; }
-    liveCast('p', { k: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z), w: r2(p.yaw), s: r2(p.speed || 0), g: p.ground ? 1 : 0, d: p.dead > 0 ? 1 : 0, tk: p.trick ? p.trick.k : '', tt: p.trick ? r2(p.trick.t) : 0, td: p.trick && p.trick.d ? p.trick.d : 0, ak: p.act ? p.act.k : '', at: p.act ? r2(p.act.t) : 0, ap: p.act ? r2(p.act.pos || 0) : 0, rk: p.ride >= 0 ? g.rides[p.ride].k : '', em: p.emo ? p.emo.k : '', et: p.emo ? r2(p.emo.t) : 0 });
+    liveCast('p', { k: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z), w: r2(p.yaw), s: r2(p.speed || 0), g: p.ground ? 1 : 0, d: p.dead > 0 ? 1 : 0, tk: p.trick ? p.trick.k : '', tt: p.trick ? r2(p.trick.t) : 0, td: p.trick && p.trick.d ? p.trick.d : 0, ak: p.act ? p.act.k : '', at: p.act ? r2(p.act.t) : 0, ap: p.act ? r2(p.act.pos || 0) : 0, pk: petOf(p) ? petOf(p).k : '', rk: p.ride >= 0 ? g.rides[p.ride].k : '', em: p.emo ? p.emo.k : '', et: p.emo ? r2(p.emo.t) : 0 });
     IS.net.p = IS.t;
   }
   function isleLink(dt){
@@ -1062,7 +1086,7 @@
       if (IS.prints.length > 70) IS.prints.shift();
     });
     g.players.forEach(function(q){ if (q.emo){ q.emo.t += dt; if (q.emo.t > 2.4) q.emo = null; } IS.wheelSpin[q.id] = (IS.wheelSpin[q.id] || 0) + (q.speed || 0) * dt * 2.6; });
-    frogStep(dt); wizStep(dt); teachStep(dt); treatStep(dt);
+    frogStep(dt); wizStep(dt); teachStep(dt); treatStep(dt); petStep(dt);
     if (IS.saveAt && t >= IS.saveAt){ IS.saveAt = 0; savePrefs(); }
     IS.hi5 = IS.hi5.filter(function(f){ if (t < f.at) return true; isleSfx('clap'); islePuff(f.x, f.y, f.z, 16, [1, 0.86, 0.3], 3, 1, 0.14); isleConfetti(f.x, f.y, f.z, 10); return false; });
     if (IS.music > t && t - (IS.noteT || 0) > 0.45){ IS.noteT = t; g.players.forEach(function(q){ if (q.act && q.act.k === 'dance'){ IS.parts.push({ x: q.x + (Math.random() - 0.5), y: q.y + 2.2, z: q.z + (Math.random() - 0.5), vx: (Math.random() - 0.5), vy: 3.5, vz: 0, life: 1.2, max: 1.2, s: 0.18, c: CONF[Math.floor(Math.random() * CONF.length)], glow: 0.8 }); isleSfx(['n1', 'n2', 'n3', 'n4'][Math.floor(t * 2.2) % 4]); } }); }
@@ -1175,36 +1199,47 @@
   function pickNew(list, key){ var k, n = 0; do { k = Math.floor(Math.random() * list.length); } while (IS.lastPick[key] === k && list.length > 1 && n++ < 8); IS.lastPick[key] = k; return list[k]; }
   function rint(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
   /* Questions: Harry's are Year 2 work and a bit beyond; Effie's are for a five-year-old. hard = the Wizard pushing them a step further. */
+  var EMO = ['🍎', '🐶', '⭐', '🍓', '🐸', '🎈', '🍪', '🚗', '🐟', '🌸'], EMO_NAME = { '🍎': 'apples', '🐶': 'puppies', '⭐': 'stars', '🍓': 'strawberries', '🐸': 'frogs', '🎈': 'balloons', '🍪': 'cookies', '🚗': 'cars', '🐟': 'fish', '🌸': 'flowers' };
+  function rep(e, n){ return new Array(n + 1).join(e); }
+  var SHAPES = [['🔺', 'triangle', 3], ['🟥', 'square', 4], ['⭐', 'star', 5], ['⬢', 'hexagon', 6]];
+  /* Questions: Harry's are Year 2 work and a bit beyond, with real-life problems; Effie's are for a five-year-old, with pictures to count. hard = the Wizard pushing a step further. */
   function chatQ(p, hard){
-    var t, a, b, x;
+    var t, a, b, c, x, e, s2;
     if (p.kid === 'effie'){
+      e = EMO[rint(0, EMO.length - 1)];
+      t = hard ? rint(0, 5) : rint(0, 11);
       if (hard){
-        t = rint(0, 4);
-        if (t === 0){ a = rint(3, 9); b = rint(2, 9); return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
-        if (t === 1){ a = rint(2, 10); return { show: 'Double ' + a, say: 'What is double ' + a + '?', num: a * 2 }; }
-        if (t === 2){ a = rint(1, 9) * 5; return { show: a + ', ' + (a + 5) + ', ?', say: 'Count in fives. ' + a + ', ' + (a + 5) + '. What comes next?', num: a + 10 }; }
-        if (t === 3){ a = rint(2, 5) * 2; return { show: 'Half of ' + a, say: 'If you share ' + a + ' sweets between two friends, how many does each one get?', num: a / 2 }; }
-        a = rint(6, 15); b = rint(2, 5); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b };
+        if (t === 0){ a = rint(3, 9); b = rint(2, 6); return { show: a + ' + ' + b, pic: rep(e, a) + ' ➕ ' + rep(e, b), say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
+        if (t === 1){ a = rint(2, 10); return { show: 'Double ' + a, pic: rep(e, a) + ' ' + rep(e, a), say: 'What is double ' + a + '?', num: a * 2 }; }
+        if (t === 2){ a = rint(1, 9) * 5; return { show: a + ', ' + (a + 5) + ', ?', pic: '🖐️ 5s', say: 'Count in fives. ' + a + ', ' + (a + 5) + '. What comes next?', num: a + 10 }; }
+        if (t === 3){ a = rint(2, 6) * 2; return { show: 'Share ' + a + ' between 2', pic: rep(e, a) + ' ➗ 👧👦', say: 'Share ' + a + ' ' + EMO_NAME[e] + ' between two friends. How many does each one get?', num: a / 2 }; }
+        if (t === 4){ a = rint(8, 15); b = rint(2, 6); return { show: a + ' − ' + b, pic: rep(e, Math.min(a, 15)), say: 'You have ' + a + ' ' + EMO_NAME[e] + '. ' + b + ' go away. How many are left?', num: a - b }; }
+        a = rint(11, 19); return { show: 'One more than ' + a, pic: '➕1️⃣', say: 'What is one more than ' + a + '?', num: a + 1 };
       }
-      t = rint(0, 8);
-      if (t === 0){ a = rint(1, 5); b = rint(1, 5); return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
-      if (t === 1){ a = rint(1, 9); return { show: 'One more than ' + a, say: 'What is one more than ' + a + '?', num: a + 1 }; }
-      if (t === 2){ a = rint(2, 10); return { show: 'One less than ' + a, say: 'What is one less than ' + a + '?', num: a - 1 }; }
-      if (t === 3){ a = rint(1, 5); return { show: 'Double ' + a, say: 'What is double ' + a + '?', num: a * 2 }; }
-      if (t === 4){ a = rint(1, 9); return { show: a + ' and ? make 10', say: a + ' and what make ten?', num: 10 - a }; }
-      if (t === 5){ a = rint(1, 7) * 10; return { show: (a > 10 ? (a - 10) + ', ' : '') + a + ', ?', say: 'Count in tens. ' + (a > 10 ? (a - 10) + ', ' : '') + a + '. What comes next?', num: a + 10 }; }
-      if (t === 6){ a = rint(1, 8) * 2; return { show: a + ', ' + (a + 2) + ', ?', say: 'Count in twos. ' + a + ', ' + (a + 2) + '. What comes next?', num: a + 4 }; }
-      if (t === 7){ a = rint(4, 10); b = rint(1, Math.min(4, a - 1)); return { show: a + ' − ' + b, say: 'You have ' + a + ' sweets and eat ' + b + '. How many are left?', num: a - b }; }
-      a = rint(1, 4) * 5; return { show: a + ', ' + (a + 5) + ', ?', say: 'Count in fives. ' + a + ', ' + (a + 5) + '. What comes next?', num: a + 10 };
+      if (t === 0){ a = rint(2, 9); return { show: 'How many?', pic: rep(e, a), say: 'How many ' + EMO_NAME[e] + ' can you see? Count them!', num: a }; }
+      if (t === 1){ a = rint(1, 5); b = rint(1, 4); return { show: a + ' + ' + b, pic: rep(e, a) + ' ➕ ' + rep(e, b), say: a + ' ' + EMO_NAME[e] + ' add ' + b + ' more. How many altogether?', num: a + b }; }
+      if (t === 2){ a = rint(3, 8); b = rint(1, Math.min(3, a - 1)); return { show: a + ' − ' + b, pic: rep(e, a) + ' ➖ ' + rep('❌', b), say: 'There are ' + a + ' ' + EMO_NAME[e] + '. ' + b + ' go away. How many are left?', num: a - b }; }
+      if (t === 3){ a = rint(1, 9); return { show: 'One more than ' + a, pic: rep(e, a) + ' ➕ ' + e, say: 'What is one more than ' + a + '?', num: a + 1 }; }
+      if (t === 4){ a = rint(2, 10); return { show: 'One less than ' + a, pic: rep(e, a) + ' ➖ ' + e, say: 'What is one less than ' + a + '?', num: a - 1 }; }
+      if (t === 5){ a = rint(1, 5); return { show: 'Double ' + a, pic: rep(e, a) + ' ' + rep(e, a), say: 'What is double ' + a + '? Count them all!', num: a * 2 }; }
+      if (t === 6){ a = rint(1, 9); return { show: a + ' and ? make 10', pic: rep('🔵', a) + rep('⚪', 10 - a), say: a + ' and what make ten? Count the white ones!', num: 10 - a }; }
+      if (t === 7){ a = rint(1, 7) * 10; return { show: (a > 10 ? (a - 10) + ', ' : '') + a + ', ?', pic: '🔟', say: 'Count in tens. ' + (a > 10 ? (a - 10) + ', ' : '') + a + '. What comes next?', num: a + 10 }; }
+      if (t === 8){ a = rint(1, 8) * 2; return { show: a + ', ' + (a + 2) + ', ?', pic: '👟👟', say: 'Count in twos. ' + a + ', ' + (a + 2) + '. What comes next?', num: a + 4 }; }
+      if (t === 9){ s2 = SHAPES[rint(0, SHAPES.length - 1)]; return { show: s2[1], pic: s2[0], say: 'How many sides does a ' + s2[1] + ' have?', num: s2[2] }; }
+      if (t === 10){ a = rint(1, 9); b = rint(1, 9); if (a === b) b = a === 9 ? 8 : a + 1; return { show: 'Which is more?', pic: a + ' 🆚 ' + b, say: 'Which number is bigger, ' + a + ' or ' + b + '?', num: Math.max(a, b), opts: [a, b, Math.min(a, b) === 1 ? 10 : Math.min(a, b) - 1].sort(function(){ return Math.random() - 0.5; }) }; }
+      a = rint(1, 3); b = rint(1, 3); return { show: a + ' + ' + b + ' legs?', pic: rep('🐔', a), say: 'A chicken has two legs. How many legs do ' + a + (a === 1 ? ' chicken' : ' chickens') + ' have?', num: a * 2 };
     }
     if (hard){
-      t = rint(0, 4); x = [6, 7, 8, 9, 11, 12, 4, 3];
+      t = rint(0, 7); x = [6, 7, 8, 9, 11, 12, 4, 3];
       if (t <= 1){ a = x[rint(0, x.length - 1)]; b = rint(3, 12); return { show: b + ' × ' + a, say: 'What is ' + b + ' times ' + a + '?', num: a * b }; }
       if (t === 2){ a = x[rint(0, x.length - 1)]; b = rint(2, 12); return { show: (a * b) + ' ÷ ' + a, say: 'What is ' + (a * b) + ' divided by ' + a + '?', num: b }; }
       if (t === 3){ a = rint(24, 78); b = rint(11, 21); return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
-      a = rint(41, 99); b = rint(12, 29); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b };
+      if (t === 4){ a = rint(41, 99); b = rint(12, 29); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b }; }
+      if (t === 5){ a = rint(2, 9) * 4; return { show: 'A quarter of ' + a, say: 'What is a quarter of ' + a + '?', num: a / 4 }; }
+      if (t === 6){ a = rint(1, 9) * 10; return { show: a + ' + ? = 100', say: a + ' and what make one hundred?', num: 100 - a }; }
+      a = rint(3, 6); b = rint(2, 4); c = a * b; return { show: '£' + c + ' for ' + b, say: b + ' comics cost ' + c + ' pounds altogether. How much is one comic?', num: a };
     }
-    t = rint(0, 9); x = (p.tables && p.tables.length ? p.tables : [2, 3, 4, 5, 10]).concat([2, 5, 10, 3, 4]);
+    t = rint(0, 15); x = (p.tables && p.tables.length ? p.tables : [2, 3, 4, 5, 10]).concat([2, 5, 10, 3, 4]);
     if (t <= 2){ a = x[rint(0, x.length - 1)]; b = rint(2, 12); return { show: b + ' × ' + a, say: 'What is ' + b + ' times ' + a + '?', num: a * b }; }
     if (t === 3){ a = x[rint(0, x.length - 1)]; b = rint(2, 12); return { show: (a * b) + ' ÷ ' + a, say: 'What is ' + (a * b) + ' divided by ' + a + '?', num: b }; }
     if (t === 4){ a = rint(12, 69); b = rint(1, 3) * 10; return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
@@ -1212,9 +1247,29 @@
     if (t === 6){ a = rint(11, 25); return { show: 'Double ' + a, say: 'What is double ' + a + '?', num: a * 2 }; }
     if (t === 7){ a = rint(5, 25) * 2; return { show: 'Half of ' + a, say: 'What is half of ' + a + '?', num: a / 2 }; }
     if (t === 8){ a = rint(3, 9); b = rint(2, 5); return { show: b + ' bags of ' + a, say: 'There are ' + b + ' bags with ' + a + ' sweets in each. How many sweets altogether?', num: a * b }; }
-    a = rint(12, 88); return { show: '10 more than ' + a, say: 'What is ten more than ' + a + '?', num: a + 10 };
+    if (t === 9){ a = rint(12, 88); return { show: '10 more than ' + a, say: 'What is ten more than ' + a + '?', num: a + 10 }; }
+    if (t === 10){ a = rint(1, 4); b = rint(2, 9) * 10; return { show: a + 'p change', say: 'A lolly costs ' + b + 'p. You pay with one pound. How much change do you get, in pence?', num: 100 - b }; }
+    if (t === 11){ a = rint(1, 11); b = rint(1, 3); return { show: a + ' o’clock + ' + b + 'h', say: 'It is ' + a + ' o’clock. What time will it be in ' + b + (b === 1 ? ' hour?' : ' hours?') + ' Just say the number.', num: (a + b - 1) % 12 + 1 }; }
+    if (t === 12){ a = rint(21, 98); return { show: 'Tens in ' + a, say: 'How many tens are in ' + a + '?', num: Math.floor(a / 10) }; }
+    if (t === 13){ a = rint(2, 6); return { show: a + ' dogs’ legs', say: 'A dog has four legs. How many legs do ' + a + ' dogs have?', num: a * 4 }; }
+    if (t === 14){ a = rint(2, 5); b = a * rint(2, 4); return { show: b + ' slices, ' + a + ' friends', say: 'There are ' + b + ' slices of pizza shared fairly between ' + a + ' friends. How many slices each?', num: b / a }; }
+    a = rint(15, 45); b = rint(5, 15); return { show: a + ' on the bus − ' + b, say: 'There are ' + a + ' people on a bus. ' + b + ' get off. How many are left on the bus?', num: a - b };
   }
-  function chatOpts(q){ var o = [q.num], d = [1, -1, 2, -2, 10, -10, 3], k = 0, v; while (o.length < 3 && k < 30){ v = typeof q.num === 'number' ? q.num + d[k % d.length] * (k > 6 ? 2 : 1) : null; k++; if (v != null && v >= 0 && o.indexOf(v) < 0) o.push(v); } return o.sort(function(){ return Math.random() - 0.5; }); }
+  /* English: Effie reads simple words with a picture and hears first sounds; Harry spells, rhymes and makes plurals. */
+  var READ_WORDS = [['🐱', 'cat'], ['🐶', 'dog'], ['☀️', 'sun'], ['🎩', 'hat'], ['🐷', 'pig'], ['🛏️', 'bed'], ['🚌', 'bus'], ['🦊', 'fox'], ['🐸', 'frog'], ['⭐', 'star'], ['🍎', 'apple'], ['🐟', 'fish'], ['🥚', 'egg'], ['🦆', 'duck'], ['🌳', 'tree']];
+  var HARRY_WORDS = ['friend', 'because', 'school', 'people', 'water', 'again', 'house', 'where', 'animal', 'Christmas', 'beautiful', 'garden', 'children', 'clothes', 'money'];
+  function wordQ(p){
+    var t = rint(0, 2), w, o, a, k;
+    if (p.kid === 'effie'){
+      if (t <= 1){ w = READ_WORDS[rint(0, READ_WORDS.length - 1)]; o = READ_WORDS.filter(function(x){ return x !== w; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2).map(function(x){ return x[1]; }); return { show: 'Which word?', pic: w[0], say: 'Which word says ' + w[1] + '?', num: w[1], opts: o.concat([w[1]]).sort(function(){ return Math.random() - 0.5; }) }; }
+      w = READ_WORDS[rint(0, READ_WORDS.length - 1)]; a = w[1].charAt(0); o = 'satpinmdgocbfhr'.split('').filter(function(c){ return c !== a; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2); return { show: 'First sound?', pic: w[0], say: 'What sound does ' + w[1] + ' start with?', num: a, opts: o.concat([a]).sort(function(){ return Math.random() - 0.5; }) };
+    }
+    if (t === 0){ w = HARRY_WORDS[rint(0, HARRY_WORDS.length - 1)]; k = rint(1, w.length - 2); a = w.charAt(k).toLowerCase(); o = 'aeiourstnlm'.split('').filter(function(c){ return c !== a; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2); return { show: w.slice(0, k) + '_' + w.slice(k + 1), say: 'Which letter is missing from ' + w + '?', num: a, opts: o.concat([a]).sort(function(){ return Math.random() - 0.5; }) }; }
+    if (t === 1){ w = [['cat', 'hat', ['dog', 'cup']], ['ring', 'king', ['ran', 'kind']], ['light', 'night', ['lake', 'nose']], ['snow', 'grow', ['snap', 'grab']], ['moon', 'spoon', ['mouse', 'spin']], ['tree', 'bee', ['trip', 'bed']], ['cake', 'lake', ['coat', 'look']]][rint(0, 6)]; return { show: 'Rhymes with ' + w[0] + '?', say: 'Which word rhymes with ' + w[0] + '?', num: w[1], opts: w[2].concat([w[1]]).sort(function(){ return Math.random() - 0.5; }) }; }
+    w = [['fox', 'foxes', ['foxs', 'foxies']], ['baby', 'babies', ['babys', 'babyes']], ['mouse', 'mice', ['mouses', 'meese']], ['child', 'children', ['childs', 'childes']], ['box', 'boxes', ['boxs', 'boxen']], ['puppy', 'puppies', ['puppys', 'pupps']], ['tooth', 'teeth', ['tooths', 'toothes']]][rint(0, 6)];
+    return { show: 'One ' + w[0] + ', two…', say: 'One ' + w[0] + '. Two what?', num: w[1], opts: w[2].concat([w[1]]).sort(function(){ return Math.random() - 0.5; }) };
+  }
+  function chatOpts(q){ if (q.opts) return q.opts.slice(); var o = [q.num], d = [1, -1, 2, -2, 10, -10, 3], k = 0, v; while (o.length < 3 && k < 30){ v = typeof q.num === 'number' ? q.num + d[k % d.length] * (k > 6 ? 2 : 1) : null; k++; if (v != null && v >= 0 && o.indexOf(v) < 0) o.push(v); } return o.sort(function(){ return Math.random() - 0.5; }); }
   /* Harry and Effie together: ten questions on a topic they pick. Both iPads make the same questions from one seed. */
   var TEAM_TOPICS = [['x2', '✖️ 2 times tables'], ['x3', '✖️ 3 times tables'], ['x5', '✖️ 5 times tables'], ['x10', '✖️ 10 times tables'], ['add', '➕ Adding'], ['c10', '🔟 Counting in tens'], ['dbl', '✌️ Doubles']];
   function teamQ(topic, rnd){
@@ -1259,6 +1314,12 @@
     if (key === 'wiz'){ n = IS.wiz; return { name: 'Wizard Whizzbang', icon: '🧙', voice: 'wizard', x: n.x, y: n.y + 3.3, z: n.z, ent: n }; }
     if (LANG[key]){ n = IS.teach[key]; return { name: LANG[key].who, icon: LANG[key].icon, voice: LANG[key].voice, x: n.x, y: n.y + 2.4, z: n.z, ent: n }; }
     if (key.indexOf('st:') === 0){ A = ISLE.STANDS.filter(function(q){ return 'st:' + q.k === key; })[0]; y = ISLE.groundAt(A.x, A.z); return { name: A.name, icon: A.icon, voice: 'seller', x: A.x, y: y + 3.2, z: A.z - 1.2, ent: null }; }
+    if (key.indexOf('oak:') === 0){ A = ISLE.OAKS[+key.slice(4)]; return { name: 'Big Oak Tree', icon: '🌳', voice: 'guide', x: A[0], y: ISLE.groundAt(A[0], A[1]) + 5.2, z: A[1], ent: null }; }
+    if (key.indexOf('gold:') === 0){ A = ISLE.GOLD[+key.slice(5)]; return { name: 'Gold Mine', icon: '⛏️', voice: 'wizard', x: A[0], y: ISLE.groundAt(A[0], A[1]) + 2, z: A[1], ent: null }; }
+    if (key === 'forge') return { name: 'Medal Maker', icon: '🥇', voice: 'seller', x: ISLE.FORGE.x, y: ISLE.groundAt(ISLE.FORGE.x, ISLE.FORGE.z) + 2.6, z: ISLE.FORGE.z, ent: null };
+    if (key === 'yard') return { name: 'Builder’s Yard', icon: '🏠', voice: 'seller', x: ISLE.YARD.x, y: ISLE.groundAt(ISLE.YARD.x, ISLE.YARD.z + 6) + 2.4, z: ISLE.YARD.z + 6, ent: null };
+    if (key === 'tele') return { name: 'Transporter', icon: '✨', voice: 'wizard', x: ISLE.TELE.x, y: 3, z: ISLE.TELE.z, ent: null };
+    if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; return { name: n.name + ' the ' + n.k, icon: PET_ICON[n.k], voice: 'guide', x: n.x, y: n.y + 1.2, z: n.z, ent: null }; }
     if (key === 'lib') return { name: 'Library', icon: '📚', voice: 'guide', x: -50, y: ISLE.groundAt(-50, -92) + 7.2, z: -93.4, ent: null };
     return { name: 'Writing Wall', icon: '✏️', voice: 'guide', x: -70, y: ISLE.groundAt(-70, 76) + 4.6, z: 74.6, ent: null };
   }
@@ -1276,14 +1337,20 @@
     else if (key === 'wiz') line(key, again ? fill(pickNew(['Hello again, {name}! Shall we do something tricky?', 'Ah, {name}! I’ve got a harder one for you!', 'Wizard Whizzbang, at your service, {name}!', 'Oh! {name}! I nearly fell asleep again. Hee hee!'], 'wizagain'), p) : fill('Hello {name}! I am Wizard Whizzbang. I know every sum in the whole wide world! Shall we do some together?', p));
     else if (LANG[key]) line(key, again ? fill(pickNew(['Ah, {name}! Again! Très bien!', 'Welcome back, {name}!', '{name}! My favourite student!'], 'langagain'), p) : fill(LANG[key].hi, p));
     else if (key.indexOf('st:') === 0){ L = talker(key); line(key, fill(pickNew(['Hello {name}! Welcome to the ' + L.name + '! What would you like?', 'Hi {name}! What can I get you today?', 'Ooh, a customer! Hello {name}! Have a look at the menu!'], 'shop'), p)); }
-    else if (key === 'lib') line(key, 'Shh! This is the library. Would you like a story?');
+    else if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; petNoise(n); C0line(key, n); }
+    else if (key.indexOf('oak:') === 0) line(key, fill(pickNew(['A big oak tree, {name}! Shall we chop it down for logs?', 'Ooh, this tree would make lovely logs!'], 'oak'), p));
+    else if (key.indexOf('gold:') === 0) line(key, fill('Something sparkly in this rock, {name}! Shall we dig for gold?', p));
+    else if (key === 'forge'){ n = stashOf(p.kid); line(key, fill('Hello {name}! I make gold medals. You have ' + n.gold + (n.gold === 1 ? ' nugget.' : ' nuggets.'), p)); }
+    else if (key === 'yard'){ n = stashOf(p.kid); line(key, fill('Hello {name}! Welcome to the Builder’s Yard! You have ' + n.logs + (n.logs === 1 ? ' log.' : ' logs.') + ' A house needs 10.', p)); }
+    else if (key === 'tele') line(key, fill('The transporter! Where would you like to go, {name}?', p));
+    else if (key === 'lib') line(key, 'Shh! This is the library. Would you like a story, or some typing practice?');
     else line(key, fill('Hello {name}! Would you like to write your name on the wall?', p));
     void n;
   }
   function askSum(key, p, intro, hard){
     var C = IS.chat, q;
     if (!C || C.key !== key) return;
-    q = chatQ(p, hard); C.step = 'quiz'; C.q = q; C.opts = chatOpts(q); C.asked = IS.t; C.hinted = false;
+    q = C.words ? wordQ(p) : chatQ(p, hard); C.step = 'quiz'; C.q = q; C.opts = chatOpts(q); C.asked = IS.t; C.hinted = false;
     line(key, intro + q.say);
   }
   function isleChat(slot, v){
@@ -1294,15 +1361,20 @@
     if (/^ta\d$/.test(v)){ teamAnswer(p, +v.slice(2), true); return; }
     if (v === 'eat'){ eatHeld(p); return; }
     if (v === 'give'){ giveHeld(p); return; }
+    if (v === 'release'){ release(p); return; }
+    if (v === 'bye' && C){ IS.byeKey = C.key; kidSay(p, 'Bye bye!', false); if (C.key === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } speakAs(pickNew(['Bye bye! See you soon!', 'Goodbye! Have fun!', 'Bye! Come back any time!'], 'bye'), talker(C.key).voice); IS.chat = null; return; }
     if (!C || C.busy) return;
     if (/^pay\d$/.test(v) && C.pay){ payAnswer(p, C.opts[+v.slice(3)]); return; }
+    if (v === 'tap' && C.step === 'tap'){ C.taps++; isleSfx('', [[220, 120, 0.1, 'square', 0.06]]); if (/^oak:/.test(C.key)) IS.shake[+C.key.slice(4)] = IS.t; else islePuff(p.x, p.y + 1, p.z, 5, [0.6, 0.55, 0.5], 2, 0, 0.1); if (C.taps >= 3){ C.step = 'menu'; C.onTaps(); } return; }
+    if (/^a\d$/.test(v) && C.step === 'quiz' && C.after){ j = C.opts[+v.slice(1)]; C.busy = true; C.step = 'menu'; kidSay(p, String(j), false, function(){ var fn = C.after, ok = String(j) === String(C.q.num); C.after = null; if (ok){ isleSfx('yes'); earn(p, 1); isleConfetti(p.x, p.y + 2, p.z, 12); } else isleSfx('no'); fn(ok); }); return; }
+    if (placeChat(C.key, p, v)) return;
     key = C.key; C.busy = true; if (C.step !== 'quiz') C.line = '';
     if (v === 'hello') kidSay(p, 'Hello!', false, function(){ line(key, fill(pickNew(HELLO_BACK, 'hello'), p)); });
     else if (v === 'like') kidSay(p, 'What do you like best?', false, function(){ line(key, BOT_TALK[BOTS[+key.slice(1)].id].like); });
     else if (v === 'joke'){ j = JOKES[Math.floor(Math.random() * JOKES.length)]; kidSay(p, 'Tell me a joke!', false, function(){ line(key, j[0], function(){ setTimeout(function(){ line(key, j[1], function(){ isleVoice(p, 'laugh'); }); }, 700); }); }); }
-    else if (v === 'sum' || v === 'ten' || v === 'hard' || v === 'hardten'){
-      C.round = (v === 'ten' || v === 'hardten') ? { n: 0, right: 0 } : null; C.hard = v === 'hard' || v === 'hardten';
-      kidSay(p, C.round ? 'Let’s do ten sums!' : C.hard ? 'Give me a harder one!' : 'Ask me a sum!', false, function(){ askSum(key, p, C.round ? 'Ten sums! Here’s the first one. ' : C.hard ? pickNew(['Ooh, a hard one! Ready? ', 'Let’s stretch that brain! ', 'A tricky wizard sum! '], 'hardIntro') : pickNew(['Here’s one for you. ', 'Ooh, try this! ', 'Ready? ', 'A tricky one! '], 'sumIntro'), C.hard); });
+    else if (v === 'sum' || v === 'ten' || v === 'hard' || v === 'hardten' || v === 'words'){
+      C.round = (v === 'ten' || v === 'hardten') ? { n: 0, right: 0 } : null; C.hard = v === 'hard' || v === 'hardten'; C.words = v === 'words';
+      kidSay(p, C.words ? 'Let’s play a word game!' : C.round ? 'Let’s do ten sums!' : C.hard ? 'Give me a harder one!' : 'Ask me a sum!', false, function(){ askSum(key, p, C.round ? 'Ten sums! Here’s the first one. ' : C.hard ? pickNew(['Ooh, a hard one! Ready? ', 'Let’s stretch that brain! ', 'A tricky wizard sum! '], 'hardIntro') : pickNew(['Here’s one for you. ', 'Ooh, try this! ', 'Ready? ', 'A tricky one! '], 'sumIntro'), C.hard); });
     }
     else if (/^a\d$/.test(v) && C.step === 'quiz'){
       j = C.opts[+v.slice(1)]; C.step = 'menu';
@@ -1338,8 +1410,11 @@
         line(key, 'Yes! One ' + item[2] + ' costs ' + o + (o === 1 ? ' coin' : ' coins') + '. You want ' + j + '. How many coins is that altogether?');
       });
     }
+    else if (v === 'cuddle'){ o = IS.pets[+key.slice(4)]; o.love++; petNoise(o); islePuff(o.x, o.y + 1, o.z, 10, [1, 0.3, 0.45], 3, 0.8, 0.16); p.emo = { k: 'love', t: 0, icon: '❤️' }; line(key, o.name + pickNew([' loves cuddles!', ' is wagging with happiness!', ' wants to be your friend!', ' gives you a big lick!'], 'cud')); }
+    else if (v === 'adopt'){ o = IS.pets[+key.slice(4)]; C.busy = false; adopt(p, o); IS.chat = null; }
     else { C.busy = false; }
   }
+  function C0line(key, n){ line(key, n.name + ' the ' + n.k + (n.k === 'dog' ? ' wags its tail. Woof!' : n.k === 'cat' ? ' purrs and rubs your leg.' : n.k === 'frog' ? ' blinks its big red eyes. Ribbit!' : ' flicks its tongue. Hello!')); }
   function countOn(key, L){
     var C = IS.chat; if (!C || C.key !== key) return;
     if (C.count >= 10){ earn(IS.g.players[C.slot], 2, 8); line(key, L.cool); return; }
@@ -1357,6 +1432,7 @@
   }
   function eatHeld(p){
     var H2 = p.hold; if (!H2) return;
+    if (H2.k === 'medal'){ p.medal = true; p.hold = null; kidSay(p, 'Look at my gold medal!', false); isleSfx('yes'); isleConfetti(p.x, p.y + 1.5, p.z, 20); return; }
     H2.n--; if (H2.n <= 0) p.hold = null;
     isleSfx('', /juice|smooth/.test(H2.name) ? [[300, 500, 0.15, 'sine', 0.06], [320, 520, 0.15, 'sine', 0.06, 0.2], [340, 560, 0.15, 'sine', 0.06, 0.4]] : [[200, 120, 0.08, 'square', 0.04], [210, 130, 0.08, 'square', 0.04, 0.15], [220, 140, 0.08, 'square', 0.04, 0.3]]);
     kidSay(p, /juice|smooth/.test(H2.name) ? 'Mmm, delicious! Slurp!' : 'Yum yum yum!', false); islePuff(p.x, p.y + 1.4, p.z, 8, [1, 0.8, 0.4], 2, 0.6, 0.12);
@@ -1373,6 +1449,7 @@
       if (!IS.chat || IS.chat.key !== key) startChat(key, p.slot);
       line(key, fill(pickNew(THANKS, 'thanks'), p).replace('{item}', (/^[aeiou]/.test(H2.name) ? 'an ' : 'a ') + H2.name));
       if (T2.ent && T2.ent.act !== undefined && /^n\d$/.test(key)) T2.ent.act = { k: 'cheer', t: 0 };
+      if (H2.k === 'medal' && T2.ent && /^n\d$/.test(key)) T2.ent.medal = true;
       isleConfetti(T2.x, T2.y - 0.4, T2.z, 16); isleSfx('yes');
     });
   }
@@ -1411,9 +1488,10 @@
     IS.wiz.st = 'lead'; IS.wiz.to = { x: best.x, z: best.z + 2.6, ring: best.id, for: p.id };
     line('wiz', kid === 'harry' ? 'Follow me to do our ' + n + ' times tables!' : fill('Follow me, {name}! Let’s go and do some counting!', p));
   }
-  var WIZ_PLACES = [['library', '📚 Library'], ['wall', '✏️ Writing Wall'], ['snacks', '🍿 Snack Street'], ['french', '🇫🇷 France'], ['spanish', '🇪🇸 Spain'], ['german', '🇩🇪 Germany'], ['meadow', '🐸 Frog Meadow']];
+  var WIZ_PLACES = [['library', '📚 Library'], ['wall', '✏️ Writing Wall'], ['snacks', '🍿 Snack Street'], ['french', '🇫🇷 France'], ['spanish', '🇪🇸 Spain'], ['german', '🇩🇪 Germany'], ['meadow', '🐸 Frog Meadow'], ['river', '🛟 Lazy River'], ['forest', '🌳 Forest'], ['mine', '⛏️ Gold Mine'], ['tele', '✨ Transporter']];
+  var EXTRA_SPOTS = { river: { x: -34, z: 104, d: 0, name: 'Center Parcs Lazy River' }, forest: { x: 96, z: 28, d: 0, name: 'Forest' }, mine: { x: -94, z: 70, d: 0, name: 'Gold Mine' }, tele: { x: 0, z: 20, d: 0, name: 'Transporter' } };
   function wizTake(p, id){
-    var A = ISLE.AREAS.filter(function(a){ return a.id === id; })[0];
+    var A = ISLE.AREAS.filter(function(a){ return a.id === id; })[0] || EXTRA_SPOTS[id];
     if (!A) return;
     IS.wiz.st = 'lead'; IS.wiz.to = { x: A.x, z: A.z + A.d / 2 - 2, place: A.name, for: p.id };
     line('wiz', 'To the ' + (id === 'french' || id === 'spanish' || id === 'german' ? A.name + ' corner' : A.name) + '! Follow me! Off we go!');
@@ -1429,7 +1507,7 @@
     if (!W || !p) return;
     W.speed = 0;
     dx = p.x - W.x; dz = p.z - W.z; d = Math.sqrt(dx * dx + dz * dz);
-    if (d > 60){ W.x = p.x - Math.sin(p.yaw) * 4; W.z = p.z - Math.cos(p.yaw) * 4; W.y = ISLE.groundAt(W.x, W.z); if (W.y < 0.3){ W.x = p.x; W.z = p.z; W.y = p.y; } return; }
+    if (d > 140){ W.x = p.x - Math.sin(p.yaw) * 4; W.z = p.z - Math.cos(p.yaw) * 4; W.y = ISLE.groundAt(W.x, W.z); if (W.y < 0.3){ W.x = p.x; W.z = p.z; W.y = p.y; } return; }
     if (W.st === 'sleep'){
       W.sleepT -= dt;
       if (t2(W, 'zz', 1.2)) isleSfx('', [[180, 140, 0.6, 'sine', 0.04]]);
@@ -1447,9 +1525,10 @@
       }
       if (d > 9){ W.yaw = Math.atan2(dx, dz); if (t2(W, 'wait', 6)) speakAs(fill(pickNew(['Come on, {name}! This way!', 'Over here, {name}!', 'Follow me! Not far now!'], 'come'), p), 'wizard'); return; }
       sp = 5.6; W.x += tx / f * Math.min(f, sp * dt); W.z += tz / f * Math.min(f, sp * dt); W.yaw = Math.atan2(tx, tz);
-    } else if (d > 9){
-      tx = p.x + Math.cos(IS.yaw || 0) * 4 - W.x; tz = p.z - Math.sin(IS.yaw || 0) * 4 - W.z; f = Math.sqrt(tx * tx + tz * tz) || 1;      /* walks up beside you, not in front of the camera */
-      sp = d > 22 ? 11 : 5.2; W.x += tx / f * sp * dt; W.z += tz / f * sp * dt; W.yaw = Math.atan2(tx, tz);
+    } else if (!(IS.chat && IS.chat.key === 'wiz')){
+      /* he wanders about on his own, never far from the middle of things, and pops up now and then */
+      if (!W.rt || Math.abs(W.rt.x - W.x) + Math.abs(W.rt.z - W.z) < 0.6 || IS.t > (W.rtT || 0)){ var ang = Math.random() * 6.283, rd = 4 + Math.random() * 10, bx = d > 45 ? p.x : W.hx || 0, bz = d > 45 ? p.z : W.hz || 4; W.rt = { x: bx + Math.cos(ang) * rd, z: bz + Math.sin(ang) * rd }; W.rtT = IS.t + 8; if (ISLE.groundAt(W.rt.x, W.rt.z) < 0.3) W.rt = null; if (d > 45){ W.hx = p.x; W.hz = p.z; } }
+      if (W.rt){ tx = W.rt.x - W.x; tz = W.rt.z - W.z; f = Math.sqrt(tx * tx + tz * tz) || 1; sp = 2.4; W.x += tx / f * Math.min(f, sp * dt); W.z += tz / f * Math.min(f, sp * dt); W.yaw = Math.atan2(tx, tz); }
     } else W.yaw += (Math.atan2(dx, dz) - W.yaw) * Math.min(1, dt * 2) * (Math.abs(Math.atan2(dx, dz) - W.yaw) < 3 ? 1 : 0);
     if (sp){ A = ISLE.groundAt(W.x, W.z); if (A >= 0.3) W.y = A; W.speed = sp; W.walk += sp * dt * 1.6; }
     /* help at the rings: no answer for a while, and the Wizard says it */
@@ -1481,9 +1560,17 @@
       n = ISLE.meet(g, p); if (n) key = 'n' + n.i;
       if (!key && W && W.st !== 'sleep' && Math.abs(W.x - p.x) < 3.4 && Math.abs(W.z - p.z) < 3.4) key = 'wiz';
       if (!key) Object.keys(IS.teach).forEach(function(k){ var T = IS.teach[k]; if (Math.abs(T.x - p.x) < 3.4 && Math.abs(T.z - p.z) < 3.4) key = k; });
+      if (!key) ISLE.OAKS.forEach(function(q, k){ if (!key && (IS.chop[k] == null || (IS.chat && IS.chat.key === 'oak:' + k)) && Math.abs(q[0] - p.x) < 2 && Math.abs(q[1] - p.z) < 2) key = 'oak:' + k; });
+      if (!key) ISLE.GOLD.forEach(function(q, k){ if (!key && (IS.dug[k] == null || (IS.chat && IS.chat.key === 'gold:' + k)) && Math.abs(q[0] - p.x) < 2.3 && Math.abs(q[1] - p.z) < 2.3) key = 'gold:' + k; });
+      if (!key && Math.abs(p.x - ISLE.FORGE.x) < 2.6 && Math.abs(p.z - ISLE.FORGE.z) < 2.6) key = 'forge';
+      if (!key && Math.abs(p.x - ISLE.YARD.x) < 4 && Math.abs(p.z - ISLE.YARD.z - 6) < 2.5) key = 'yard';
+      if (!key && Math.abs(p.x - ISLE.TELE.x) < 1.6 && Math.abs(p.z - ISLE.TELE.z) < 1.6) key = 'tele';
       if (!key) ISLE.STANDS.forEach(function(s2){ if (Math.abs(s2.x - p.x) < 2.2 && p.z > s2.z - 0.6 && p.z < s2.z + 3) key = 'st:' + s2.k; });
+      if (!key) (IS.pets || []).forEach(function(P2){ if (!key && !P2.owner && Math.abs(P2.x - p.x) < 1.8 && Math.abs(P2.z - p.z) < 1.8) key = 'pet:' + P2.i; });
       if (!key && Math.abs(p.x + 50) < 4 && p.z > -94 && p.z < -88) key = 'lib';
       if (!key && Math.abs(p.x + 70) < 7.5 && p.z > 74 && p.z < 78) key = 'wall';
+      if (key && key === IS.byeKey) key = '';
+      else if (!key && IS.byeKey) IS.byeKey = '';
       if (key){ tgt = { p: p, i: i, key: key }; break; }
       o = isleOther(p); rr = ISLE.rideNear(g, p);
       if (o) tgt = { p: p, i: i, o: o };
@@ -1491,10 +1578,12 @@
       if (tgt) break;
     }
     /* the box at the bottom */
-    var held = !who && g.players.filter(function(q){ return q.local && q.hold; })[0];
-    sig = who ? [who.i, who.off || '', who.race != null ? 'race' + who.race : '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : held ? 'hold|' + held.hold.k + held.hold.n : '';
+    var held = !who && g.players.filter(function(q){ return q.local && (q.hold || petOf(q)); })[0], hp = held ? petOf(held) : null;
+    sig = who ? [who.i, who.off || '', who.race != null ? 'race' + who.race : '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : held ? 'hold|' + (held.hold ? held.hold.k + held.hold.n : '') + '|' + (hp ? hp.name : '') : '';
     paint(el, sig, function(){
-      if (held && !who) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-eat', 'data-act': 'isle-chat', 'data-slot': String(held.slot), 'data-v': 'eat', text: (/juice|smooth/.test(held.hold.name) ? '😋 Drink the ' : '😋 Eat the ') + held.hold.name + (held.hold.n > 1 ? ' (' + held.hold.n + ')' : '') }))];
+      if (held && !who) return [h('div', { class: 'imb' },
+        held.hold ? h('button', { type: 'button', id: 'isle-eat', 'data-act': 'isle-chat', 'data-slot': String(held.slot), 'data-v': 'eat', text: held.hold.k === 'medal' ? '🥇 Wear the medal' : (/juice|smooth/.test(held.hold.name) ? '😋 Drink the ' : '😋 Eat the ') + held.hold.name + (held.hold.n > 1 ? ' (' + held.hold.n + ')' : '') }) : null,
+        hp ? h('button', { type: 'button', class: 'pet', id: 'isle-release', 'data-act': 'isle-chat', 'data-slot': String(held.slot), 'data-v': 'release', text: '👋 Let ' + hp.name + ' go' }) : null)];
       if (!who) return [];
       if (who.race != null) return [h('p', { class: 'imt', text: '🏁 Race ' + NPC_NAMES[who.race].name + ' to the flag!' })];
       if (who.off) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-ride-off', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'off', text: '🛑 Get off the ' + who.off }))];
@@ -1521,14 +1610,21 @@
         h('div', { class: 'ibr' }, act('pal', '✋ High five'), tgt.p.hold ? b('give', '🎁 Give ' + tgt.p.hold.icon) : null, KID_SAY.map(function(t2, k){ return b('say' + k, t2); }))];
       T = talker(tgt.key);
       var top = [h('p', { class: 'ibn', text: T.icon + ' ' + T.name }), C.line ? h('p', { class: 'ibl', id: 'isle-bub-line', text: C.line }) : null];
-      if (C.step === 'quiz') return top.concat([h('p', { class: 'ibq', text: C.q.show + (C.round ? '   (' + (C.round.n + 1) + ' of 10)' : '') }), h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return b((C.pay ? 'pay' : 'a') + k, String(v) + (C.pay ? ' 🪙' : ''), 'ans', C.busy); }))]);
+      if (C.step === 'quiz') return top.concat([C.q.pic ? h('p', { class: 'ibpic', text: C.q.pic }) : null, h('p', { class: 'ibq', text: (tgt.p.kid === 'effie' && C.q.pic ? '' : C.q.show) + (C.round ? '  ' + (C.round.n + 1) + '/10' : '') }), h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return b((C.pay ? 'pay' : 'a') + k, String(v) + (C.pay ? ' 🪙' : ''), 'ans', C.busy); }))]);
       if (C.step === 'go') return top.concat([h('div', { class: 'ibr' }, WIZ_PLACES.map(function(q){ return b('go:' + q[0], q[1], 'act'); }))]);
-      if (/^n\d$/.test(tgt.key)) return top.concat([h('div', { class: 'ibr' }, [['hello', '👋 Hello!'], ['sum', '🔢 Ask me a sum'], ['ten', '🔟 Ten sums!'], ['joke', '😂 Tell me a joke'], ['like', '❓ What do you like?']].map(function(q){ return b(q[0], q[1], '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : [])),
+      if (/^n\d$/.test(tgt.key)) return top.concat([h('div', { class: 'ibr' }, [['sum', '🔢 Ask me a sum'], ['ten', '🔟 Ten sums!'], ['words', tgt.p.kid === 'effie' ? '🔤 Read a word' : '🔤 Word game'], ['hello', '👋 Hello!'], ['joke', '😂 Joke'], ['like', '❓ What do you like?'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : [])),
         h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['race', '🏁 Race'], ['dance', '💃 Dance']].map(function(q){ return act(q[0], q[1]); }))]);
-      if (tgt.key === 'wiz') return top.concat([h('div', { class: 'ibr' }, [['lead', '⭐ Help me find a star'], ['hard', '🧙 A harder one!'], ['hardten', '🔟 Ten wizard sums'], ['go', '🗺 Take me somewhere'], ['silly', '😂 Be silly!']].map(function(q){ return b(q[0], q[1], q[0] === 'lead' || q[0] === 'hard' ? 'act' : '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : []))]);
-      if (LANG[tgt.key]) return top.concat([h('div', { class: 'ibr' }, [['count', '🔢 Count to 10'], ['word', '👋 Teach me a word'], ['lq', '❓ Quiz me'], ['cool', '😎 Say something cool']].map(function(q){ return b(q[0], q[1], '', C.busy); }))]);
+      if (tgt.key === 'wiz') return top.concat([h('div', { class: 'ibr' }, [['lead', '⭐ Help me find a star'], ['hard', '🧙 A harder one!'], ['hardten', '🔟 Ten wizard sums'], ['words', '🔤 Word game'], ['go', '🗺 Take me somewhere'], ['silly', '😂 Be silly!'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], q[0] === 'lead' || q[0] === 'hard' ? 'act' : '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : []))]);
+      if (LANG[tgt.key]) return top.concat([h('div', { class: 'ibr' }, [['count', '🔢 Count to 10'], ['word', '👋 Teach me a word'], ['lq', '❓ Quiz me'], ['cool', '😎 Say something cool'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], '', C.busy); }))]);
       if (tgt.key.indexOf('st:') === 0) return top.concat([h('div', { class: 'ibr' }, MENU[tgt.key.slice(3)].map(function(m){ return b('buy:' + m[0], m[1] + ' ' + m[2] + ' · ' + m[3] + ' 🪙', 'act', C.busy); }))]);
-      if (tgt.key === 'lib') return top.concat([h('div', { class: 'ibr' }, h('button', { type: 'button', class: 'ibb act', id: 'isle-lib-open', 'data-act': 'isle-lib', 'data-slot': sl, text: '📖 Read a story' }))]);
+      if (C.step === 'tap') return top.concat([h('div', { class: 'ibr' }, b('tap', C.tapLabel + ' ' + C.taps + '/3', 'ans'))]);
+      if (tgt.key.indexOf('oak:') === 0) return top.concat([h('div', { class: 'ibr' }, b('chop', '🪓 Chop it down', 'act', C.busy))]);
+      if (tgt.key.indexOf('gold:') === 0) return top.concat([h('div', { class: 'ibr' }, b('mine', '⛏️ Dig for gold', 'act', C.busy))]);
+      if (tgt.key === 'forge') return top.concat([h('div', { class: 'ibr' }, b('medal', '🥇 Make a gold medal (5 🟡)', 'act', C.busy))]);
+      if (tgt.key === 'yard') return top.concat([h('div', { class: 'ibr' }, b('build', '🏠 Build a house (10 🪵)', 'act', C.busy))]);
+      if (tgt.key === 'tele') return top.concat([h('div', { class: 'ibr' }, ISLE_ORDER.map(function(id){ var need = TELE_LV[id], lk = lvOf(xpOf(tgt.p.kid)) < need; return b('warp:' + id, ISLANDS[id].icon + ' ' + ISLANDS[id].name + (lk ? ' 🔒 Level ' + need : ''), lk ? '' : 'act', C.busy); }))]);
+      if (tgt.key.indexOf('pet:') === 0){ var P3 = IS.pets[+tgt.key.slice(4)]; return top.concat([h('div', { class: 'ibr' }, b('cuddle', '❤️ Give ' + P3.name + ' a cuddle', 'act', C.busy), P3.love ? b('adopt', '🐾 Be my companion!', 'act', C.busy) : null)]); }
+      if (tgt.key === 'lib') return top.concat([h('div', { class: 'ibr' }, h('button', { type: 'button', class: 'ibb act', id: 'isle-lib-open', 'data-act': 'isle-lib', 'data-slot': sl, text: '📖 Read a story' }), h('button', { type: 'button', class: 'ibb act', id: 'isle-type-open', 'data-act': 'isle-type', 'data-slot': sl, text: '⌨️ Typing practice' }))]);
       return top.concat([h('div', { class: 'ibr' }, h('button', { type: 'button', class: 'ibb act', id: 'isle-wall-open', 'data-act': 'isle-wall', 'data-slot': sl, text: '✏️ Write my name' }))]);
     });
     bub.hidden = !tgt; IS.bubAt = tgt;
@@ -1735,33 +1831,6 @@
     }
   }
   /* ---------- the writing wall: write your name with a finger; it stays on the wall ---------- */
-  function isleWallOpen(slot){
-    var p = IS.g.players[slot], el, cv, ctx, W2, H2, guide, strokes = [], cur = null;
-    if (!p) return;
-    el = h('div', { class: 'iwall', id: 'isle-write' });
-    guide = KIDS[p.kid].name;
-    add(el, h('div', { class: 'iwall-box' },
-      h('p', { class: 'ibk-s', text: p.kid === 'harry' ? 'Write your name in joined-up writing, Harry! Go over the grey letters.' : 'Write your name, Effie! Go over the grey letters.' }),
-      h('div', { class: 'iwall-pad' }, h('span', { class: 'iwall-guide' + (p.kid === 'harry' ? ' joined' : ''), text: guide }), h('canvas', { id: 'isle-write-cv' })),
-      h('div', { class: 'ibk-row' }, h('button', { type: 'button', class: 'ibb', id: 'isle-write-clear', text: 'Rub out' }), h('button', { type: 'button', class: 'ibb', id: 'isle-write-x', text: 'Cancel' }), h('button', { type: 'button', class: 'ibb act', id: 'isle-write-done', text: '✓ Put it on the wall' }))));
-    $('isle').appendChild(el);
-    cv = $('isle-write-cv'); W2 = cv.clientWidth; H2 = cv.clientHeight; cv.width = W2 * 2; cv.height = H2 * 2; ctx = cv.getContext('2d'); ctx.scale(2, 2); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = IHEX[p.kid];
-    function at(ev){ var r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height]; }
-    function draw(){ ctx.clearRect(0, 0, W2, H2); strokes.forEach(function(s2){ ctx.beginPath(); s2.forEach(function(q, i){ if (i) ctx.lineTo(q[0] * W2, q[1] * H2); else ctx.moveTo(q[0] * W2, q[1] * H2); }); ctx.stroke(); }); }
-    cv.addEventListener('pointerdown', function(ev){ cur = [at(ev)]; strokes.push(cur); ev.preventDefault(); cv.setPointerCapture && cv.setPointerCapture(ev.pointerId); });
-    cv.addEventListener('pointermove', function(ev){ if (!cur) return; var q = at(ev), l = cur[cur.length - 1]; if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.006){ cur.push(q); draw(); } ev.preventDefault(); });
-    cv.addEventListener('pointerup', function(){ cur = null; });
-    $('isle-write-clear').addEventListener('click', function(){ strokes = []; draw(); });
-    $('isle-write-x').addEventListener('click', function(){ el.remove(); });
-    $('isle-write-done').addEventListener('click', function(){
-      var pts = 0, keep = strokes.filter(function(s2){ return s2.length > 1; }).map(function(s2){ var out = [], i, st = Math.max(1, Math.floor(s2.length / 14)); for (i = 0; i < s2.length; i += st) out.push([Math.round(s2[i][0] * 100) / 100, Math.round(s2[i][1] * 100) / 100]); out.push([Math.round(s2[s2.length - 1][0] * 100) / 100, Math.round(s2[s2.length - 1][1] * 100) / 100]); pts += out.length; return out; });
-      el.remove();
-      if (!keep.length || pts < 6){ isleToast('Write your name first!', 2); return; }
-      V.wall = (V.wall || []).concat([{ kid: p.kid, s: keep.slice(0, 30), at: Date.now() }]).slice(-8); savePrefs();
-      earn(p, 5, 15); isleConfetti(-70, ISLE.groundAt(-70, 76) + 3, 74.6, 40); isleSfx('yes');
-      speakAs(p.kid === 'harry' ? 'Brilliant joined-up writing, Harry! It’s on the wall now!' : 'Lovely writing, Effie! It’s on the wall now!', 'guide');
-    });
-  }
   /* The names on the wall, as little 3D strokes on its white board. */
   function isleWallNames(){
     var list = V.wall || [], y0 = ISLE.groundAt(-70, 74), i, n, sx, sy, k, q, a, b, dx, dy, len;
@@ -1787,6 +1856,235 @@
       c.el.style.opacity = String(Math.max(0, 1 - (IS.t - c.t) / 1.3)); c.el.style.transform = 'translate(' + sp[0].toFixed(0) + 'px,' + sp[1].toFixed(0) + 'px) translate(-50%,-100%)';
     }
     for (i = 0; i < g.players.length; i++){ el = $('isle-lv' + i); if (el){ c = '⭐' + lvOf(xpOf(g.players[i].kid)); if (el.textContent !== c) el.textContent = c; } }
+  }
+  /* ---------- companions: give one a cuddle and it follows you about until you let it go ---------- */
+  var PET_LIST = [['dog', 'Biscuit', 6, 16], ['dog', 'Scruffy', -20, 34], ['dog', 'Bonnie', 14, -54], ['cat', 'Whiskers', -16, -52], ['cat', 'Luna', 20, 26], ['cat', 'Pepper', -48, -82],
+    ['frog', 'Hoppy', 70, 72], ['frog', 'Ribbit', 82, 70], ['frog', 'Splash', -94, 52], ['lizard', 'Zigzag', 90, 30], ['lizard', 'Spike', -60, 60], ['lizard', 'Scales', 40, -84]];
+  var PET_ICON = { dog: '🐶', cat: '🐱', frog: '🐸', lizard: '🦎' };
+  function petsInit(){
+    IS.pets = PET_LIST.map(function(q, i){ var x = q[2], z = q[3], y = ISLE.groundAt(x, z); if (y < 0.3){ x = 4 + i; z = 14; y = ISLE.groundAt(x, z); } return { i: i, k: q[0], name: q[1], x: x, z: z, y: Math.max(y, 0.4), hx: x, hz: z, yaw: i, owner: '', love: 0, walk: 0, speed: 0, next: 1 + i * 0.3, hop: 0 }; });
+    IS.g.players.forEach(function(p){ var want = (V.pet || {})[p.kid], P2 = want ? IS.pets.filter(function(q){ return q.name === want; })[0] : null; if (P2 && p.local){ P2.owner = p.id; P2.love = 2; P2.x = p.x + 1.5; P2.z = p.z + 1; P2.y = p.y; } });
+  }
+  function petOf(p){ return (IS.pets || []).filter(function(q){ return q.owner === p.id; })[0] || null; }
+  function adopt(p, P2){
+    var old = petOf(p);
+    if (old){ old.owner = ''; old.hx = old.x; old.hz = old.z; }
+    P2.owner = p.id; V.pet = V.pet || {}; V.pet[p.kid] = P2.name; savePrefs();
+    isleToast(P2.name + ' the ' + P2.k + ' is your companion now! ' + PET_ICON[P2.k], 2.6); isleConfetti(P2.x, P2.y + 1, P2.z, 20); petNoise(P2);
+  }
+  function release(p){
+    var P2 = petOf(p); if (!P2) return;
+    P2.owner = ''; P2.hx = P2.x; P2.hz = P2.z; P2.love = 0; if (V.pet) delete V.pet[p.kid]; savePrefs();
+    kidSay(p, 'Bye bye, ' + P2.name + '! Off you go!', false); petNoise(P2);
+  }
+  function petNoise(P2){ isleSfx('', P2.k === 'dog' ? VOX.dog[2] : P2.k === 'cat' ? VOX.cat[2] : P2.k === 'frog' ? VOX.frog[2] : [[2200, 2600, 0.05, 'sine', 0.04], [2400, 2800, 0.05, 'sine', 0.04, 0.08]]); }
+  function petStep(dt){
+    var g = IS.g, t = IS.t;
+    (IS.pets || []).forEach(function(P2){
+      var o = P2.owner ? ISLE.byId(g, P2.owner) : null, tx, tz, dx, dz, d, sp, f, side, rk;
+      P2.speed = 0;
+      if (o && o.dead <= 0){
+        rk = rideOf(o); side = rk === 'pram' ? 1.1 : 0.9;
+        tx = o.x - Math.sin(o.yaw) * (rk === 'pram' ? 0.2 : 1.3) + Math.cos(o.yaw) * side; tz = o.z - Math.cos(o.yaw) * (rk === 'pram' ? 0.2 : 1.3) - Math.sin(o.yaw) * side;
+        dx = tx - P2.x; dz = tz - P2.z; d = Math.sqrt(dx * dx + dz * dz);
+        if (d > 25){ P2.x = tx; P2.z = tz; P2.y = o.y; return; }
+        if (d > 0.25){ sp = Math.min(d * 4, (o.speed || 0) + 3 + d); P2.x += dx / d * Math.min(d, sp * dt); P2.z += dz / d * Math.min(d, sp * dt); P2.yaw = Math.atan2(dx, dz); P2.speed = sp; P2.walk += sp * dt * 3; }
+        else P2.yaw = o.yaw;
+        f = ISLE.groundAt(P2.x, P2.z); P2.y += ((f < 0.3 ? o.y : f) - P2.y) * Math.min(1, dt * 12);
+        return;
+      }
+      if (t > P2.next){ P2.next = t + 2 + Math.random() * 4; P2.tx = P2.hx + (Math.random() - 0.5) * 8; P2.tz = P2.hz + (Math.random() - 0.5) * 8; if (ISLE.groundAt(P2.tx, P2.tz) < 0.3) P2.tx = null; }
+      if (P2.tx != null){ dx = P2.tx - P2.x; dz = P2.tz - P2.z; d = Math.sqrt(dx * dx + dz * dz); if (d > 0.3){ sp = P2.k === 'lizard' ? 2.6 : 1.6; P2.x += dx / d * sp * dt; P2.z += dz / d * sp * dt; P2.yaw = Math.atan2(dx, dz); P2.speed = sp; P2.walk += sp * dt * 3; f = ISLE.groundAt(P2.x, P2.z); if (f >= 0.3) P2.y = f; } else P2.tx = null; }
+    });
+  }
+  function isleHelmet(y, col){ igCube(0, y + 0.08, 0, 0.82, 0.22, 0.8, col); igCube(0, y + 0.26, -0.02, 0.62, 0.18, 0.62, col); igCube(0, y + 0.3, -0.02, 0.1, 0.08, 0.66, [1, 1, 1]); igCube(0, y + 0.06, 0.38, 0.5, 0.06, 0.12, [0.15, 0.15, 0.2]); }
+  function islePet(P2){
+    var t = IS.t, a = Math.sin(P2.walk) * 0.7 * Math.min(1, P2.speed / 2), o = P2.owner ? ISLE.byId(IS.g, P2.owner) : null, helm = o && (rideOf(o) === 'bike' || rideOf(o) === 'scooter'), wag = Math.sin(t * (P2.owner ? 16 : 6)) * 0.6, k = P2.k, dark = [0.1, 0.08, 0.1], c, hy = 0.62;
+    igPush(); igT(P2.x, P2.y, P2.z); igRY(P2.yaw); igS(0.55, 0.55, 0.55);
+    if (k === 'dog' || k === 'cat'){
+      c = k === 'dog' ? [0.82, 0.6, 0.36] : [0.6, 0.6, 0.66];
+      [[-0.2, 0.3, a], [0.2, 0.3, -a], [-0.2, -0.3, -a], [0.2, -0.3, a]].forEach(function(l){ igPush(); igT(l[0], 0.42, l[1]); igRX(l[2]); igCube(0, -0.2, 0, 0.16, 0.42, 0.16, c); igPop(); });
+      igRound(0, 0.56, 0, 0.5, 0.42, 0.9, c); igRound(0, 0.88, 0.5, 0.48, 0.44, 0.44, c);
+      igEyes(0.96, 0.11, 0.725, ((t * 0.4 + P2.i * 0.3) % 1) > 0.95 ? 0.15 : 1, null, 0.7); igCube(0, 0.86, 0.74, 0.12, 0.08, 0.04, k === 'dog' ? dark : [1, 0.6, 0.7]);
+      if (k === 'dog'){ [-1, 1].forEach(function(s){ igCube(s * 0.26, 0.92, 0.46, 0.1, 0.3, 0.2, [0.55, 0.36, 0.2]); }); igCube(0, 0.74, 0.7, 0.2, 0.1, 0.12, [0.95, 0.88, 0.8]); }
+      else { [-1, 1].forEach(function(s){ igCube(s * 0.15, 1.14, 0.48, 0.12, 0.16, 0.08, c); }); [-1, 1].forEach(function(s){ igCube(s * 0.32, 0.84, 0.72, 0.2, 0.02, 0.02, dark); }); for (var st = 0; st < 3; st++) igCube(0, 0.78, -0.2 + st * 0.22, 0.52, 0.04, 0.08, [0.4, 0.4, 0.46]); }
+      igPush(); igT(0, 0.7, -0.44); igRY(wag * 0.5); igRX(k === 'cat' ? -1.2 : -0.7); igCube(0, 0, -0.22, 0.1, 0.1, 0.44, c); igPop();
+      hy = 1.08;
+    } else if (k === 'frog'){
+      igRound(0, 0.3, 0, 0.6, 0.38, 0.66, [0.25, 0.82, 0.3]); igCube(-0.31, 0.28, 0, 0.04, 0.2, 0.42, [0.2, 0.45, 0.95]); igCube(0.31, 0.28, 0, 0.04, 0.2, 0.42, [0.2, 0.45, 0.95]);
+      [-1, 1].forEach(function(s){ igRound(s * 0.2, 0.58, 0.3, 0.2, 0.2, 0.2, [0.95, 0.12, 0.1], 0.2); igCube(s * 0.2, 0.58, 0.405, 0.04, 0.14, 0.02, dark); igCube(s * 0.32, 0.06, 0.3, 0.12, 0.08, 0.1, [1, 0.55, 0.1]); igCube(s * 0.34, 0.06, -0.26, 0.16, 0.08, 0.2, [1, 0.55, 0.1]); });
+      hy = 0.66;
+    } else {
+      c = [0.35, 0.75, 0.25];
+      igRound(0, 0.2, 0, 0.32, 0.22, 0.8, c); igRound(0, 0.24, 0.5, 0.28, 0.2, 0.3, c);
+      [-1, 1].forEach(function(s){ igCube(s * 0.1, 0.32, 0.6, 0.06, 0.06, 0.02, dark); [0.25, -0.25].forEach(function(zz, n){ igPush(); igT(s * 0.18, 0.18, zz); igRY(s * (a * (n ? -1 : 1))); igCube(s * 0.1, -0.08, 0, 0.2, 0.06, 0.08, c); igPop(); }); });
+      igPush(); igT(0, 0.18, -0.38); igRY(Math.sin(t * 5 + P2.i) * 0.4); igCube(0, 0, -0.3, 0.12, 0.1, 0.6, c); igCube(0, 0, -0.66, 0.07, 0.06, 0.3, c); igPop();
+      for (var sp2 = 0; sp2 < 4; sp2++) igCube(0, 0.33, 0.25 - sp2 * 0.2, 0.05, 0.08, 0.08, [1, 0.6, 0.2]);
+      hy = 0.36;
+    }
+    if (helm){ igPush(); igT(0, 0, k === 'lizard' ? 0.5 : k === 'frog' ? 0.1 : 0.5); igS(0.6, 0.6, 0.6); isleHelmet(hy / 0.6, [1, 0.3, 0.3]); igPop(); }
+    igPop();
+    if (o && rideOf(o) === 'pram'){   /* the lead, from the pram handle to the collar */
+      var hx = o.x + Math.sin(o.yaw) * 0.3, hz = o.z + Math.cos(o.yaw) * 0.3, hy2 = o.y + 0.8, cx = P2.x, cz = P2.z, cy = P2.y + 0.45, dx = cx - hx, dz = cz - hz, dy = cy - hy2, L = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      igPush(); igT((hx + cx) / 2, (hy2 + cy) / 2, (hz + cz) / 2); igRY(Math.atan2(dx, dz)); igRX(-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))); igS(0.04, 0.04, L); igBox([0.9, 0.2, 0.3]); igPop();
+    }
+  }
+  /* ---------- forest, builder's yard, gold mine, forge and transporter ---------- */
+  function stashOf(kid){ V.stash = V.stash || {}; if (!V.stash[kid]) V.stash[kid] = { logs: 0, gold: 0 }; return V.stash[kid]; }
+  function tapTask(key, label, then){ var C = IS.chat; C.step = 'tap'; C.taps = 0; C.tapLabel = label; C.onTaps = then; C.busy = false; }
+  function countTask(key, p, icon, n, word, after){
+    var C = IS.chat;
+    C.q = { show: new Array(n + 1).join(icon), say: 'How many ' + word + ' did you get? Count them!', num: n }; C.opts = chatOpts(C.q); C.step = 'quiz'; C.round = null;
+    C.after = function(ok){ after(); line(key, ok ? pickNew(['Yes! ' + n + ' ' + word + '!', 'Well counted! ' + n + ' ' + word + '!'], 'cnt') : 'Let’s count together: ' + Array.apply(null, Array(n)).map(function(_, k){ return k + 1; }).join(', ') + '. ' + n + ' ' + word + '!'); };
+    line(key, C.q.say);
+  }
+  function placeChat(key, p, v){
+    var C = IS.chat, S = stashOf(p.kid), i, n, have, P2;
+    if (key.indexOf('oak:') === 0){
+      i = +key.slice(4);
+      if (v === 'chop'){ C.busy = false; tapTask(key, '🪓 Chop!', function(){ IS.chop[i] = IS.t; isleSfx('', [[180, 60, 0.5, 'sawtooth', 0.06]]); islePuff(ISLE.OAKS[i][0], 2, ISLE.OAKS[i][1], 20, [0.4, 0.7, 0.3], 3, 0, 0.2); n = rint(2, 5); countTask(key, p, '🪵', n, 'logs', function(){ S.logs += n; IS.saveAt = IS.t + 1; }); }); C.line = 'Tap the axe three times to chop the tree down!'; return true; }
+    }
+    if (key.indexOf('gold:') === 0){
+      i = +key.slice(5);
+      if (v === 'mine'){ C.busy = false; tapTask(key, '⛏️ Dig!', function(){ IS.dug[i] = IS.t; isleSfx('', [[900, 1400, 0.2, 'triangle', 0.06], [1400, 1900, 0.2, 'triangle', 0.05, 0.15]]); islePuff(ISLE.GOLD[i][0], 1.4, ISLE.GOLD[i][1], 20, [1, 0.8, 0.2], 3, 1, 0.14); n = rint(1, 4); countTask(key, p, '🟡', n, 'gold nuggets', function(){ S.gold += n; IS.saveAt = IS.t + 1; }); }); C.line = 'Tap the pickaxe three times to dig for gold!'; return true; }
+    }
+    if (key === 'yard' && v === 'build'){
+      have = S.logs;
+      kidSay(p, 'Let’s build a house!', false, function(){
+        if (have >= 10){ C.q = { show: have + ' − 10', num: have - 10 }; C.opts = chatOpts(C.q); C.step = 'quiz'; C.round = null; C.after = function(ok){ S.logs -= 10; n = (V.houses || []).length; V.houses = (V.houses || []).concat([{ kid: p.kid, at: Date.now() }]).slice(-ISLE.PLOTS.length); IS.saveAt = IS.t + 1; earn(p, 5, 20); isleConfetti(p.x, p.y + 2, p.z, 50); jingle(true); line(key, (ok ? 'Yes! ' : 'It’s ' + (have - 10) + '. ') + 'Bang, bang, hammer! Your house is built! Look at it!'); }; line(key, 'A house uses 10 logs. You have ' + have + '. How many logs will be left?'); }
+        else { C.q = { show: '10 − ' + have, num: 10 - have }; C.opts = chatOpts(C.q); C.step = 'quiz'; C.round = null; C.after = function(ok){ line(key, (ok ? 'Yes! ' : 'It’s ' + (10 - have) + '. ') + 'Go to the forest and chop some trees to get ' + (10 - have) + ' more logs!'); }; line(key, 'A house needs 10 logs. You have ' + have + '. How many more logs do you need?'); }
+      });
+      return true;
+    }
+    if (key === 'forge' && v === 'medal'){
+      have = S.gold;
+      kidSay(p, 'Can you make me a gold medal?', false, function(){
+        if (have >= 5){ C.q = { show: have + ' − 5', num: have - 5 }; C.opts = chatOpts(C.q); C.step = 'quiz'; C.round = null; C.after = function(ok){ S.gold -= 5; IS.saveAt = IS.t + 1; p.hold = { k: 'medal', icon: '🥇', name: 'gold medal', n: 1 }; earn(p, 3, 12); isleSfx('yes'); line(key, (ok ? 'Correct! ' : 'It’s ' + (have - 5) + '. ') + 'Clang, clang! A shiny gold medal! Wear it, or give it to a friend!'); }; line(key, 'A medal takes 5 gold nuggets. You have ' + have + '. How many will be left?'); }
+        else { C.q = { show: '5 − ' + have, num: 5 - have }; C.opts = chatOpts(C.q); C.step = 'quiz'; C.round = null; C.after = function(ok){ line(key, (ok ? 'Yes! ' : 'It’s ' + (5 - have) + '. ') + 'Dig in the gold mine to find ' + (5 - have) + ' more nuggets!'); }; line(key, 'A medal needs 5 gold nuggets. You have ' + have + '. How many more do you need?'); }
+      });
+      return true;
+    }
+    if (key === 'tele' && /^warp:/.test(v)){
+      n = v.slice(5); P2 = TELE_LV[n] || 1;
+      if (lvOf(xpOf(p.kid)) < P2){ C.busy = false; line(key, ISLANDS[n].name + ' opens at Level ' + P2 + '. You are Level ' + lvOf(xpOf(p.kid)) + '. Do more sums, reading and writing to grow your XP!'); return true; }
+      if (n === IS.island){ C.busy = false; line(key, 'You’re already on ' + ISLANDS[n].name + '!'); return true; }
+      C.busy = false; isleWarp(n); return true;
+    }
+    return false;
+  }
+  var TELE_LV = { star: 1, ice: 2, jungle: 3, volcano: 4 };
+  /* Off to another island without leaving the game: same map, new colours, new questions, new friends nearby. */
+  function isleWarp(id){
+    var gl = IG.gl, n, q;
+    IS.island = id; V.isleLast = id; savePrefs(); IS.pal = islePal(); IS.mapImg = null; IS.g.icy = !!IS.pal.snow;
+    n = isleMesh(); gl.bindBuffer(gl.ARRAY_BUFFER, IG.land); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW); IG.landN = n.length / 9;
+    q = IS.pal.sea; gl.bindBuffer(gl.ARRAY_BUFFER, IG.sea);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, -260, 0, 1, 0, q[0], q[1], q[2]]), gl.STATIC_DRAW);
+    IS.g.players.forEach(function(p){ var o; if (!p.local) return; o = isleLevel(p.kid) || {}; p.tables = o.tables && o.tables.length ? o.tables : p.tables; p.skills = o.skills || []; p.steps = o.steps || null; p.words = o.words || null; p.op = o.op || 'both'; p.spell = !!o.spell; p.qs = []; p.qi = 0; });
+    if (IS.net.on){ try { liveCast('bye', { k: IS.g.players[0].id }); liveClose(); } catch (e) {} IS.net.on = !!(API && NET.code && IS.who.length === 1 && liveOpen(isleHear)); }
+    isleFlash('rgba(140,220,255,.8)'); isleSfx('', [[200, 1600, 0.6, 'sine', 0.08], [400, 2400, 0.5, 'triangle', 0.04, 0.2]]);
+    isleToast('✨ Welcome to ' + ISLANDS[id].name + '! ' + ISLANDS[id].icon, 3); speakAs('Welcome to ' + ISLANDS[id].name + '!', 'wizard');
+    IS.nextStorm = IS.t + 60;
+  }
+  /* Trees that can be chopped, rocks with gold, the forge, the yard, the transporter and the houses that have been built. */
+  function islePlaces(fx, fz){
+    var t = IS.t, i, q, y, u, fell, sh;
+    if (Math.abs(fx - ISLE.FOREST.x) < 50 && Math.abs(fz - ISLE.FOREST.z) < 50) for (i = 0; i < ISLE.OAKS.length; i++){
+      q = ISLE.OAKS[i]; y = ISLE.groundAt(q[0], q[1]); fell = IS.chop[i] != null ? t - IS.chop[i] : -1; if (fell > 90){ IS.chop[i] = null; fell = -1; }
+      igCube(q[0], y + 0.4, q[1], 0.8, 0.8, 0.8, [0.5, 0.33, 0.2]);
+      if (fell >= 0 && fell < 1.2){ u = fell / 1.2; igPush(); igT(q[0], y + 0.8, q[1]); igRZ(u * u * 1.5); igCube(0, 1.4, 0, 0.7, 2.8, 0.7, [0.5, 0.33, 0.2]); igRound(0, 3.4, 0, 2.6, 2, 2.6, [0.25, 0.6, 0.25]); igPop(); }
+      else if (fell < 0){ sh = (IS.shake[i] || -9) > t - 0.25 ? Math.sin(t * 60) * 0.08 : 0; igPush(); igT(q[0], y + 0.8, q[1]); igRZ(sh); igCube(0, 1.4, 0, 0.7, 2.8, 0.7, [0.5, 0.33, 0.2]); igRound(0, 3.6, 0, 3, 2.2, 3, [0.28, 0.64, 0.26]); igRound(0.4, 4.6, 0.2, 1.8, 1.4, 1.8, [0.34, 0.7, 0.3]); if (IS.pal.snow) igCube(0, 4.75, 0, 2.6, 0.14, 2.6, [1, 1, 1]); igPop(); }
+      else if (fell < 3){ for (var lg = 0; lg < 3; lg++) igCube(q[0] + 1 + lg * 0.3, y + 0.15 + lg * 0.1, q[1] + 0.5, 0.6, 0.25, 0.25, [0.55, 0.36, 0.2]); }
+    }
+    if (Math.abs(fx - ISLE.MINE.x) < 50 && Math.abs(fz - ISLE.MINE.z) < 50) for (i = 0; i < ISLE.GOLD.length; i++){
+      q = ISLE.GOLD[i]; y = ISLE.groundAt(q[0], q[1]); fell = IS.dug[i] != null ? t - IS.dug[i] : -1; if (fell > 60){ IS.dug[i] = null; fell = -1; }
+      igRound(q[0], y + 0.6, q[1], 1.8, 1.2, 1.6, [0.45, 0.42, 0.45]);
+      if (fell < 0){ igCube(q[0] - 0.3, y + 1.05, q[1] + 0.55, 0.3, 0.22, 0.12, [1, 0.8, 0.2], 0.7 + Math.sin(t * 5 + i) * 0.3); igCube(q[0] + 0.4, y + 0.7, q[1] + 0.8, 0.22, 0.18, 0.1, [1, 0.8, 0.2], 0.6); igCube(q[0] + 0.1, y + 1.22, q[1] - 0.3, 0.2, 0.1, 0.2, [1, 0.85, 0.3], 0.8); }
+    }
+    q = ISLE.TELE; y = Math.max(ISLE.groundAt(q.x, q.z), 0.4);
+    if (Math.abs(fx - q.x) < 50 && Math.abs(fz - q.z) < 50){ igCube(q.x, y + 0.08, q.z, 3, 0.16, 3, [0.35, 0.3, 0.75]); igCube(q.x, y + 0.18, q.z, 2.4, 0.06, 2.4, [0.6, 0.85, 1], 0.9, 0.85 + Math.sin(t * 4) * 0.15, true); for (i = 0; i < 6; i++){ u = (t * 0.6 + i / 6) % 1; igCube(q.x + Math.cos(i + t) * 0.9, y + 0.3 + u * 3, q.z + Math.sin(i + t) * 0.9, 0.12, 0.12, 0.12, [0.7, 0.9, 1], 1, 1 - u, true); } }
+    (V.houses || []).forEach(function(hs, k){ var P3 = ISLE.PLOTS[k % ISLE.PLOTS.length], hy = ISLE.groundAt(P3[0], P3[1]), col = hs.kid === 'harry' ? [0.3, 0.75, 0.55] : [0.7, 0.55, 0.95];
+      if (Math.abs(fx - P3[0]) > 50 || Math.abs(fz - P3[1]) > 50) return;
+      igCube(P3[0], hy + 1, P3[1], 3, 2, 3, [0.8, 0.6, 0.38]); for (var lg2 = 0; lg2 < 4; lg2++) igCube(P3[0], hy + 0.25 + lg2 * 0.5, P3[1] + 1.52, 3.02, 0.06, 0.04, [0.55, 0.36, 0.2]);
+      igCube(P3[0], hy + 2.3, P3[1], 3.4, 0.6, 3.4, col); igCube(P3[0], hy + 2.8, P3[1], 2.4, 0.5, 2.4, col); igCube(P3[0], hy + 0.6, P3[1] + 1.52, 0.7, 1.2, 0.06, [0.45, 0.28, 0.16]); igCube(P3[0] + 0.9, hy + 1.3, P3[1] + 1.52, 0.6, 0.5, 0.06, [1, 0.9, 0.5], 0.5); });
+  }
+  /* Rubber ring for anyone floating round the lazy river. */
+  function isleRing(p){ var y = Math.max(p.y, -0.6) + 0.55; igPush(); igT(p.x, Math.max(-0.05, y - 0.55 + 0.55), p.z); for (var k = 0; k < 8; k++){ var a = k / 8 * 6.283; igCube(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55, 0.36, 0.28, 0.36, k % 2 ? [1, 1, 1] : [1, 0.45, 0.2]); } igPop(); }
+  /* ---------- typing: the iPad keyboard comes up, each right letter lights up with a ding, then the word is read out ---------- */
+  var TYPE_WORDS = { effie: ['cat', 'dog', 'sun', 'hat', 'pig', 'bed', 'red', 'mum', 'dad', 'cup', 'map', 'fox', 'bus', 'zoo', 'frog', 'star', 'Effie'], harry: ['rocket', 'island', 'friend', 'school', 'penguin', 'because', 'wizard', 'snowman', 'Harry', 'treasure', 'dinosaur', 'December', 'football', 'kitchen', 'Christmas'] };
+  function isleTypeOpen(slot){
+    var p = IS.g.players[slot], el, inp, T;
+    if (!p) return;
+    el = h('div', { class: 'itype', id: 'isle-type' }, h('div', { class: 'itype-box' },
+      h('p', { class: 'ibk-s', text: '⌨️ Type the word on the keyboard. Each right letter lights up!' }), h('div', { class: 'itype-word', id: 'isle-type-word' }),
+      h('p', { class: 'itype-score', id: 'isle-type-score' }), h('input', { id: 'isle-type-in', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Type here' }),
+      h('div', { class: 'ibk-row' }, h('button', { type: 'button', class: 'ibb', id: 'isle-type-hear', text: '🔊 Hear the word' }), h('button', { type: 'button', class: 'ibb', id: 'isle-type-x', text: 'Finish' }))));
+    $('isle').appendChild(el);
+    T = IS.typing = { slot: slot, kid: p.kid, word: '', at: 0, done: 0 };
+    inp = $('isle-type-in');
+    function next(){ var list = TYPE_WORDS[p.kid], w; do { w = list[rint(0, list.length - 1)]; } while (w === T.word && list.length > 1); T.word = w; T.at = 0; paintWord(); speakAs('Type ' + w + '.', 'guide'); }
+    function paintWord(){ var box = $('isle-type-word'); box.textContent = ''; add(box, T.word.split('').map(function(ch, k){ return h('span', { class: k < T.at ? 'on' : k === T.at ? 'next' : '', text: ch }); })); $('isle-type-score').textContent = T.done ? '⭐ ' + T.done + (T.done === 1 ? ' word' : ' words') + ' typed' : ''; }
+    inp.addEventListener('input', function(){
+      var v = inp.value, ch = v.slice(-1); inp.value = '';
+      if (!ch || !T.word) return;
+      if (ch.toLowerCase() === T.word.charAt(T.at).toLowerCase()){
+        T.at++; isleSfx('', [[600 + T.at * 90, 700 + T.at * 90, 0.09, 'triangle', 0.06]]); paintWord();
+        if (T.at >= T.word.length){ T.done++; earn(p, 2, 6); isleSfx('yes'); speakAs(T.word + '! ' + pickNew(['Well done!', 'Brilliant typing!', 'Super speedy fingers!', 'You spelled it!'], 'type'), 'guide', function(){ if (IS && IS.typing === T) next(); }); }
+      } else { isleSfx('no'); var box = $('isle-type-word'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
+    });
+    el.addEventListener('click', function(ev){ if (ev.target.tagName !== 'BUTTON') inp.focus(); });
+    $('isle-type-hear').addEventListener('click', function(){ speakAs(T.word, 'guide'); inp.focus(); });
+    $('isle-type-x').addEventListener('click', function(){ el.remove(); IS.typing = null; });
+    inp.focus(); next();
+  }
+  /* ---------- the writing wall: full screen, handwriting lines, stay inside the grey letters ---------- */
+  function isleWallOpen(slot){
+    var p = IS.g.players[slot], el, cv, gc, ctx, W2, H2, strokes = [], cur = null, mask, mctx, fs, font, name = KIDS[p.kid].name, base, xh, demo = 0;
+    if (!p) return;
+    el = h('div', { class: 'iwall full', id: 'isle-write' }, h('div', { class: 'iwall-top' }, h('p', { class: 'ibk-s', id: 'isle-write-say', text: p.kid === 'harry' ? 'Write your name in joined-up writing. Stay inside the grey letters!' : 'Write your name. Stay inside the grey letters!' }),
+      h('div', { class: 'ibk-row' }, h('button', { type: 'button', class: 'ibb', id: 'isle-write-show', text: '👀 Show me how' }), h('button', { type: 'button', class: 'ibb', id: 'isle-write-clear', text: 'Rub out' }), h('button', { type: 'button', class: 'ibb', id: 'isle-write-x', text: 'Cancel' }), h('button', { type: 'button', class: 'ibb act', id: 'isle-write-done', text: '✓ Finished' }))),
+      h('div', { class: 'iwall-area' }, h('canvas', { id: 'isle-write-guide' }), h('canvas', { id: 'isle-write-cv' })));
+    $('isle').appendChild(el);
+    cv = $('isle-write-cv'); gc = $('isle-write-guide'); W2 = cv.clientWidth; H2 = cv.clientHeight;
+    [cv, gc].forEach(function(c){ c.width = W2 * 2; c.height = H2 * 2; c.getContext('2d').scale(2, 2); });
+    ctx = cv.getContext('2d'); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    font = p.kid === 'harry' ? "italic 700 FSpx 'Snell Roundhand','Apple Chancery','Segoe Script',cursive" : "700 FSpx Grandstander, 'Comic Sans MS', sans-serif";
+    fs = Math.min(H2 * 0.55, 1.6 * W2 / Math.max(3, name.length)); base = H2 * 0.68; xh = fs * 0.5;
+    function setFont(c){ c.font = font.replace('FS', Math.round(fs)); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; }
+    function guide(fillTo){
+      var g2 = gc.getContext('2d');
+      g2.clearRect(0, 0, W2, H2);
+      [[base - fs * 0.72, '#c9d4ee', 2], [base - xh, '#9fb4e6', 2], [base, '#2348FF', 3], [base + fs * 0.24, '#c9d4ee', 2]].forEach(function(l){ g2.strokeStyle = l[1]; g2.lineWidth = l[2]; g2.setLineDash(l[1] === '#9fb4e6' ? [10, 8] : []); g2.beginPath(); g2.moveTo(20, l[0]); g2.lineTo(W2 - 20, l[0]); g2.stroke(); });
+      g2.setLineDash([]); setFont(g2); g2.fillStyle = '#e1e6f2'; g2.fillText(name, W2 / 2, base);
+      g2.lineWidth = 2; g2.strokeStyle = '#b9c3db'; g2.setLineDash([4, 6]); g2.strokeText(name, W2 / 2, base); g2.setLineDash([]);
+      if (fillTo){ g2.save(); g2.beginPath(); g2.rect(0, 0, fillTo, H2); g2.clip(); g2.fillStyle = IHEX[p.kid]; g2.fillText(name, W2 / 2, base); g2.restore(); }
+    }
+    guide(0);
+    /* what counts as inside: the letters made a little fatter */
+    mask = document.createElement('canvas'); mask.width = W2; mask.height = H2; mctx = mask.getContext('2d'); setFont(mctx); mctx.fillStyle = '#000'; mctx.strokeStyle = '#000'; mctx.lineWidth = Math.max(14, fs * 0.16); mctx.fillText(name, W2 / 2, base); mctx.strokeText(name, W2 / 2, base);
+    function inside(q){ var d = mctx.getImageData(Math.max(0, Math.min(W2 - 1, Math.round(q[0] * W2))), Math.max(0, Math.min(H2 - 1, Math.round(q[1] * H2))), 1, 1).data; return d[3] > 0; }
+    function at(ev){ var r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height]; }
+    function draw(){ ctx.clearRect(0, 0, W2, H2); ctx.lineWidth = Math.max(8, fs * 0.08); strokes.forEach(function(s2){ ctx.beginPath(); s2.forEach(function(q, i){ ctx.strokeStyle = IHEX[p.kid]; if (i) ctx.lineTo(q[0] * W2, q[1] * H2); else ctx.moveTo(q[0] * W2, q[1] * H2); }); ctx.stroke(); }); }
+    function say2(t){ $('isle-write-say').textContent = t; speakAs(t, 'guide'); }
+    function showHow(){ var x0 = W2 / 2 - fs * name.length * 0.32, x1 = W2 / 2 + fs * name.length * 0.32, st = performance.now(); demo++; var me = demo; say2('Watch me! Start at the left and follow the grey letters.');
+      (function step(){ if (me !== demo || !document.getElementById('isle-write')) return; var u = Math.min(1, (performance.now() - st) / 3500); guide(x0 + (x1 - x0) * u); if (u < 1) requestAnimationFrame(step); else setTimeout(function(){ if (me === demo){ guide(0); say2('Now you try! Stay inside the lines.'); } }, 900); })(); }
+    cv.addEventListener('pointerdown', function(ev){ demo++; guide(0); cur = [at(ev)]; strokes.push(cur); ev.preventDefault(); if (cv.setPointerCapture) cv.setPointerCapture(ev.pointerId); });
+    cv.addEventListener('pointermove', function(ev){ if (!cur) return; var q = at(ev), l = cur[cur.length - 1]; if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) > 0.004){ cur.push(q); draw(); } ev.preventDefault(); });
+    cv.addEventListener('pointerup', function(){ cur = null; });
+    $('isle-write-show').addEventListener('click', showHow);
+    $('isle-write-clear').addEventListener('click', function(){ strokes = []; draw(); });
+    $('isle-write-x').addEventListener('click', function(){ demo++; el.remove(); });
+    $('isle-write-done').addEventListener('click', function(){
+      var all = [], ins = 0, keep;
+      strokes.forEach(function(s2){ s2.forEach(function(q){ all.push(q); if (inside(q)) ins++; }); });
+      if (all.length < 25){ say2('Write all of your name first, then tap Finished!'); return; }
+      if (ins / all.length < 0.72){ isleSfx('no'); strokes = []; draw(); say2('Oops! Some of that went outside the lines. Let me show you how.'); setTimeout(showHow, 1800); return; }
+      keep = strokes.filter(function(s2){ return s2.length > 1; }).map(function(s2){ var out = [], i, sp = Math.max(1, Math.floor(s2.length / 14)); for (i = 0; i < s2.length; i += sp) out.push([Math.round(s2[i][0] * 100) / 100, Math.round(s2[i][1] * 100) / 100]); out.push([Math.round(s2[s2.length - 1][0] * 100) / 100, Math.round(s2[s2.length - 1][1] * 100) / 100]); return out; });
+      demo++; el.remove();
+      V.wall = (V.wall || []).concat([{ kid: p.kid, s: keep.slice(0, 30), at: Date.now() }]).slice(-8); savePrefs();
+      earn(p, 5, 15); isleConfetti(-70, ISLE.groundAt(-70, 76) + 3, 74.6, 40); isleSfx('yes');
+      speakAs(ins / all.length > 0.9 ? 'Wow! Perfect writing! You stayed inside the lines! It’s on the wall now!' : 'Lovely writing! It’s on the wall now!', 'guide');
+    });
   }
   /* The children's own words, in a bubble over their heads for a few seconds. */
   function isleSayTags(){
@@ -2062,10 +2360,10 @@
     who.forEach(function(k){ opts[k] = isleLevel(k); });
     V.isleLast = island;
     IS = { step: 'play', island: island, who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
-      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
+      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
-    wizInit(); teachInit();
+    wizInit(); teachInit(); petsInit(); IS.g.icy = !!IS.pal.snow;
     /* where the lights sit on the Star Tree: along the front and round the sides of each layer */
     [[5, 1.35, 6], [3.9, 2.65, 4], [2.8, 3.95, 3], [1.7, 5.25, 2]].forEach(function(t){ for (n = 0; n < t[2]; n++) bulbs.push([(n + 0.5) / t[2] * t[0] - t[0] / 2, t[1], t[0] / 2 + 0.12]); });
     root.textContent = '';
