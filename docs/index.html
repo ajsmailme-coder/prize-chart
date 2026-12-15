@@ -2572,7 +2572,7 @@ function APP(boot){
     function newPlayer(kid, slot, o){
       var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
       o = o || {};
-      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
+      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, race: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
         walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qs: [], qi: 0 };
     }
     function newGame(kids, opts, rnd){
@@ -2600,6 +2600,13 @@ function APP(boot){
       var near = null, nd = 1e9, i, p, dx, dz, d, sp, nx, nz, f;
       for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (p.dead > 0) continue; d = Math.sqrt((p.x - n.x) * (p.x - n.x) + (p.z - n.z) * (p.z - n.z)); if (d < nd){ nd = d; near = p; } }
       n.speed = 0;
+      if (n.act && n.act.k === 'race'){
+        n.act.t += dt; if (n.act.t < 1.6 || n.act.done) return;                                         /* "Ready, steady, go!" */
+        dx = n.act.x - n.x; dz = n.act.z - n.z; d = Math.sqrt(dx * dx + dz * dz);
+        if (d < 0.6){ n.act.done = true; return; }
+        sp = RACE_SPEED[n.i]; n.x += dx / d * Math.min(d, sp * dt); n.z += dz / d * Math.min(d, sp * dt); n.y = groundAt(n.x, n.z); n.speed = sp; n.walk += sp * dt * 1.9; n.yaw = Math.atan2(dx, dz);
+        return;
+      }
       if (n.act){ n.act.t += dt; if (near && n.act.k !== 'cheer' && n.act.k !== 'sad') n.yaw = turnTo(n.yaw, Math.atan2(near.x - n.x, near.z - n.z), dt * 8); if (n.act.k !== 'arm' && n.act.t >= (ACT_T[n.act.k] || 1.6)) n.act = null; return; }
       if (near && nd < 3.6){ n.st = 'meet'; n.yaw = turnTo(n.yaw, Math.atan2(near.x - n.x, near.z - n.z), dt * 6); return; }
       if (n.st === 'meet'){ n.st = 'idle'; n.wait = 0.8; }
@@ -2622,6 +2629,34 @@ function APP(boot){
       if (k === 'arm' || k === 'hi5'){ var dx = n.x - p.x, dz = n.z - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1, want = k === 'arm' ? 1.5 : 1.15; n.x = p.x + dx / d * want; n.z = p.z + dz / d * want; n.yaw = Math.atan2(p.x - n.x, p.z - n.z); }
       g.ev.push({ k: 'act', p: p.id, a: k, n: n.i });
       return true;
+    }
+    /* A race to a flag: the friend picks a clear straight run, counts down, then off you both go. */
+    var RACE_SPEED = [8.1, 6.6, 6.2, 5.6, 6.9, 6.4, 6, 4.6];
+    function raceSpot(g, n){
+      var k, a, d, x, z, ok, s;
+      for (k = 0; k < 24; k++){
+        a = g.rnd() * 6.2832; d = 18 + g.rnd() * 8; x = n.x + Math.sin(a) * d; z = n.z + Math.cos(a) * d; ok = true;
+        for (s = 1; s <= 12 && ok; s++){ var sx = n.x + (x - n.x) * s / 12, sz = n.z + (z - n.z) * s / 12, h = groundAt(sx, sz); if (h < 0.9 || h > 1 || blockedAt(null, sx, sz, h)) ok = false; }
+        if (ok) return [x, z];
+      }
+      return null;
+    }
+    function startRace(g, p, n){
+      var at;
+      if (!p || !n || p.act || n.act || p.race || p.ride >= 0 || p.dead > 0) return false;
+      at = raceSpot(g, n); if (!at) return false;
+      p.race = { n: n.i, x: at[0], z: at[1], t: 0 }; n.act = { k: 'race', t: 0, with: p.id, x: at[0], z: at[1] };
+      g.ev.push({ k: 'race', p: p.id, n: n.i, x: at[0], z: at[1] });
+      return true;
+    }
+    function raceStep(g, p, dt){
+      var R = p.race, n, d;
+      if (!R) return;
+      R.t += dt; n = g.npcs[R.n];
+      d = Math.sqrt((p.x - R.x) * (p.x - R.x) + (p.z - R.z) * (p.z - R.z));
+      if (R.t > 1.6 && d < 1.6){ g.ev.push({ k: 'raced', p: p.id, n: R.n, won: true }); p.race = null; n.act = { k: 'sad', t: 0 }; n.wins = n.wins || 0; return; }
+      if (n.act && n.act.k === 'race' && n.act.done){ g.ev.push({ k: 'raced', p: p.id, n: R.n, won: false }); p.race = null; n.act = { k: 'cheer', t: 0 }; return; }
+      if (R.t > 40){ p.race = null; n.act = null; }
     }
     function armTap(g, p){ if (!p || !p.act || p.act.k !== 'arm' || p.act.done) return false; p.act.pos = Math.min(1, p.act.pos + 0.085); return true; }
     function armStep(g, p, dt){
@@ -2759,7 +2794,7 @@ function APP(boot){
       var loc = [], was = [], i, a, b, d0, d1;
       g.t += dt;
       for (i = 0; i < g.players.length; i++) if (g.players[i].local){ loc.push(g.players[i]); was.push([g.players[i].x, g.players[i].z]); }
-      for (i = 0; i < loc.length; i++){ stepPlayer(g, loc[i], dt); armStep(g, loc[i], dt); }
+      for (i = 0; i < loc.length; i++){ stepPlayer(g, loc[i], dt); armStep(g, loc[i], dt); raceStep(g, loc[i], dt); }
       if (g.npcs) for (i = 0; i < g.npcs.length; i++) stepNpc(g, g.npcs[i], dt);
       if (loc.length === 2 && loc[0].dead <= 0 && loc[1].dead <= 0){
         a = loc[0]; b = loc[1];
@@ -2861,6 +2896,7 @@ function APP(boot){
       return { points: p, parts: parts };
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
+      startRace: startRace, RACE_SPEED: RACE_SPEED,
       RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
@@ -4389,6 +4425,7 @@ function APP(boot){
     g.players.forEach(isleAvatar);
     (g.rides || []).forEach(function(r){ if (r.by || Math.abs(r.x - fx) > 36 || Math.abs(r.z - fz) > 36) return; isleRide(r.k, r.x, ISLE.groundAt(r.x, r.z), r.z, r.yaw, 0, RIDE_COL[r.i % RIDE_COL.length]); });
     g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? 0.95 * AV + 0.25 : 0; if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
+    if (IS.flag){ var fy = ISLE.groundAt(IS.flag.x, IS.flag.z); igCube(IS.flag.x, fy + 1.6, IS.flag.z, 0.12, 3.2, 0.12, [0.9, 0.9, 0.95]); igPush(); igT(IS.flag.x, fy + 2.8, IS.flag.z); igRY(Math.sin(t * 3) * 0.3); igT(0.5, 0, 0); for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) igCube(-0.375 + j * 0.25, 0.25 - k * 0.25, 0, 0.25, 0.25, 0.04, (j + k) % 2 ? [0.1, 0.1, 0.12] : [1, 1, 1]); igPop(); igCube(IS.flag.x, fy + 0.03, IS.flag.z, 3.2, 0.05, 3.2, [1, 0.78, 0.24], 0.7, 0.35 + Math.sin(t * 4) * 0.1, true); beam(IS.flag.x, fy, IS.flag.z, [1, 0.78, 0.24]); }
     IS.frogs.forEach(function(f){ if (Math.abs(f.x - fx) < 24 && Math.abs(f.z - fz) < 24) isleFrog(f); });
     (g.npcs || []).forEach(function(n){ if (Math.abs(n.x - fx) < 34 && Math.abs(n.z - fz) < 34) isleNpc(n); });
     g.players.forEach(function(p){ if (p.act && p.act.k === 'arm' && g.npcs && g.npcs[p.act.n]) isleArmTable(p, g.npcs[p.act.n]); });
@@ -4775,6 +4812,8 @@ function APP(boot){
         else if (ev.a === 'dance'){ IS.music = t + 4.3; isleToast('Dance time with ' + L.name + '! 💃', 2); }
         else if (ev.a === 'arm') isleToast('Arm wrestle! Tap as fast as you can! 💪', 2.2);
       }
+      else if (ev.k === 'race'){ L = NPC_NAMES[ev.n]; IS.flag = { x: ev.x, z: ev.z, t: t }; isleToast('Ready… steady… GO! 🏁 Race ' + L.name + ' to the flag!', 2.4); speakAs('Ready, steady, go!', BOTS[ev.n].id); }
+      else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(KIDS[p.kid].name + ' won the race! 🏆', 3); speakAs('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakAs('I won! Want to race again?', BOTS[ev.n].id); } }
       else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ IS.rode = (IS.rode || 0) + 1; if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
       else if (ev.k === 'arm'){
         L = NPC_NAMES[ev.n];
@@ -4984,7 +5023,7 @@ function APP(boot){
     var g = IS && IS.g, p = g && g.players[slot], n, o;
     if (!p || !p.local || IS.step !== 'play') return;
     if (kind === 'pal'){ o = isleOther(p); if (o) hi5Pair(p, o, false); return; }
-    n = ISLE.meet(g, p); if (n) ISLE.startAct(g, p, n, kind);
+    n = ISLE.meet(g, p); if (n && kind === 'race'){ if (!ISLE.startRace(g, p, n)) isleToast('No room to race here. Try somewhere else!', 2); return; } if (n) ISLE.startAct(g, p, n, kind);
   }
   function isleArm(){
     var g = IS && IS.g, i, p;
@@ -5060,6 +5099,7 @@ function APP(boot){
       A = p.act;
       if (A && A.k === 'arm' && !A.done){ who = { p: p, i: i, arm: true, n: A.n }; break; }
       if (p.ride >= 0){ who = { p: p, i: i, off: g.rides[p.ride].k }; break; }
+      if (p.race){ who = { p: p, i: i, race: p.race.n }; break; }
       if (A || p.task) continue;
       n = ISLE.meet(g, p); o = isleOther(p); rr = ISLE.rideNear(g, p);
       if (n) tgt = { p: p, i: i, n: n.i, x: n.x, y: n.y + 2.15, z: n.z };
@@ -5068,9 +5108,10 @@ function APP(boot){
       if (tgt) break;
     }
     /* the box at the bottom */
-    sig = who ? [who.i, who.off || '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : '';
+    sig = who ? [who.i, who.off || '', who.race != null ? 'race' + who.race : '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : '';
     paint(el, sig, function(){
       if (!who) return [];
+      if (who.race != null) return [h('p', { class: 'imt', text: '🏁 Race ' + NPC_NAMES[who.race].name + ' to the flag!' })];
       if (who.off) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-ride-off', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'off', text: '🛑 Get off the ' + who.off }))];
       return [h('p', { class: 'imt', text: '💪 ' + NPC_NAMES[who.n].name }), h('div', { class: 'iarmbar' }, h('i', { id: 'isle-armpos' }), h('b')),
         h('button', { class: 'iarmgo', type: 'button', id: 'isle-armtap', 'data-act': 'isle-arm', text: who.p.act.t < 0.8 ? 'Ready…' : 'TAP! TAP! TAP!' })];
@@ -5093,7 +5134,7 @@ function APP(boot){
       return [h('p', { class: 'ibn', text: L2.icon + ' ' + L2.name }), C.line ? h('p', { class: 'ibl', id: 'isle-bub-line', text: C.line }) : null,
         C.step === 'quiz' ? h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return h('button', { type: 'button', class: 'ibb ans', id: 'isle-chat-a' + k, 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'a' + k, disabled: C.busy, text: String(v) }); }))
           : [h('div', { class: 'ibr' }, [['hello', '👋 Hello!'], ['joke', '😂 Tell me a joke'], ['sum', '🔢 Ask me a sum'], ['like', '❓ What do you like?']].map(function(q){ return h('button', { type: 'button', class: 'ibb', id: 'isle-chat-' + q[0], 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': q[0], disabled: C.busy, text: q[1] }); })),
-            h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['dance', '💃 Dance']].map(function(q){ return h('button', { type: 'button', class: 'ibb act', id: 'isle-do-' + q[0], 'data-act': 'isle-do', 'data-slot': sl, 'data-v': q[0], text: q[1] }); }))]];
+            h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['race', '🏁 Race'], ['dance', '💃 Dance']].map(function(q){ return h('button', { type: 'button', class: 'ibb act', id: 'isle-do-' + q[0], 'data-act': 'isle-do', 'data-slot': sl, 'data-v': q[0], text: q[1] }); }))]];
     });
     bub.hidden = !tgt; IS.bubAt = tgt;
   }
@@ -5117,38 +5158,6 @@ function APP(boot){
       if (el.textContent !== p.said.text) el.textContent = p.said.text;
       el.hidden = false; el.style.transform = 'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px) translate(-50%,-100%)';
     }
-  }
-  function isleMeetCardOld(){
-    var g = IS.g, el = $('isle-meet'), i, p, n, o, A, sig = '', who = null;
-    if (!el) return;
-    for (i = 0; i < g.players.length && !who; i++){
-      p = g.players[i]; if (!p.local || p.dead > 0) continue;
-      A = p.act;
-      if (A && A.k === 'arm' && !A.done){ who = { p: p, i: i, arm: true, n: A.n }; break; }
-      if (p.ride >= 0){ who = { p: p, i: i, n: -1, off: g.rides[p.ride].k }; break; }
-      if (A || p.task) continue;
-      n = ISLE.meet(g, p); o = isleOther(p); var rr = ISLE.rideNear(g, p);
-      if (n || o || rr) who = { p: p, i: i, n: n ? n.i : -1, o: o, r: rr };
-    }
-    sig = who ? [who.i, who.n, who.off || '', who.r ? who.r.i : '', who.arm ? 'arm' : '', who.o ? who.o.id : '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : '';
-    paint(el, sig, function(){
-      var L2;
-      if (!who) return [];
-      L2 = who.n >= 0 ? NPC_NAMES[who.n] : null;
-      if (who.off) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-ride-off', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'off', text: '🛑 Get off the ' + who.off }))];
-      var RT = who.r ? (who.r.k === 'bike' ? '🚲 Ride the bike' : who.r.k === 'scooter' ? '🛴 Ride the scooter' : '👶 Push the pram') : '';
-      if (who.arm) return [h('p', { class: 'imt', text: '💪 ' + L2.name }), h('div', { class: 'iarmbar' }, h('i', { id: 'isle-armpos' }), h('b')),
-        h('button', { class: 'iarmgo', type: 'button', id: 'isle-armtap', 'data-act': 'isle-arm', text: who.p.act.t < 0.8 ? 'Ready…' : 'TAP! TAP! TAP!' })];
-      return [(L2 || who.o) ? h('p', { class: 'imt', text: L2 ? L2.icon + ' ' + L2.name : '👋 ' + KIDS[who.o.kid].name }) : null,
-        h('div', { class: 'imb' },
-          who.r ? h('button', { type: 'button', id: 'isle-ride-on', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'on', text: RT }) : null,
-          who.o ? h('button', { type: 'button', id: 'isle-do-pal', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'pal', text: '✋ High five ' + KIDS[who.o.kid].name }) : null,
-          L2 ? [h('button', { type: 'button', id: 'isle-do-hi5', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'hi5', text: '✋ High five' }),
-            h('button', { type: 'button', id: 'isle-do-arm', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'arm', text: '💪 Arm wrestle' }),
-            h('button', { type: 'button', id: 'isle-do-dance', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'dance', text: '💃 Dance' })] : null)];
-    });
-    el.hidden = !who;
-    if (who && who.arm){ A = $('isle-armpos'); if (A) A.style.left = ((who.p.act.pos + 1) * 50).toFixed(1) + '%'; }
   }
   /* The little map in the corner: the land, the blue lights still to do, the friends, and where everybody is. */
   function isleMap(){

@@ -286,7 +286,7 @@
     function newPlayer(kid, slot, o){
       var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
       o = o || {};
-      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
+      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, race: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
         walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qs: [], qi: 0 };
     }
     function newGame(kids, opts, rnd){
@@ -314,6 +314,13 @@
       var near = null, nd = 1e9, i, p, dx, dz, d, sp, nx, nz, f;
       for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (p.dead > 0) continue; d = Math.sqrt((p.x - n.x) * (p.x - n.x) + (p.z - n.z) * (p.z - n.z)); if (d < nd){ nd = d; near = p; } }
       n.speed = 0;
+      if (n.act && n.act.k === 'race'){
+        n.act.t += dt; if (n.act.t < 1.6 || n.act.done) return;                                         /* "Ready, steady, go!" */
+        dx = n.act.x - n.x; dz = n.act.z - n.z; d = Math.sqrt(dx * dx + dz * dz);
+        if (d < 0.6){ n.act.done = true; return; }
+        sp = RACE_SPEED[n.i]; n.x += dx / d * Math.min(d, sp * dt); n.z += dz / d * Math.min(d, sp * dt); n.y = groundAt(n.x, n.z); n.speed = sp; n.walk += sp * dt * 1.9; n.yaw = Math.atan2(dx, dz);
+        return;
+      }
       if (n.act){ n.act.t += dt; if (near && n.act.k !== 'cheer' && n.act.k !== 'sad') n.yaw = turnTo(n.yaw, Math.atan2(near.x - n.x, near.z - n.z), dt * 8); if (n.act.k !== 'arm' && n.act.t >= (ACT_T[n.act.k] || 1.6)) n.act = null; return; }
       if (near && nd < 3.6){ n.st = 'meet'; n.yaw = turnTo(n.yaw, Math.atan2(near.x - n.x, near.z - n.z), dt * 6); return; }
       if (n.st === 'meet'){ n.st = 'idle'; n.wait = 0.8; }
@@ -336,6 +343,34 @@
       if (k === 'arm' || k === 'hi5'){ var dx = n.x - p.x, dz = n.z - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1, want = k === 'arm' ? 1.5 : 1.15; n.x = p.x + dx / d * want; n.z = p.z + dz / d * want; n.yaw = Math.atan2(p.x - n.x, p.z - n.z); }
       g.ev.push({ k: 'act', p: p.id, a: k, n: n.i });
       return true;
+    }
+    /* A race to a flag: the friend picks a clear straight run, counts down, then off you both go. */
+    var RACE_SPEED = [8.1, 6.6, 6.2, 5.6, 6.9, 6.4, 6, 4.6];
+    function raceSpot(g, n){
+      var k, a, d, x, z, ok, s;
+      for (k = 0; k < 24; k++){
+        a = g.rnd() * 6.2832; d = 18 + g.rnd() * 8; x = n.x + Math.sin(a) * d; z = n.z + Math.cos(a) * d; ok = true;
+        for (s = 1; s <= 12 && ok; s++){ var sx = n.x + (x - n.x) * s / 12, sz = n.z + (z - n.z) * s / 12, h = groundAt(sx, sz); if (h < 0.9 || h > 1 || blockedAt(null, sx, sz, h)) ok = false; }
+        if (ok) return [x, z];
+      }
+      return null;
+    }
+    function startRace(g, p, n){
+      var at;
+      if (!p || !n || p.act || n.act || p.race || p.ride >= 0 || p.dead > 0) return false;
+      at = raceSpot(g, n); if (!at) return false;
+      p.race = { n: n.i, x: at[0], z: at[1], t: 0 }; n.act = { k: 'race', t: 0, with: p.id, x: at[0], z: at[1] };
+      g.ev.push({ k: 'race', p: p.id, n: n.i, x: at[0], z: at[1] });
+      return true;
+    }
+    function raceStep(g, p, dt){
+      var R = p.race, n, d;
+      if (!R) return;
+      R.t += dt; n = g.npcs[R.n];
+      d = Math.sqrt((p.x - R.x) * (p.x - R.x) + (p.z - R.z) * (p.z - R.z));
+      if (R.t > 1.6 && d < 1.6){ g.ev.push({ k: 'raced', p: p.id, n: R.n, won: true }); p.race = null; n.act = { k: 'sad', t: 0 }; n.wins = n.wins || 0; return; }
+      if (n.act && n.act.k === 'race' && n.act.done){ g.ev.push({ k: 'raced', p: p.id, n: R.n, won: false }); p.race = null; n.act = { k: 'cheer', t: 0 }; return; }
+      if (R.t > 40){ p.race = null; n.act = null; }
     }
     function armTap(g, p){ if (!p || !p.act || p.act.k !== 'arm' || p.act.done) return false; p.act.pos = Math.min(1, p.act.pos + 0.085); return true; }
     function armStep(g, p, dt){
@@ -473,7 +508,7 @@
       var loc = [], was = [], i, a, b, d0, d1;
       g.t += dt;
       for (i = 0; i < g.players.length; i++) if (g.players[i].local){ loc.push(g.players[i]); was.push([g.players[i].x, g.players[i].z]); }
-      for (i = 0; i < loc.length; i++){ stepPlayer(g, loc[i], dt); armStep(g, loc[i], dt); }
+      for (i = 0; i < loc.length; i++){ stepPlayer(g, loc[i], dt); armStep(g, loc[i], dt); raceStep(g, loc[i], dt); }
       if (g.npcs) for (i = 0; i < g.npcs.length; i++) stepNpc(g, g.npcs[i], dt);
       if (loc.length === 2 && loc[0].dead <= 0 && loc[1].dead <= 0){
         a = loc[0]; b = loc[1];
@@ -575,6 +610,7 @@
       return { points: p, parts: parts };
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
+      startRace: startRace, RACE_SPEED: RACE_SPEED,
       RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,

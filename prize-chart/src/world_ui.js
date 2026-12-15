@@ -509,6 +509,7 @@
     g.players.forEach(isleAvatar);
     (g.rides || []).forEach(function(r){ if (r.by || Math.abs(r.x - fx) > 36 || Math.abs(r.z - fz) > 36) return; isleRide(r.k, r.x, ISLE.groundAt(r.x, r.z), r.z, r.yaw, 0, RIDE_COL[r.i % RIDE_COL.length]); });
     g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? 0.95 * AV + 0.25 : 0; if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
+    if (IS.flag){ var fy = ISLE.groundAt(IS.flag.x, IS.flag.z); igCube(IS.flag.x, fy + 1.6, IS.flag.z, 0.12, 3.2, 0.12, [0.9, 0.9, 0.95]); igPush(); igT(IS.flag.x, fy + 2.8, IS.flag.z); igRY(Math.sin(t * 3) * 0.3); igT(0.5, 0, 0); for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) igCube(-0.375 + j * 0.25, 0.25 - k * 0.25, 0, 0.25, 0.25, 0.04, (j + k) % 2 ? [0.1, 0.1, 0.12] : [1, 1, 1]); igPop(); igCube(IS.flag.x, fy + 0.03, IS.flag.z, 3.2, 0.05, 3.2, [1, 0.78, 0.24], 0.7, 0.35 + Math.sin(t * 4) * 0.1, true); beam(IS.flag.x, fy, IS.flag.z, [1, 0.78, 0.24]); }
     IS.frogs.forEach(function(f){ if (Math.abs(f.x - fx) < 24 && Math.abs(f.z - fz) < 24) isleFrog(f); });
     (g.npcs || []).forEach(function(n){ if (Math.abs(n.x - fx) < 34 && Math.abs(n.z - fz) < 34) isleNpc(n); });
     g.players.forEach(function(p){ if (p.act && p.act.k === 'arm' && g.npcs && g.npcs[p.act.n]) isleArmTable(p, g.npcs[p.act.n]); });
@@ -895,6 +896,8 @@
         else if (ev.a === 'dance'){ IS.music = t + 4.3; isleToast('Dance time with ' + L.name + '! 💃', 2); }
         else if (ev.a === 'arm') isleToast('Arm wrestle! Tap as fast as you can! 💪', 2.2);
       }
+      else if (ev.k === 'race'){ L = NPC_NAMES[ev.n]; IS.flag = { x: ev.x, z: ev.z, t: t }; isleToast('Ready… steady… GO! 🏁 Race ' + L.name + ' to the flag!', 2.4); speakAs('Ready, steady, go!', BOTS[ev.n].id); }
+      else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(KIDS[p.kid].name + ' won the race! 🏆', 3); speakAs('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakAs('I won! Want to race again?', BOTS[ev.n].id); } }
       else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ IS.rode = (IS.rode || 0) + 1; if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
       else if (ev.k === 'arm'){
         L = NPC_NAMES[ev.n];
@@ -1104,7 +1107,7 @@
     var g = IS && IS.g, p = g && g.players[slot], n, o;
     if (!p || !p.local || IS.step !== 'play') return;
     if (kind === 'pal'){ o = isleOther(p); if (o) hi5Pair(p, o, false); return; }
-    n = ISLE.meet(g, p); if (n) ISLE.startAct(g, p, n, kind);
+    n = ISLE.meet(g, p); if (n && kind === 'race'){ if (!ISLE.startRace(g, p, n)) isleToast('No room to race here. Try somewhere else!', 2); return; } if (n) ISLE.startAct(g, p, n, kind);
   }
   function isleArm(){
     var g = IS && IS.g, i, p;
@@ -1180,6 +1183,7 @@
       A = p.act;
       if (A && A.k === 'arm' && !A.done){ who = { p: p, i: i, arm: true, n: A.n }; break; }
       if (p.ride >= 0){ who = { p: p, i: i, off: g.rides[p.ride].k }; break; }
+      if (p.race){ who = { p: p, i: i, race: p.race.n }; break; }
       if (A || p.task) continue;
       n = ISLE.meet(g, p); o = isleOther(p); rr = ISLE.rideNear(g, p);
       if (n) tgt = { p: p, i: i, n: n.i, x: n.x, y: n.y + 2.15, z: n.z };
@@ -1188,9 +1192,10 @@
       if (tgt) break;
     }
     /* the box at the bottom */
-    sig = who ? [who.i, who.off || '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : '';
+    sig = who ? [who.i, who.off || '', who.race != null ? 'race' + who.race : '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : '';
     paint(el, sig, function(){
       if (!who) return [];
+      if (who.race != null) return [h('p', { class: 'imt', text: '🏁 Race ' + NPC_NAMES[who.race].name + ' to the flag!' })];
       if (who.off) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-ride-off', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'off', text: '🛑 Get off the ' + who.off }))];
       return [h('p', { class: 'imt', text: '💪 ' + NPC_NAMES[who.n].name }), h('div', { class: 'iarmbar' }, h('i', { id: 'isle-armpos' }), h('b')),
         h('button', { class: 'iarmgo', type: 'button', id: 'isle-armtap', 'data-act': 'isle-arm', text: who.p.act.t < 0.8 ? 'Ready…' : 'TAP! TAP! TAP!' })];
@@ -1213,7 +1218,7 @@
       return [h('p', { class: 'ibn', text: L2.icon + ' ' + L2.name }), C.line ? h('p', { class: 'ibl', id: 'isle-bub-line', text: C.line }) : null,
         C.step === 'quiz' ? h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return h('button', { type: 'button', class: 'ibb ans', id: 'isle-chat-a' + k, 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'a' + k, disabled: C.busy, text: String(v) }); }))
           : [h('div', { class: 'ibr' }, [['hello', '👋 Hello!'], ['joke', '😂 Tell me a joke'], ['sum', '🔢 Ask me a sum'], ['like', '❓ What do you like?']].map(function(q){ return h('button', { type: 'button', class: 'ibb', id: 'isle-chat-' + q[0], 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': q[0], disabled: C.busy, text: q[1] }); })),
-            h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['dance', '💃 Dance']].map(function(q){ return h('button', { type: 'button', class: 'ibb act', id: 'isle-do-' + q[0], 'data-act': 'isle-do', 'data-slot': sl, 'data-v': q[0], text: q[1] }); }))]];
+            h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['race', '🏁 Race'], ['dance', '💃 Dance']].map(function(q){ return h('button', { type: 'button', class: 'ibb act', id: 'isle-do-' + q[0], 'data-act': 'isle-do', 'data-slot': sl, 'data-v': q[0], text: q[1] }); }))]];
     });
     bub.hidden = !tgt; IS.bubAt = tgt;
   }
@@ -1237,38 +1242,6 @@
       if (el.textContent !== p.said.text) el.textContent = p.said.text;
       el.hidden = false; el.style.transform = 'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px) translate(-50%,-100%)';
     }
-  }
-  function isleMeetCardOld(){
-    var g = IS.g, el = $('isle-meet'), i, p, n, o, A, sig = '', who = null;
-    if (!el) return;
-    for (i = 0; i < g.players.length && !who; i++){
-      p = g.players[i]; if (!p.local || p.dead > 0) continue;
-      A = p.act;
-      if (A && A.k === 'arm' && !A.done){ who = { p: p, i: i, arm: true, n: A.n }; break; }
-      if (p.ride >= 0){ who = { p: p, i: i, n: -1, off: g.rides[p.ride].k }; break; }
-      if (A || p.task) continue;
-      n = ISLE.meet(g, p); o = isleOther(p); var rr = ISLE.rideNear(g, p);
-      if (n || o || rr) who = { p: p, i: i, n: n ? n.i : -1, o: o, r: rr };
-    }
-    sig = who ? [who.i, who.n, who.off || '', who.r ? who.r.i : '', who.arm ? 'arm' : '', who.o ? who.o.id : '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : '';
-    paint(el, sig, function(){
-      var L2;
-      if (!who) return [];
-      L2 = who.n >= 0 ? NPC_NAMES[who.n] : null;
-      if (who.off) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-ride-off', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'off', text: '🛑 Get off the ' + who.off }))];
-      var RT = who.r ? (who.r.k === 'bike' ? '🚲 Ride the bike' : who.r.k === 'scooter' ? '🛴 Ride the scooter' : '👶 Push the pram') : '';
-      if (who.arm) return [h('p', { class: 'imt', text: '💪 ' + L2.name }), h('div', { class: 'iarmbar' }, h('i', { id: 'isle-armpos' }), h('b')),
-        h('button', { class: 'iarmgo', type: 'button', id: 'isle-armtap', 'data-act': 'isle-arm', text: who.p.act.t < 0.8 ? 'Ready…' : 'TAP! TAP! TAP!' })];
-      return [(L2 || who.o) ? h('p', { class: 'imt', text: L2 ? L2.icon + ' ' + L2.name : '👋 ' + KIDS[who.o.kid].name }) : null,
-        h('div', { class: 'imb' },
-          who.r ? h('button', { type: 'button', id: 'isle-ride-on', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'on', text: RT }) : null,
-          who.o ? h('button', { type: 'button', id: 'isle-do-pal', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'pal', text: '✋ High five ' + KIDS[who.o.kid].name }) : null,
-          L2 ? [h('button', { type: 'button', id: 'isle-do-hi5', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'hi5', text: '✋ High five' }),
-            h('button', { type: 'button', id: 'isle-do-arm', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'arm', text: '💪 Arm wrestle' }),
-            h('button', { type: 'button', id: 'isle-do-dance', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'dance', text: '💃 Dance' })] : null)];
-    });
-    el.hidden = !who;
-    if (who && who.arm){ A = $('isle-armpos'); if (A) A.style.left = ((who.p.act.pos + 1) * 50).toFixed(1) + '%'; }
   }
   /* The little map in the corner: the land, the blue lights still to do, the friends, and where everybody is. */
   function isleMap(){
