@@ -1107,7 +1107,7 @@ function APP(boot){
     if (!day) return { why: 'old' };
     if ((state.log || []).some(function(e){ return e.code === g.code; })) return { why: 'used' };
     sc = gameScore(d, state.harry.strong);
-    played = (state.log || []).filter(function(e){ return e.kid === d.kid && e.kind === 'game' && e.day === day; }).length;
+    played = (state.log || []).filter(function(e){ return e.kid === d.kid && e.kind === 'game' && e.place !== 'coins' && e.day === day; }).length;
     f = { kind: 'game', points: played >= 3 ? 0 : sc.points, questions: d.questions, right: d.right };
     if (d.kid === 'harry'){ f.tables = d.tables; f.op = d.op; if (d.fast) f.fast = true; } else f.skills = d.skills;
     if (d.snow) f.snow = true;
@@ -1364,6 +1364,7 @@ function APP(boot){
       if (e.game !== 'jamming' || !Array.isArray(e.tables)) return 'TT Rock Stars game';
       return 'TT Rock Stars: the ' + listAnd(e.tables.map(function(t){ return t + 's'; })) + ', ' + (e.op === 'both' ? '× and ÷' : e.op === 'divide' ? '÷' : '×') + ', ' + e.questions + ' questions';
     }
+    if (e.kind === 'game' && e.place === 'coins') return 'Star Island coins: ' + (e.coins || 0) + ' coins';
     if (e.kind === 'game') return (e.place === 'isle' ? 'Star Island: ' : e.place === 'trace' ? 'Snail Trail: ' : e.snow ? (PLACES[e.place] || PLACES.hill) + ': ' : 'Star Sprint: ') + gameLine({ kid: e.kid, right: e.right, questions: e.questions, tables: e.tables || [], op: e.op, skills: e.skills || [], place: e.place, set: e.set, stars: e.stars });
     if (e.kind === 'skill'){ var s = skillById(e.skill); return s ? s.name : 'Practice'; }
     if (e.kind === 'quick') return 'Quick-fire five: ' + e.right + ' out of ' + e.outOf;
@@ -1400,7 +1401,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -3142,8 +3143,10 @@ function APP(boot){
   /* On a screen that can save, which means one signed in to Claude as the chart's owner, finished games bank themselves:
      no code to type and no PIN, because the game has already checked every answer. Three games a day still count, as ever. */
   function autoBank(){
-    if (!V.writer || V.busy || G || S || T || IS || BAD || V.party || !V.waiting.length) return;
+    if (!V.writer || V.busy || G || S || T || IS || BAD || V.party || (!V.waiting.length && !(V.coinBank || []).length)) return;
     var t = today(), tmp = clone(STATE), list = [], now = Date.now(), total = 0;
+    (V.coinBank || []).forEach(function(c, i){ if (!c || !KIDS[c.kid] || !(c.pts >= 1)) return; var e = { id: newId(now + 50 + i), kid: c.kid, at: now + 50 + i, day: t, kind: 'game', place: 'coins', points: Math.min(8, Math.round(c.pts)), coins: Math.round(c.pts) * 25 }; list.push(e); total += e.points; });
+    V.coinBank = []; savePrefs();
     V.waiting.forEach(function(w, i){
       var g = (w && typeof w.code === 'string') ? decodeGame(w.code) : null, info, e, k;
       if (!g) return;
@@ -3847,6 +3850,9 @@ function APP(boot){
     'isle-close': function(){ if (IS) isleClose(); },
     'isle-quit': function(){ if (!IS) return; if (IS.step === 'play' && IS.g.got > 0) isleFinish(); else isleClose(); },
     'isle-sound': function(b){ V.sound = !V.sound; savePrefs(); b.setAttribute('aria-pressed', String(!!V.sound)); isleMusic(!!V.sound); },
+    'isle-book': function(b){ isleBook(b.getAttribute('data-v')); },
+    'isle-lib': function(b){ isleLibOpen(+b.getAttribute('data-slot') || 0); },
+    'isle-wall': function(b){ isleWallOpen(+b.getAttribute('data-slot') || 0); },
     'isle-chat': function(b){ isleChat(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
     'isle-emo': function(b){ isleEmote(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
     'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off') ISLE.getOff(g, p); else ISLE.getOn(g, p, ISLE.rideNear(g, p)); },
@@ -4177,6 +4183,11 @@ function APP(boot){
     if (p.sound === false) V.sound = false;
     if (p.isleLv && typeof p.isleLv === 'object') Object.keys(p.isleLv).forEach(function(k){ if (/^(harry|effie)\|(ice|jungle|volcano)$/.test(k) && isNum(p.isleLv[k])) V.isleLv[k] = Math.max(1, Math.min(9, Math.round(p.isleLv[k]))); });
     if (typeof p.isleLast === 'string') V.isleLast = p.isleLast;
+    ['coins', 'xp'].forEach(function(f){ if (p[f] && typeof p[f] === 'object'){ V[f] = {}; ['harry', 'effie'].forEach(function(k){ if (isNum(p[f][k]) && p[f][k] >= 0) V[f][k] = Math.min(1e6, Math.floor(p[f][k])); }); } });
+    if (Array.isArray(p.wall)) V.wall = p.wall.filter(function(w){ return w && KIDS[w.kid] && Array.isArray(w.s); }).slice(-8);
+    if (Array.isArray(p.coinBank)) V.coinBank = p.coinBank.filter(function(c){ return c && KIDS[c.kid] && isNum(c.pts); }).slice(-10);
+    if (Array.isArray(p.houses)) V.houses = p.houses.filter(function(x){ return x && KIDS[x.kid]; }).slice(-8);
+    if (p.stash && typeof p.stash === 'object') V.stash = p.stash;
     if (p.isleSkin && typeof p.isleSkin === 'object'){ V.isleSkin = {}; ['harry', 'effie'].forEach(function(k){ var v = p.isleSkin[k]; if (typeof v === 'string' && /^[a-z]{0,10}$/.test(v)) V.isleSkin[k] = v; }); }
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();

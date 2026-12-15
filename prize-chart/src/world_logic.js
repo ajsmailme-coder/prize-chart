@@ -2,7 +2,7 @@
   /* This part is plain sums with no drawing: the map, walking and jumping, the places to win stars and their questions.
      The drawing and the controls are further down, in the page part. Distances are in blocks; x runs east, z runs south, y is up. */
   var ISLE = (function(){
-    var CELL = 2, X0 = -66, Z0 = -68, GW = 66, GH = 68, DEEP = -3, STEP = 0.65, RAD = 0.3, TALL = 1.35, SPEED = 7.4, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
+    var CELL = 2, X0 = -130, Z0 = -132, GW = 130, GH = 132, DEEP = -3, STEP = 0.65, RAD = 0.3, TALL = 1.35, SPEED = 7.4, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
     var STAR_IDS = ['r1', 'r2', 'r3', 'r4', 'hill', 'river', 'words'];
     var RINGS = [{ id: 'r1', x: -11, z: -3 }, { id: 'r2', x: 11, z: -3 }, { id: 'r3', x: -11, z: 10 }, { id: 'r4', x: 11, z: 10 }];
     var MEN = [[-3, -4.6], [0, -5.2], [3, -4.6]];                                 /* where a ring's three snowmen stand, from its middle */
@@ -15,9 +15,23 @@
     var SPAWN = [[-2, 8], [2, 8]], TREE = { x: 0, z: -2 };
     var GEMS = [[-2, 5], [2, 5], [6, 0], [10, 0], [14, 0], [18, 0], [-6, 0], [-10, 0], [-14, 0], [-18, 0], [0, -6], [0, -8.6], [0, -10.6], [-6.5, 8.5], [6.5, 8.5], [-6.5, -4.2], [6.5, -4.2],
       [40, 3], [44, 2], [37, 0], [-41, 2.2], [-43, 2.2], [-41, -2.2], [-43, -2.2],
-      [-24, -40], [-8, -46], [8, -46], [24, -40], [-30, 30], [30, 30], [0, 48], [-44, -26], [44, -26], [-46, 28], [46, 28], [0, -56], [-14, 36], [14, 36]];
+      [-24, -40], [-8, -46], [8, -46], [24, -40], [70, -10], [-70, -10], [100, 20], [-100, 0], [90, -70], [-90, -70], [0, -100], [20, 80], [-30, 96], [86, -86], [-88, 84], [104, 60], [60, 40], [-60, 40], [0, 110], [-40, -60], [-30, 30], [30, 30], [0, 48], [-44, -26], [44, -26], [-46, 28], [46, 28], [0, -56], [-14, 36], [14, 36]];
     /* The big outside: the Snow Village to the north and the Trick Park to the south, joined to the old island all round the bays. */
     var VILLAGE = { x: 0, z: -44 }, PARK = { x: 0, z: 40 };
+    /* The places round the big land: each language has its own corner, and there is a library, a writing wall and the snack stands. */
+    var AREAS = [
+      { id: 'french', x: 84, z: -34, w: 26, d: 20, name: 'France', icon: '🇫🇷' },
+      { id: 'spanish', x: -84, z: -34, w: 26, d: 20, name: 'Spain', icon: '🇪🇸' },
+      { id: 'german', x: 50, z: -92, w: 26, d: 20, name: 'Germany', icon: '🇩🇪' },
+      { id: 'library', x: -50, z: -92, w: 24, d: 18, name: 'Library', icon: '📚' },
+      { id: 'wall', x: -70, z: 78, w: 22, d: 14, name: 'Writing Wall', icon: '✏️' },
+      { id: 'snacks', x: 0, z: -66, w: 32, d: 14, name: 'Snack Street', icon: '🍿' },
+      { id: 'meadow', x: 76, z: 78, w: 22, d: 18, name: 'Frog Meadow', icon: '🐸' }
+    ];
+    var PONDS = [[76, 92, 7, 4.5], [-100, 40, 6, 9], [30, 104, 9, 5]];
+    var STANDS = [{ k: 'juice', x: -12, z: -66, name: 'Juice Bar', icon: '🧃' }, { k: 'taco', x: -4, z: -66, name: 'Taco Stand', icon: '🌮' }, { k: 'ice', x: 4, z: -66, name: 'Ice Cream', icon: '🍦' }, { k: 'pop', x: 12, z: -66, name: 'Popcorn', icon: '🍿' }];
+    var TEACHERS = [{ id: 'fr', x: 84, z: -30 }, { id: 'es', x: -84, z: -30 }, { id: 'de', x: 50, z: -88 }];
+    function inArea(x, z, pad){ return AREAS.some(function(A){ return Math.abs(x - A.x) < A.w / 2 + (pad || 0) && Math.abs(z - A.z) < A.d / 2 + (pad || 0); }); }
     var PARK_STEPS = [[-6, 34, 1, 2.2], [-3.6, 34, 2, 2.2], [-1.2, 34, 3, 2.2], [1.2, 34, 4, 2.2], [4, 34, 3, 2.2], [7, 34, 2, 2.2], [9.4, 34, 1, 2.2],
       [-7, 42, 1.2, 2.4], [-3, 44, 2.4, 2.4], [1, 46, 3.6, 2.4], [5, 44, 4.8, 2.4], [9, 42, 6, 2.6], [12.6, 39, 4.6, 2.4], [-11, 38, 2, 2.4]];
     /* Bikes, scooters and prams left about: walk up to one to ride it (or push it). */
@@ -43,12 +57,14 @@
     }
     /* The big land round the old island: a wide rounded square, with the two bays left as water so the islets stay islands. */
     function bigLand(cx, cz, h){
-      var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (58 + 2 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (60 + 2 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
+      var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (118 + 4 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (120 + 4 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
       if (h >= 0) return h;
       if (e >= 1) return h;
-      if (az < 14 && ax > 21) return h;                                                         /* the bays */
+      if (az < 14 && ax > 21 && ax < 56) return h;                                              /* the bays */
+      if (ax > 56 && ax < 60 && az < 14) return 0.4;                                            /* a beach at the end of each bay */
+      for (var w = 0; w < PONDS.length; w++){ var pd = PONDS[w], qx = (cx - pd[0]) / pd[2], qz = (cz - pd[1]) / pd[3]; if (qx * qx + qz * qz < 1) return qx * qx + qz * qz > 0.6 ? 0.4 : h; }
       if (cx > 30 && cx < 52 && cz > -24 && cz < -10) return h;                                 /* water round Star Rock */
-      return e > 0.8 || (az < 17 && ax > 21) ? 0.4 : 1;
+      return e > 0.86 || (az < 17 && ax > 21 && ax < 59) ? 0.4 : 1;
     }
     function heights(){
       var i, j;
@@ -98,16 +114,17 @@
         if (Math.abs(x) < 30 && Math.abs(z) < 26) return false;                                   /* the old island keeps its own trees */
         if (Math.abs(x - VILLAGE.x) < 20 && Math.abs(z - VILLAGE.z) < 9) return false;
         if (Math.abs(x - PARK.x) < 19 && Math.abs(z - PARK.z) < 11) return false;
+        if (inArea(x, z, 3)) return false;
         if (GEMS.some(function(g){ return Math.abs(x - g[0]) < 2.4 && Math.abs(z - g[1]) < 2.4; })) return false;
         if (NPC_HOMES.some(function(g){ return Math.abs(x - g[0]) < 3 && Math.abs(z - g[1]) < 3; })) return false;
         if (Math.abs(x) < 2.5 || Math.abs(z) < 2.5) return false;                                 /* the long paths */
         return !out.some(function(o){ var dx = o.x - x, dz = o.z - z; return dx * dx + dz * dz < gap * gap; });
       }
-      while (out.length < n0 + 64 && tries++ < 6000){ x = Math.round((r() * 2 - 1) * 56 * 10) / 10; z = Math.round((r() * 2 - 1) * 58 * 10) / 10; if (clear(x, z, 4.2)) out.push({ t: 'pine', x: x, z: z, s: 0.9 + Math.round(r() * 60) / 100 }); }
+      while (out.length < n0 + 230 && tries++ < 20000){ x = Math.round((r() * 2 - 1) * 116 * 10) / 10; z = Math.round((r() * 2 - 1) * 118 * 10) / 10; if (clear(x, z, 4.2)) out.push({ t: 'pine', x: x, z: z, s: 0.9 + Math.round(r() * 60) / 100 }); }
       n0 = out.length; tries = 0;
-      while (out.length < n0 + 18 && tries++ < 3000){ x = Math.round((r() * 2 - 1) * 56 * 10) / 10; z = Math.round((r() * 2 - 1) * 58 * 10) / 10; if (clear(x, z, 3)) out.push({ t: 'rock', x: x, z: z, s: 0.5 + Math.round(r() * 50) / 100 }); }
+      while (out.length < n0 + 60 && tries++ < 8000){ x = Math.round((r() * 2 - 1) * 116 * 10) / 10; z = Math.round((r() * 2 - 1) * 118 * 10) / 10; if (clear(x, z, 3)) out.push({ t: 'rock', x: x, z: z, s: 0.5 + Math.round(r() * 50) / 100 }); }
       n0 = out.length; tries = 0;
-      while (out.length < n0 + 20 && tries++ < 3000){ x = Math.round((r() * 2 - 1) * 56 * 10) / 10; z = Math.round((r() * 2 - 1) * 58 * 10) / 10; if (clear(x, z, 2.6)) out.push({ t: 'bush', x: x, z: z, s: 0.8 + Math.round(r() * 50) / 100 }); }
+      while (out.length < n0 + 70 && tries++ < 8000){ x = Math.round((r() * 2 - 1) * 116 * 10) / 10; z = Math.round((r() * 2 - 1) * 118 * 10) / 10; if (clear(x, z, 2.6)) out.push({ t: 'bush', x: x, z: z, s: 0.8 + Math.round(r() * 50) / 100 }); }
       /* the Snow Village: houses round a little square with lamps */
       [[-14, -48], [-6, -50], [6, -50], [14, -48]].forEach(function(q){ out.push({ t: 'house', x: VILLAGE.x + q[0], z: q[1], s: 1 }); });
       [[-10, -40], [10, -40], [-3.5, -40], [3.5, -40]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
@@ -115,6 +132,10 @@
       /* the Trick Park: blocks to jump up, for super jumps and flips */
       for (i = 0; i < PARK_STEPS.length; i++) out.push({ t: 'step', x: PARK_STEPS[i][0], z: PARK_STEPS[i][1], h: PARK_STEPS[i][2], s: PARK_STEPS[i][3] });
       [[-14, 32], [14, 32], [-14, 47], [14, 47]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
+      STANDS.forEach(function(st){ out.push({ t: 'stand', x: st.x, z: st.z - 1.2, s: 1, k: st.k }); });
+      out.push({ t: 'library', x: -50, z: -97, s: 1 }, { t: 'wall', x: -70, z: 74, s: 1 });
+      [['french', 84, -42], ['spanish', -84, -42], ['german', 50, -100]].forEach(function(q){ out.push({ t: 'flag', x: q[1], z: q[2], s: 1, k: q[0] }); out.push({ t: 'stall', x: q[1] - 6, z: q[2] + 2, s: 1, k: q[0] }, { t: 'stall', x: q[1] + 6, z: q[2] + 2, s: 1, k: q[0] }); });
+      [[-6, -60], [6, -60], [-18, -66], [18, -66]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
     }
     /* The things you cannot walk through, as boxes: [x0, x1, z0, z1, y0, y1]. */
     function solids(){
@@ -124,6 +145,11 @@
       decor().forEach(function(o){
         var y = groundAt(o.x, o.z);
         if (o.t === 'step'){ SOLID.push([o.x - o.s / 2, o.x + o.s / 2, o.z - o.s / 2, o.z + o.s / 2, y, y + o.h]); return; }
+        if (o.t === 'library'){ SOLID.push([o.x - 7, o.x + 7, o.z - 3.5, o.z + 3.5, y, y + 7]); return; }
+        if (o.t === 'wall'){ SOLID.push([o.x - 8, o.x + 8, o.z - 0.4, o.z + 0.4, y, y + 4]); return; }
+        if (o.t === 'stand'){ SOLID.push([o.x - 1.6, o.x + 1.6, o.z - 0.7, o.z + 0.7, y, y + 1.2]); return; }
+        if (o.t === 'stall'){ SOLID.push([o.x - 1.4, o.x + 1.4, o.z - 0.6, o.z + 0.6, y, y + 1.1]); return; }
+        if (o.t === 'flag'){ SOLID.push([o.x - 0.2, o.x + 0.2, o.z - 0.2, o.z + 0.2, y, y + 7]); return; }
         var w = o.t === 'pine' ? 0.5 * o.s : o.t === 'bush' ? 0.5 * o.s : o.t === 'rock' ? o.s : o.t === 'lamp' ? 0.22 : o.t === 'house' ? 1.6 : o.t === 'chest' ? 0.8 : 0.46 * o.s;
         var top = o.t === 'pine' ? 4 : o.t === 'bush' ? 0.75 * o.s : o.t === 'rock' ? o.s * 1.15 : o.t === 'lamp' ? 3 : o.t === 'house' ? 5 : o.t === 'chest' ? 0.9 : 0.6 * o.s;
         SOLID.push([o.x - w, o.x + w, o.z - w, o.z + w, y, y + top]);
@@ -612,6 +638,7 @@
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
       startRace: startRace, RACE_SPEED: RACE_SPEED,
       RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
+      AREAS: AREAS, STANDS: STANDS, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
