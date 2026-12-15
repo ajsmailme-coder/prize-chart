@@ -1409,13 +1409,13 @@ function APP(boot){
   var VOICES = { deer: [0.8, 0.95], fairy: [1.5, 1.02], robot: [0.45, 0.85] };   /* pitch and speed for each character, when a device voice speaks */
   /* The friendly Google voice, through the family's own database. Falls back to the iPad's voice if it can't. */
   var GV = { off: false, cache: {}, src: null, n: 0 };
-  function sayGoogle(text, who, fallback){
+  function sayGoogle(text, who, fallback, done){
     var key = (who || 'guide') + '|' + text, n = ++GV.n;
-    function play(buf){ if (n !== GV.n) return; try { if (GV.src) GV.src.stop(); } catch (e) {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} var s = AC.createBufferSource(); s.buffer = buf; s.connect(AC.destination); s.start(0); GV.src = s; }
+    function play(buf){ if (n !== GV.n) return; try { if (GV.src) GV.src.stop(); } catch (e) {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} var s = AC.createBufferSource(); s.buffer = buf; s.connect(AC.destination); if (done) s.onended = function(){ done(); }; s.start(0); GV.src = s; }
     unlockAudio();
     if (!AC){ fallback(); return; }
     if (GV.cache[key]){ play(GV.cache[key]); return; }
-    fetch(API.url + '/functions/v1/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API.key }, body: JSON.stringify({ code: NET.code, text: text, who: who === 'deer' || who === 'fairy' ? who : 'guide' }) })
+    fetch(API.url + '/functions/v1/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API.key }, body: JSON.stringify({ code: NET.code, text: text, who: /^[a-z]{2,12}$/.test(who || '') ? who : 'guide' }) })
       .then(function(r){ if (r.status === 503 || r.status === 403) GV.off = true; return r.ok ? r.json() : null; })
       .then(function(d){
         if (!d || !d.audio) throw new Error('no audio');
@@ -1425,9 +1425,12 @@ function APP(boot){
       .then(function(buf){ GV.cache[key] = buf; play(buf); })
       .catch(function(){ if (n === GV.n) fallback(); });
   }
-  function say(text, who){
-    if (API && NET.code && !GV.off && window.fetch){ sayGoogle(text, who, function(){ sayLocal(text, who); }); return; }
-    sayLocal(text, who);
+  /* done (optional) runs when the speaking has finished, or about when it would have. */
+  function say(text, who, done){
+    var est = 700 + String(text).length * 62;
+    function later(){ if (done) setTimeout(done, est); }
+    if (API && NET.code && !GV.off && window.fetch){ sayGoogle(text, who, function(){ sayLocal(text, who); later(); }, done); return; }
+    sayLocal(text, who); later();
   }
   function sayLocal(text, who){
     if (TTS){ TTS.speak(text, { language: 'en' }).catch(function(){}); return; }       /* a Claude voice: the viewer's own choice of it */
@@ -3843,7 +3846,10 @@ function APP(boot){
     'isle-new': function(){ if (IS){ isleStop(); IS = { step: 'setup', who: IS.who }; isleBuild(); } },
     'isle-close': function(){ if (IS) isleClose(); },
     'isle-quit': function(){ if (!IS) return; if (IS.step === 'play' && IS.g.got > 0) isleFinish(); else isleClose(); },
-    'isle-sound': function(b){ V.sound = !V.sound; savePrefs(); b.setAttribute('aria-pressed', String(!!V.sound)); },
+    'isle-sound': function(b){ V.sound = !V.sound; savePrefs(); b.setAttribute('aria-pressed', String(!!V.sound)); isleMusic(!!V.sound); },
+    'isle-chat': function(b){ isleChat(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
+    'isle-emo': function(b){ isleEmote(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
+    'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off') ISLE.getOff(g, p); else ISLE.getOn(g, p, ISLE.rideNear(g, p)); },
     'trail-set': function(b){ if (T && T.step === 'setup'){ T.set = trailSet(b.getAttribute('data-v')).id; trailBuild(); } },
     'trail-go': function(){ if (T && T.step === 'setup'){ unlockAudio(); trailStart(); } },
     'trail-next': function(){ if (!T || T.step !== 'play' || !T.done) return; if (T.i < T.g.length - 1){ T.i++; trailGlyph(); } else trailFinish(); },

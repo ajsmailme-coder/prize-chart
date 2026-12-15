@@ -20,6 +20,10 @@
     var VILLAGE = { x: 0, z: -44 }, PARK = { x: 0, z: 40 };
     var PARK_STEPS = [[-6, 34, 1, 2.2], [-3.6, 34, 2, 2.2], [-1.2, 34, 3, 2.2], [1.2, 34, 4, 2.2], [4, 34, 3, 2.2], [7, 34, 2, 2.2], [9.4, 34, 1, 2.2],
       [-7, 42, 1.2, 2.4], [-3, 44, 2.4, 2.4], [1, 46, 3.6, 2.4], [5, 44, 4.8, 2.4], [9, 42, 6, 2.6], [12.6, 39, 4.6, 2.4], [-11, 38, 2, 2.4]];
+    /* Bikes, scooters and prams left about: walk up to one to ride it (or push it). */
+    var RIDES = [{ k: 'bike', x: 5, z: 12 }, { k: 'scooter', x: -5, z: 12 }, { k: 'pram', x: -8, z: -40 }, { k: 'bike', x: -12, z: -38.5 }, { k: 'bike', x: 12, z: -38.5 }, { k: 'scooter', x: 8, z: -40 },
+      { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }];
+    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85 };
     var NPC_HOMES = [[-30, -30], [26, -34], [-36, 18], [34, 22], [-10, -44], [12, -50], [-18, 40], [20, 44]];
     var LOOKALIKE = { a: 'eo', b: 'dp', c: 'eo', d: 'bp', e: 'ai', f: 'tl', g: 'qy', h: 'nk', i: 'lj', j: 'iy', k: 'hx', l: 'it', m: 'nw', n: 'mu', o: 'ac', p: 'qb', q: 'pg', r: 'nv', s: 'zc', t: 'fl', u: 'nv', v: 'uw', w: 'vm', x: 'kz', y: 'gv', z: 'sx' };
     var HGT = null, DECOR = null, SOLID = null, PF = 0, PW = false, PS = false;
@@ -171,6 +175,7 @@
     function tricks(g, p, c, m){
       var on = p.ground || p.coy > 0, dir;
       if (c.sup){ c.sup = false; if (on){ p.vy = JUMP * 1.6; p.ground = false; p.coy = 0; p.air = 0; p.dbl = false; p.trick = { k: 'sup', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'sup' }); } }
+      if (c.roll && p.ride >= 0) c.roll = false;
       if (c.roll){ c.roll = false; if (p.ground && !(p.roll > 0)){ if (m > 0.2) p.yaw = Math.atan2(c.mx, c.mz); p.roll = 0.42; p.trick = { k: 'roll', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'roll' }); } }
       if (c.side){ dir = c.side; c.side = 0; if (p.ground && !(p.dash > 0)){ p.dash = 0.2; p.dvx = (c.sx != null ? c.sx : -Math.cos(p.yaw) * dir) * 11; p.dvz = (c.sz != null ? c.sz : Math.sin(p.yaw) * dir) * 11; c.sx = c.sz = null; p.trick = { k: 'side', t: 0, d: dir }; g.ev.push({ k: 'trick', p: p.id, t: 'side' }); } }
     }
@@ -188,6 +193,7 @@
       if (p.act){ c.mx = c.mz = 0; m = 0; c.jump = c.roll = c.sup = false; c.side = 0; }
       tricks(g, p, c, m);
       tx = c.mx * SPEED; tz = c.mz * SPEED;
+      if (p.ride >= 0){ f = RIDE_SPEED[g.rides[p.ride].k] || 1; tx *= f; tz *= f; }
       if (p.roll > 0){ p.roll -= dt; tx = Math.sin(p.yaw) * SPEED * 1.9; tz = Math.cos(p.yaw) * SPEED * 1.9; k = Math.min(1, dt * 20); }
       else if (p.dash > 0){ p.dash -= dt; tx = p.dvx; tz = p.dvz; k = Math.min(1, dt * 30); }
       else k = Math.min(1, dt * (m > 0.05 ? 9 : 14));          /* speeds up smoothly, stops quickly when the stick is let go */
@@ -219,7 +225,8 @@
       if (sp > 0.6 && !(p.dash > 0) && !(p.trick && p.trick.k === 'back')){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 11); if (p.ground) p.walk += sp * dt * 1.9; }
       p.speed = sp;
       if (p.ground){ probe(g, p.x, p.z, p.y); if (PS && Math.abs(PF - p.y) < 0.02){ p.safe.x = p.x; p.safe.y = p.y; p.safe.z = p.z; } }
-      if (p.y < -0.45){ p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
+      if (p.ride >= 0){ var R2 = g.rides[p.ride]; R2.x = p.x; R2.z = p.z; R2.yaw = p.yaw; }
+      if (p.y < -0.45){ if (p.ride >= 0) getOff(g, p, true); p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
     }
 
     /* ---------- questions ---------- */
@@ -279,7 +286,7 @@
     function newPlayer(kid, slot, o){
       var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
       o = o || {};
-      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
+      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
         walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qs: [], qi: 0 };
     }
     function newGame(kids, opts, rnd){
@@ -289,6 +296,7 @@
       kids.forEach(function(k, i){ g.players.push(newPlayer(k, i, opts[k])); });
       g.need = kids.length * STAR_IDS.length + 1;
       RINGS.forEach(function(r){ g.rings.push({ id: r.id, x: r.x, z: r.z, owner: '', q: null, opts: [], gone: [true, true, true], miss: 0, wait: 0, by: {} }); });
+      g.rides = RIDES.map(function(r, i){ return { i: i, k: r.k, x: r.x, z: r.z, yaw: i * 1.3, by: '' }; });
       g.npcs = NPC_HOMES.map(function(hm, i){ return { i: i, x: hm[0], y: groundAt(hm[0], hm[1]), z: hm[1], yaw: i, tx: hm[0], tz: hm[1], st: 'idle', wait: 1 + i * 0.4, walk: 0, speed: 0, act: null, wins: 0 }; });
       CROSS.forEach(function(c, ci){ c.lanes.forEach(function(lz, li){ g.lanes.push({ ci: ci, li: li, z: lz, st: 'idle', owner: '', n: 0, seq: [], vals: [], right: [], gone: [], miss: [], at: -1, word: '', step: 0 }); }); });
       return g;
@@ -322,7 +330,7 @@
     /* High five, dance or arm wrestle with a friend. Arm wrestling is a tapping race: each tap pulls one way, the friend pulls back. */
     var NPC_PULL = [0.62, 0.5, 0.42, 0.3, 0.6, 0.48, 0.38, 0.22];
     function startAct(g, p, n, k){
-      if (!p || !n || p.act || n.act || p.dead > 0 || !p.ground || ['hi5', 'dance', 'arm'].indexOf(k) < 0) return false;
+      if (!p || !n || p.act || n.act || p.ride >= 0 || p.dead > 0 || !p.ground || ['hi5', 'dance', 'arm'].indexOf(k) < 0) return false;
       p.vx = p.vz = 0; p.yaw = Math.atan2(n.x - p.x, n.z - p.z); p.trick = null;
       p.act = { k: k, t: 0, n: n.i, pos: 0 }; n.act = { k: k, t: 0, with: p.id };
       if (k === 'arm' || k === 'hi5'){ var dx = n.x - p.x, dz = n.z - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1, want = k === 'arm' ? 1.5 : 1.15; n.x = p.x + dx / d * want; n.z = p.z + dz / d * want; n.yaw = Math.atan2(p.x - n.x, p.z - n.z); }
@@ -341,6 +349,17 @@
         g.ev.push({ k: 'arm', p: p.id, won: A.won, n: A.n });
         p.act = { k: A.won ? 'cheer' : 'hi5', t: 0, n: A.n }; n.act = { k: A.won ? 'sad' : 'cheer', t: 0 };
       }
+    }
+    /* The bike, scooter or pram near enough to get on, or null. */
+    function rideNear(g, p){ var best = null, bd = 2.2, i, r, d; if (!g.rides || p.ride >= 0 || p.dead > 0) return null; for (i = 0; i < g.rides.length; i++){ r = g.rides[i]; if (r.by) continue; d = Math.sqrt((p.x - r.x) * (p.x - r.x) + (p.z - r.z) * (p.z - r.z)); if (d < bd){ bd = d; best = r; } } return best; }
+    function getOn(g, p, r){ if (!r || r.by || p.ride >= 0 || p.act || !p.ground) return false; r.by = p.id; p.ride = r.i; p.x = r.x; p.z = r.z; p.yaw = r.yaw; p.trick = null; g.ev.push({ k: 'ride', p: p.id, on: true, r: r.k }); return true; }
+    function getOff(g, p, quiet){
+      var r = p.ride >= 0 ? g.rides[p.ride] : null, a, d, x, z;
+      if (!r) return false;
+      r.by = ''; p.ride = -1;
+      if (!quiet){ for (d = 0; d < 4; d++){ a = p.yaw + Math.PI / 2 + d * Math.PI / 2; x = p.x + Math.sin(a) * 1.1; z = p.z + Math.cos(a) * 1.1; if (groundAt(x, z) >= 0.3 && !blockedAt(g, x, z, p.y)){ p.x = x; p.z = z; break; } } g.ev.push({ k: 'ride', p: p.id, on: false, r: r.k }); }
+      else { r.x = RIDES[r.i].x; r.z = RIDES[r.i].z; }        /* rode into the sea: the bike goes back where it was found */
+      return true;
     }
     function endAct(g, p){ var n = p.act && g.npcs ? g.npcs[p.act.n] : null; if (n && n.act && n.act.with === p.id) n.act = null; p.act = null; }
     function byId(g, id){ var i; for (i = 0; i < g.players.length; i++) if (g.players[i].id === id) return g.players[i]; return null; }
@@ -556,6 +575,7 @@
       return { points: p, parts: parts };
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
+      RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
