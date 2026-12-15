@@ -690,12 +690,19 @@ body.xmas .ltrack::after{content:"🎄"}
 .dseg{display:flex;gap:8px}
 .dstage{position:relative;display:grid;place-items:center;padding:16px 10px 12px;border:3px solid var(--ink);border-radius:22px 22px 22px 8px;background:#0e8560;box-shadow:5px 5px 0 var(--ink)}
 .dstage[data-kid="effie"]{background:#7650e0}
+.dstage[data-stage="snow"]{background:linear-gradient(#9fd3ff,#e9f6ff)}.dstage[data-stage="space"]{background:radial-gradient(circle at 30% 20%,#3b2a8f,#0a0a2a)}.dstage[data-stage="beach"]{background:linear-gradient(#7fd3ff 60%,#ffd98a 60%)}.dstage[data-stage="jungle"]{background:linear-gradient(#2e9e5b,#0e5c38)}.dstage[data-stage="disco"]{background:conic-gradient(#ff5d73,#ffc41f,#2f9bff,#7650e0,#ff5d73)}
+.dpills{display:flex;flex-wrap:wrap;gap:8px}
+.fig.dance,.fig.dance1{animation:dance 1.1s ease-in-out infinite;transform-origin:50% 90%}
+.fig.dance1{animation-duration:2.4s}
+@keyframes dance{0%,100%{transform:rotate(0) translateY(0)}20%{transform:rotate(-9deg) translateY(-6px)}40%{transform:rotate(0) translateY(0) scale(1.05,.95)}60%{transform:rotate(9deg) translateY(-8px)}80%{transform:rotate(0) translateY(0)}}
+@media (prefers-reduced-motion:reduce){.fig.dance,.fig.dance1{animation:none}}
+.pdoll.dance{display:block;width:120px;margin:-6px auto 4px}
 .dstage::after{content:"";position:absolute;left:50%;bottom:14px;width:180px;height:36px;margin-left:-90px;border-radius:50%;background:rgba(255,255,255,.3)}
 .dstage .fig{position:relative;z-index:1}
 .dlv{position:absolute;top:10px;left:10px;margin:0;padding:3px 13px 1px;border:2.5px solid var(--ink);border-radius:999px;background:var(--gold);font:900 19px/1.3 var(--display)}
 .dnext{margin:0;font-size:18px}
 .dh{margin:6px 0 -4px;font:900 19px/1.2 var(--display)}
-.dcols{display:flex;gap:14px}
+.dcols{display:flex;flex-wrap:wrap;gap:12px}
 .dcol{width:54px;height:54px;border:3px solid var(--ink);border-radius:50%;box-shadow:0 4px 0 var(--ink)}
 .dcol[aria-pressed="true"]{outline:4px solid var(--gold);outline-offset:3px}
 .ditems{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}

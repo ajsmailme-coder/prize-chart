@@ -1226,7 +1226,7 @@ function APP(boot){
 
   /*__ISLE_LOGIC__*/
 
-  if (!boot) return { isHols: isHols, adventFor: adventFor, ADVENT: ADVENT, isWait: isWait, reqsFor: reqsFor, REQS: REQS, reqFields: reqFields, toldKey: toldKey, checkIns: checkIns, approveReq: approveReq, refuseReq: refuseReq, ISLE: ISLE, GLYPHS: GLYPHS, TSETS: TSETS, TWORDS: TWORDS, trailStrokes: trailStrokes, glyphZone: glyphZone, trailStep: trailStep, trailStars: trailStars, trailGame: trailGame, trailCode: trailCode, PLAN: PLAN, PLAN_START: PLAN_START, planView: planView, planCount: planCount, handsRounds: handsRounds, treeHint: treeHint, describe: describe, LEVELS: LEVELS, levelOf: levelOf, ITEMS: ITEMS, outfit: outfit, ROUTE: ROUTE, routeView: routeView, treeView: treeView, WORDS: WORDS, GAPS: GAPS, SPELL: SPELL, readGame: readGame, teamQuestions: teamQuestions, teamCode: teamCode, raceHistory: raceHistory, earnedBy: earnedBy, PLACES: PLACES, festive: festive, sleeps: sleeps, JOKES: JOKES, jokeFor: jokeFor, spoken: spoken, snowOptions: snowOptions, botDay: botDay, botNext: botNext, BOTS: BOTS, botPoints: botPoints, ordinal: ordinal, league: league, leagueSpot: leagueSpot, partyCards: partyCards, voiceScore: voiceScore, bestVoice: bestVoice, PICS: PICS, makeKey: makeKey, normKey: normKey, keyOf: keyOf, keyOk: keyOk, keyToken: keyToken, pinToken: pinToken, duoView: duoView, duoQuestions: duoQuestions, dowOf: dowOf, normClub: normClub, clubsFor: clubsFor, clubSlots: clubSlots, clubFields: clubFields, LESSONS: LESSONS, lessonCode: lessonCode, lessonEntryFields: lessonEntryFields, isPractice: isPractice, compose: compose, stateText: stateText, parseState: parseState, TAIL: TAIL, dayKey: dayKey, addDays: addDays, weekStart: weekStart, weekDays: weekDays, hash: hash, ttrsScore: ttrsScore, SKILL_POINTS: SKILL_POINTS, quickScore: quickScore, entriesFor: entriesFor, summarise: summarise, weekView: weekView, scaleFor: scaleFor, boardModel: boardModel, boardSentence: boardSentence, graphQuestions: graphQuestions, harryRound: harryRound, effieRound: effieRound, effieQ: effieQ, tableTotals: tableTotals, encodeGame: encodeGame, decodeGame: decodeGame, gameDetail: gameDetail, gameScore: gameScore, gameEntryFields: gameEntryFields, harryGame: harryGame, effieGame: effieGame, stickersFor: stickersFor, SKILL_BITS: SKILL_BITS };
+  if (!boot) return { FACE: FACE, faceOf: faceOf, isHols: isHols, adventFor: adventFor, ADVENT: ADVENT, isWait: isWait, reqsFor: reqsFor, REQS: REQS, reqFields: reqFields, toldKey: toldKey, checkIns: checkIns, approveReq: approveReq, refuseReq: refuseReq, ISLE: ISLE, GLYPHS: GLYPHS, TSETS: TSETS, TWORDS: TWORDS, trailStrokes: trailStrokes, glyphZone: glyphZone, trailStep: trailStep, trailStars: trailStars, trailGame: trailGame, trailCode: trailCode, PLAN: PLAN, PLAN_START: PLAN_START, planView: planView, planCount: planCount, handsRounds: handsRounds, treeHint: treeHint, describe: describe, LEVELS: LEVELS, levelOf: levelOf, ITEMS: ITEMS, outfit: outfit, ROUTE: ROUTE, routeView: routeView, treeView: treeView, WORDS: WORDS, GAPS: GAPS, SPELL: SPELL, readGame: readGame, teamQuestions: teamQuestions, teamCode: teamCode, raceHistory: raceHistory, earnedBy: earnedBy, PLACES: PLACES, festive: festive, sleeps: sleeps, JOKES: JOKES, jokeFor: jokeFor, spoken: spoken, snowOptions: snowOptions, botDay: botDay, botNext: botNext, BOTS: BOTS, botPoints: botPoints, ordinal: ordinal, league: league, leagueSpot: leagueSpot, partyCards: partyCards, voiceScore: voiceScore, bestVoice: bestVoice, PICS: PICS, makeKey: makeKey, normKey: normKey, keyOf: keyOf, keyOk: keyOk, keyToken: keyToken, pinToken: pinToken, duoView: duoView, duoQuestions: duoQuestions, dowOf: dowOf, normClub: normClub, clubsFor: clubsFor, clubSlots: clubSlots, clubFields: clubFields, LESSONS: LESSONS, lessonCode: lessonCode, lessonEntryFields: lessonEntryFields, isPractice: isPractice, compose: compose, stateText: stateText, parseState: parseState, TAIL: TAIL, dayKey: dayKey, addDays: addDays, weekStart: weekStart, weekDays: weekDays, hash: hash, ttrsScore: ttrsScore, SKILL_POINTS: SKILL_POINTS, quickScore: quickScore, entriesFor: entriesFor, summarise: summarise, weekView: weekView, scaleFor: scaleFor, boardModel: boardModel, boardSentence: boardSentence, graphQuestions: graphQuestions, harryRound: harryRound, effieRound: effieRound, effieQ: effieQ, tableTotals: tableTotals, encodeGame: encodeGame, decodeGame: decodeGame, gameDetail: gameDetail, gameScore: gameScore, gameEntryFields: gameEntryFields, harryGame: harryGame, effieGame: effieGame, stickersFor: stickersFor, SKILL_BITS: SKILL_BITS };
 
   /* ================= the page ================= */
   var KIDS = { harry: { name: 'Harry', groups: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }, effie: { name: 'Effie', groups: [2, 5, 10] } };
@@ -1538,7 +1538,51 @@ function APP(boot){
   /* ---------- the characters as pictures: drawn here, so hats and scarves sit right on any screen ---------- */
   var PRO = null;
   var INK = '#17264a';
-  var COLS = { harry: [['Brown', '#b9773f'], ['Gold', '#e0a23d'], ['Grey', '#9aa3ad'], ['Snowy', '#f4efe6']], effie: [['Purple', '#7650e0', '#c7b3f8'], ['Pink', '#e25598', '#f7b3d2'], ['Blue', '#2f8fe0', '#a9d5f8'], ['Green', '#1f9d6b', '#aae3c8']] };
+  var COLS = { harry: [['Brown', '#b9773f'], ['Gold', '#e0a23d'], ['Grey', '#9aa3ad'], ['Snowy', '#f4efe6'], ['Red', '#d9414f'], ['Blue', '#2f8fe0'], ['Green', '#1f9d6b'], ['Purple', '#7650e0'], ['Black', '#3b3b46'], ['Orange', '#ff8a1f']],
+    effie: [['Purple', '#7650e0', '#c7b3f8'], ['Pink', '#e25598', '#f7b3d2'], ['Blue', '#2f8fe0', '#a9d5f8'], ['Green', '#1f9d6b', '#aae3c8'], ['Gold', '#e0a23d', '#ffe08a'], ['Red', '#d9414f', '#ffb3bb'], ['Teal', '#0fa3b1', '#a6ecef'], ['Orange', '#ff8a1f', '#ffd0a1'], ['Rainbow', '#e25598', '#ffe08a'], ['Silver', '#7d8a99', '#e3e9ef']] };
+  /* Free from the start: eyes, mouth, cheeks, a pattern and where they stand. */
+  var FACE = {
+    eyes: [['dots', 'Dots'], ['happy', 'Happy'], ['wink', 'Wink'], ['stars', 'Stars'], ['hearts', 'Hearts'], ['sleepy', 'Sleepy']],
+    mouth: [['smile', 'Smile'], ['grin', 'Big grin'], ['tongue', 'Silly'], ['oh', 'Oh!'], ['teeth', 'Toothy']],
+    cheek: [['none', 'None'], ['pink', 'Pink'], ['freckles', 'Freckles']],
+    pattern: [['none', 'None'], ['spots', 'Spots'], ['stripes', 'Stripes'], ['stars', 'Stars']],
+    stage: [['home', 'Home'], ['snow', 'Snow'], ['space', 'Space'], ['beach', 'Beach'], ['jungle', 'Jungle'], ['disco', 'Disco']]
+  };
+  var FACEDEF = { eyes: 'dots', mouth: 'smile', cheek: 'none', pattern: 'none', stage: 'home' };
+  function faceOf(l){ var o = {}; Object.keys(FACE).forEach(function(k){ var v = l && l[k]; o[k] = FACE[k].some(function(x){ return x[0] === v; }) ? v : (k === 'cheek' && l && l.kid === 'effie' ? 'pink' : FACEDEF[k]); }); return o; }
+  function eyesArt(kind, ex, ey, r){
+    var out = '', i, x;
+    for (i = 0; i < 2; i++){
+      x = ex[i];
+      if (kind === 'happy') out += '<path d="M' + (x - r - 1) + ' ' + (ey + 1) + 'q' + (r + 1) + ' -' + (r * 2) + ' ' + (r * 2 + 2) + ' 0" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
+      else if (kind === 'wink' && i === 1) out += '<path d="M' + (x - r) + ' ' + ey + 'h' + (r * 2) + '" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
+      else if (kind === 'sleepy') out += '<path d="M' + (x - r - 1) + ' ' + (ey - 1) + 'q' + (r + 1) + ' ' + (r * 1.6) + ' ' + (r * 2 + 2) + ' 0" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
+      else if (kind === 'stars') out += '<path d="M' + x + ' ' + (ey - r - 2) + 'l1.9 4 4.4.5-3.3 3 .9 4.4-3.9-2.2-3.9 2.2.9-4.4-3.3-3 4.4-.5z" fill="#ffc41f" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 1.5)"/>';
+      else if (kind === 'hearts') out += '<path d="M' + x + ' ' + (ey + r + 1) + 'l-' + (r + 1.5) + ' -' + (r + 1) + 'a2.6 2.6 0 0 1 ' + (r + 1.5) + ' -' + (r + 0.5) + 'a2.6 2.6 0 0 1 ' + (r + 1.5) + ' ' + (r + 0.5) + 'z" fill="#ff5d73" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>';
+      else out += '<circle cx="' + x + '" cy="' + ey + '" r="' + r + '" fill="' + INK + '"/><circle cx="' + (x + 1.5) + '" cy="' + (ey - 1.5) + '" r="1.5" fill="#fff"/>';
+    }
+    return out;
+  }
+  function mouthArt(kind, mx, my, w){
+    var st = ' stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
+    if (kind === 'grin') return '<path d="M' + (mx - w - 1) + ' ' + (my - 1) + 'q' + (w + 1) + ' ' + (w + 3) + ' ' + (w * 2 + 2) + ' 0z" fill="#8a1f2b"' + st + '/>';
+    if (kind === 'tongue') return '<path d="M' + (mx - w) + ' ' + my + 'q' + w + ' ' + (w * 0.8) + ' ' + (w * 2) + ' 0" fill="none"' + st + '/><path d="M' + (mx - 3) + ' ' + (my + 2) + 'q3 7 6 0" fill="#ff7a93"' + st + '/>';
+    if (kind === 'oh') return '<ellipse cx="' + mx + '" cy="' + (my + 2) + '" rx="3.6" ry="4.4" fill="#8a1f2b"' + st + '/>';
+    if (kind === 'teeth') return '<path d="M' + (mx - w - 1) + ' ' + (my - 1) + 'q' + (w + 1) + ' ' + (w + 3) + ' ' + (w * 2 + 2) + ' 0z" fill="#fff"' + st + '/><path d="M' + mx + ' ' + (my - 1) + 'v' + (w * 0.6) + '"' + st + '/>';
+    return '<path d="M' + (mx - w) + ' ' + my + 'q' + w + ' ' + (w * 0.75) + ' ' + (w * 2) + ' 0" fill="none"' + st + '/>';
+  }
+  function cheekArt(kind, cx, cy){
+    if (kind === 'pink') return '<circle cx="' + cx[0] + '" cy="' + cy + '" r="4.5" fill="#ff9dc0" opacity=".75"/><circle cx="' + cx[1] + '" cy="' + cy + '" r="4.5" fill="#ff9dc0" opacity=".75"/>';
+    if (kind === 'freckles') return [cx[0], cx[1]].map(function(x){ return '<circle cx="' + (x - 3) + '" cy="' + cy + '" r="1.2" fill="#8a5a2b"/><circle cx="' + (x + 1) + '" cy="' + (cy - 2) + '" r="1.2" fill="#8a5a2b"/><circle cx="' + (x + 3) + '" cy="' + (cy + 2) + '" r="1.2" fill="#8a5a2b"/>'; }).join('');
+    return '';
+  }
+  function patternArt(kind, kid){
+    var pts = kid === 'effie' ? [[52, 98], [68, 108], [58, 118], [72, 94]] : [[46, 90], [74, 92], [47, 114], [73, 114]];
+    if (kind === 'spots') return pts.map(function(q){ return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3.2" fill="rgba(255,255,255,.7)"/>'; }).join('');
+    if (kind === 'stars') return pts.map(function(q){ return '<path d="M' + q[0] + ' ' + (q[1] - 4) + 'l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#ffe08a"/>'; }).join('');
+    if (kind === 'stripes') return kid === 'effie' ? '<path d="M44 96h32M40 106h40M36 116h48" stroke="rgba(255,255,255,.6)" stroke-width="3.5"/>' : '<path d="M40 88h40M39 98h42M40 108h40" stroke="rgba(255,255,255,.55)" stroke-width="3.5"/>';
+    return '';
+  }
   var PETS = { penguin: '🐧', puppy: '🐶', unicorn: '🦄' };
   function itemArt(id, kid){
     var dy = kid === 'effie' ? 11 : 0, kc = kid === 'effie' ? '#7650e0' : '#0e8560', o = ' stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"';
@@ -1557,29 +1601,27 @@ function APP(boot){
     return '';
   }
   function dollSvg(kid, look){
-    var c = COLS[kid][look.col] || COLS[kid][0], w = look.wear || {}, o = ' stroke="' + INK + '" stroke-width="3"', eye = ' fill="' + INK + '"', s = '<svg class="doll" viewBox="-12 -24 144 176" aria-hidden="true" focusable="false">';
+    var F = faceOf(look), c = COLS[kid][look.col] || COLS[kid][0], w = look.wear || {}, o = ' stroke="' + INK + '" stroke-width="3"', eye = ' fill="' + INK + '"', s = '<svg class="doll" viewBox="-12 -24 144 176" aria-hidden="true" focusable="false">';
     if (kid === 'harry') s += '<path d="M42 31Q35 14 24 9M37 20q-7 3-15 1M78 31q7-17 18-22M83 20q7 3 15 1" fill="none" stroke="#7a4a21" stroke-width="5.5" stroke-linecap="round"/>' +
       '<ellipse cx="27" cy="46" rx="11" ry="7" transform="rotate(-25 27 46)" fill="' + c[1] + '"' + o + '/><ellipse cx="93" cy="46" rx="11" ry="7" transform="rotate(25 93 46)" fill="' + c[1] + '"' + o + '/>' +
       '<path d="M42 94q-13 5-15 16M78 94q13 5 15 16" fill="none" stroke="' + INK + '" stroke-width="13" stroke-linecap="round"/><path d="M42 94q-13 5-15 16M78 94q13 5 15 16" fill="none" stroke="' + c[1] + '" stroke-width="7.5" stroke-linecap="round"/>' +
       '<rect x="43" y="116" width="13" height="16" rx="5" fill="#4a2c12"' + o + '/><rect x="64" y="116" width="13" height="16" rx="5" fill="#4a2c12"' + o + '/>' +
-      '<rect x="38" y="80" width="44" height="44" rx="18" fill="' + c[1] + '"' + o + '/><ellipse cx="60" cy="105" rx="13" ry="14" fill="#f6dfc2"/>' +
+      '<rect x="38" y="80" width="44" height="44" rx="18" fill="' + c[1] + '"' + o + '/>' + patternArt(F.pattern, 'harry') + '<ellipse cx="60" cy="105" rx="13" ry="14" fill="#f6dfc2"/>' +
       '<ellipse cx="60" cy="54" rx="31" ry="27" fill="' + c[1] + '"' + o + '/><ellipse cx="60" cy="66" rx="17" ry="12" fill="#f6dfc2"/>' +
       '<circle cx="60" cy="60" r="7.5" fill="#e3342f" stroke="' + INK + '" stroke-width="2.5"/><circle cx="57.5" cy="57.5" r="2" fill="#fff"/>' +
-      '<circle cx="47" cy="47" r="4.4"' + eye + '/><circle cx="73" cy="47" r="4.4"' + eye + '/><circle cx="48.5" cy="45.5" r="1.5" fill="#fff"/><circle cx="74.5" cy="45.5" r="1.5" fill="#fff"/>' +
-      '<path d="M52 72q8 6 16 0" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/>';
+      eyesArt(F.eyes, [47, 73], 47, 4.4) + cheekArt(F.cheek, [36, 84], 58) + mouthArt(F.mouth, 60, 72, 8);
     else s += '<ellipse cx="29" cy="94" rx="21" ry="13" transform="rotate(-32 29 94)" fill="#d6ecff"' + o + '/><ellipse cx="91" cy="94" rx="21" ry="13" transform="rotate(32 91 94)" fill="#d6ecff"' + o + '/>' +
       '<path d="M28 60Q22 22 60 21q38 1 32 39q2 18-8 25H36q-10-7-8-25z" fill="' + c[2] + '"' + o + ' stroke-linejoin="round"/>' +
       '<path d="M46 92q-12 5-15 15M74 92q12 5 15 15" fill="none" stroke="' + INK + '" stroke-width="12" stroke-linecap="round"/><path d="M46 92q-12 5-15 15M74 92q12 5 15 15" fill="none" stroke="#eef6ff" stroke-width="6.5" stroke-linecap="round"/>' +
       '<rect x="48" y="121" width="9" height="14" rx="4" fill="#eef6ff"' + o + '/><rect x="63" y="121" width="9" height="14" rx="4" fill="#eef6ff"' + o + '/>' +
-      '<path d="M49 82h22l17 42q-28 9-56 0z" fill="' + c[1] + '"' + o + ' stroke-linejoin="round"/><circle cx="51" cy="110" r="2.6" fill="#fff"/><circle cx="66" cy="101" r="2.6" fill="#fff"/><circle cx="72" cy="116" r="2.6" fill="#fff"/>' +
+      '<path d="M49 82h22l17 42q-28 9-56 0z" fill="' + c[1] + '"' + o + ' stroke-linejoin="round"/>' + (F.pattern === 'none' ? '<circle cx="51" cy="110" r="2.6" fill="#fff"/><circle cx="66" cy="101" r="2.6" fill="#fff"/><circle cx="72" cy="116" r="2.6" fill="#fff"/>' : patternArt(F.pattern, 'effie')) +
       '<circle cx="60" cy="56" r="25" fill="#eef6ff"' + o + '/><path d="M35 54q2-25 25-25t25 25q-11-13-25-11t-25 11z" fill="' + c[2] + '"' + o + ' stroke-linejoin="round"/>' +
-      '<circle cx="50" cy="58" r="4"' + eye + '/><circle cx="70" cy="58" r="4"' + eye + '/><circle cx="51.4" cy="56.6" r="1.4" fill="#fff"/><circle cx="71.4" cy="56.6" r="1.4" fill="#fff"/>' +
-      '<circle cx="42" cy="66" r="4.5" fill="#ff9dc0" opacity=".75"/><circle cx="78" cy="66" r="4.5" fill="#ff9dc0" opacity=".75"/><path d="M53 68q7 6 14 0" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/>';
+      eyesArt(F.eyes, [50, 70], 58, 4) + cheekArt(F.cheek, [42, 78], 66) + mouthArt(F.mouth, 60, 68, 7);
     SLOTS.forEach(function(sl){ if (w[sl]) s += itemArt(w[sl], kid); });
     return s + '</svg>';
   }
   /* Colour and outfit are remembered on each screen. The level, and so what has been won, comes from the chart and is the same everywhere. */
-  function lookOf(kid){ var l = V.look[kid] || {}; return { col: l.col || 0, wear: outfit(PRO ? PRO[kid].lv.n : 1, l.pick) }; }
+  function lookOf(kid){ var l = V.look[kid] || {}, f = faceOf(Object.assign({ kid: kid }, l)); return { col: l.col || 0, wear: outfit(PRO ? PRO[kid].lv.n : 1, l.pick), eyes: f.eyes, mouth: f.mouth, cheek: f.cheek, pattern: f.pattern, kid: kid }; }
   function lookSig(){ return JSON.stringify(V.look) + (PRO ? PRO.harry.lv.n + '.' + PRO.effie.lv.n : ''); }
   function dollEl(kid, cls){ var el = h('span', { class: 'fig ' + (cls || ''), 'aria-hidden': 'true' }); el.innerHTML = dollSvg(kid, lookOf(kid)); return el; }
   function figure(r, cls){ return r.kid ? dollEl(r.kid, cls) : h('span', { class: 'fig bot ' + (cls || ''), 'aria-hidden': 'true', text: r.icon }); }
@@ -1598,10 +1640,15 @@ function APP(boot){
     var kid = G.kid, M = MASC[kid], lv = PRO[kid].lv, look = V.look[kid] || (V.look[kid] = { col: 0, pick: {} }), wear = outfit(lv.n, look.pick), nx = ITEMS.filter(function(it){ return it.lv === lv.n + 1; })[0];
     return [head('Build ' + M.name),
       h('div', { class: 'dseg', role: 'group', 'aria-label': 'Which character' }, ['harry', 'effie'].map(function(k){ return h('button', { class: 'chip', type: 'button', id: 'dress-' + k, 'data-act': 'dress-kid', 'data-v': k, 'aria-pressed': String(k === kid), text: MASC[k].name }); })),
-      h('div', { class: 'dstage', 'data-kid': kid }, dollEl(kid, 'big'), h('p', { class: 'dlv', id: 'dress-lv', text: 'Level ' + lv.n })),
+      h('div', { class: 'dstage', 'data-kid': kid, 'data-stage': faceOf(look).stage }, dollEl(kid, 'big dance1'), h('p', { class: 'dlv', id: 'dress-lv', text: 'Level ' + lv.n })),
       h('p', { class: 'dnext', id: 'dress-next', text: lv.next ? lv.need + (lv.need === 1 ? ' more point' : ' more points') + ' to Level ' + lv.next + (nx ? ': ' + nx.name + '.' : '.') : 'Top level! You have it all.' }),
       h('p', { class: 'dh', text: 'Colour' }),
       h('div', { class: 'dcols' }, COLS[kid].map(function(c, i){ return h('button', { class: 'dcol', type: 'button', id: 'dcol-' + i, 'data-act': 'dress-col', 'data-v': String(i), 'aria-pressed': String((look.col || 0) === i), 'aria-label': c[0], style: { background: c[1] } }); })),
+      [['eyes', 'Eyes'], ['mouth', 'Mouth'], ['cheek', 'Cheeks'], ['pattern', 'Pattern'], ['stage', 'Where to stand']].map(function(g){
+        var cur = faceOf(Object.assign({ kid: kid }, look))[g[0]];
+        return [h('p', { class: 'dh', text: g[1] }), h('div', { class: 'dpills' }, FACE[g[0]].map(function(o){ return h('button', { class: 'chip', type: 'button', id: 'dface-' + g[0] + '-' + o[0], 'data-act': 'dress-face', 'data-k': g[0], 'data-v': o[0], 'aria-pressed': String(cur === o[0]), text: o[1] }); }))];
+      }),
+      h('button', { class: 'btn', type: 'button', id: 'dress-random', 'data-act': 'dress-random', text: '🎲 Surprise me!' }),
       h('p', { class: 'dh', text: 'Things to wear' }),
       h('div', { class: 'ditems' }, ITEMS.map(function(it){
         var open = it.lv <= lv.n, on = wear[it.slot] === it.id, b = h('button', { class: 'ditem', type: 'button', id: 'ditem-' + it.id, 'data-act': 'dress-item', 'data-v': it.id, 'data-open': open ? '1' : '0', 'aria-pressed': String(on) });
@@ -2451,7 +2498,7 @@ function APP(boot){
       h('h2', { id: 'party-title', text: K.name + '! A present for you!' }),
       h('p', { class: 'psub', text: 'Tap the present.' }),
       h('button', { class: 'btn sm', type: 'button', id: 'party-skip', 'data-act': 'party-skip', text: 'Skip' })];
-    if (c.type === 'points') body = [h('p', { class: 'pbig', id: 'party-big', text: '+' + c.n }), h('h2', { id: 'party-title', text: c.n === 1 ? '1 new point!' : c.n + ' new points!' }),
+    if (c.type === 'points') body = [dollEl(P.kid, 'pdoll dance'), h('p', { class: 'pbig', id: 'party-big', text: '+' + c.n }), h('h2', { id: 'party-title', text: c.n === 1 ? '1 new point!' : c.n + ' new points!' }),
       c.lines.length ? h('ul', { class: 'plines' }, c.lines.map(function(e){ return h('li', {}, h('span', { text: describe(e) }), h('b', { text: '+' + e.points })); })) : null];
     else if (c.type === 'sticker') body = [h('p', { class: 'pstick', 'aria-hidden': 'true', text: c.icon }), h('h2', { id: 'party-title', text: 'New sticker!' }), h('p', { class: 'pname', text: c.name }), h('p', { class: 'psub', text: c.hint })];
     else if (c.type === 'more') body = [h('p', { class: 'pstick', 'aria-hidden': 'true', text: '🌟' }), h('h2', { id: 'party-title', text: c.n === 1 ? 'And 1 more sticker!' : 'And ' + c.n + ' more stickers!' }), h('p', { class: 'psub', text: 'Look on your chart.' })];
@@ -3702,6 +3749,20 @@ function APP(boot){
     dress: function(){ openDress(V.kid); },
     'dress-kid': function(b){ var k = b.getAttribute('data-v'); if (G && KIDS[k]){ G.kid = k; V.built[k] = true; savePrefs(); renderSheet(); render(); } },
     'dress-col': function(b){ if (!G) return; (V.look[G.kid] || (V.look[G.kid] = { col: 0, pick: {} })).col = +b.getAttribute('data-v') || 0; savePrefs(); renderSheet(); render(); },
+    'dress-face': function(b){
+      var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'), look;
+      if (!G || !FACE[k] || !FACE[k].some(function(x){ return x[0] === v; })) return;
+      look = V.look[G.kid] || (V.look[G.kid] = { col: 0, pick: {} }); look[k] = v;
+      savePrefs(); sfx('pop'); renderSheet(); render();
+    },
+    'dress-random': function(){
+      var look, r = function(a){ return a[Math.floor(Math.random() * a.length)]; };
+      if (!G) return;
+      look = V.look[G.kid] || (V.look[G.kid] = { col: 0, pick: {} });
+      Object.keys(FACE).forEach(function(k){ look[k] = r(FACE[k])[0]; });
+      look.col = Math.floor(Math.random() * COLS[G.kid].length);
+      savePrefs(); sfx('pop'); burst(30, true); renderSheet(); render();
+    },
     'dress-item': function(b){
       var id = b.getAttribute('data-v'), it = ITEMS.filter(function(x){ return x.id === id; })[0], look, wear;
       if (!G || !it) return;
