@@ -2,7 +2,7 @@
   /* This part is plain sums with no drawing: the map, walking and jumping, the places to win stars and their questions.
      The drawing and the controls are further down, in the page part. Distances are in blocks; x runs east, z runs south, y is up. */
   var ISLE = (function(){
-    var CELL = 2, X0 = -50, Z0 = -28, GW = 50, GH = 28, DEEP = -3, STEP = 0.65, RAD = 0.36, TALL = 1.7, SPEED = 6.2, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
+    var CELL = 2, X0 = -66, Z0 = -68, GW = 66, GH = 68, DEEP = -3, STEP = 0.65, RAD = 0.3, TALL = 1.35, SPEED = 7.4, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
     var STAR_IDS = ['r1', 'r2', 'r3', 'r4', 'hill', 'river', 'words'];
     var RINGS = [{ id: 'r1', x: -11, z: -3 }, { id: 'r2', x: 11, z: -3 }, { id: 'r3', x: -11, z: 10 }, { id: 'r4', x: 11, z: 10 }];
     var MEN = [[-3, -4.6], [0, -5.2], [3, -4.6]];                                 /* where a ring's three snowmen stand, from its middle */
@@ -14,7 +14,13 @@
     var PADS = [[37, -7], [45, -7]], BRIDGE = [[41, -11], [41, -13], [41, -15]], TEAM = { x: 41, z: -18 };
     var SPAWN = [[-2, 8], [2, 8]], TREE = { x: 0, z: -2 };
     var GEMS = [[-2, 5], [2, 5], [6, 0], [10, 0], [14, 0], [18, 0], [-6, 0], [-10, 0], [-14, 0], [-18, 0], [0, -6], [0, -8.6], [0, -10.6], [-6.5, 8.5], [6.5, 8.5], [-6.5, -4.2], [6.5, -4.2],
-      [40, 3], [44, 2], [37, 0], [-41, 2.2], [-43, 2.2], [-41, -2.2], [-43, -2.2]];
+      [40, 3], [44, 2], [37, 0], [-41, 2.2], [-43, 2.2], [-41, -2.2], [-43, -2.2],
+      [-24, -40], [-8, -46], [8, -46], [24, -40], [-30, 30], [30, 30], [0, 48], [-44, -26], [44, -26], [-46, 28], [46, 28], [0, -56], [-14, 36], [14, 36]];
+    /* The big outside: the Snow Village to the north and the Trick Park to the south, joined to the old island all round the bays. */
+    var VILLAGE = { x: 0, z: -44 }, PARK = { x: 0, z: 40 };
+    var PARK_STEPS = [[-6, 34, 1, 2.2], [-3.6, 34, 2, 2.2], [-1.2, 34, 3, 2.2], [1.2, 34, 4, 2.2], [4, 34, 3, 2.2], [7, 34, 2, 2.2], [9.4, 34, 1, 2.2],
+      [-7, 42, 1.2, 2.4], [-3, 44, 2.4, 2.4], [1, 46, 3.6, 2.4], [5, 44, 4.8, 2.4], [9, 42, 6, 2.6], [12.6, 39, 4.6, 2.4], [-11, 38, 2, 2.4]];
+    var NPC_HOMES = [[-30, -30], [26, -34], [-36, 18], [34, 22], [-10, -44], [12, -50], [-18, 40], [20, 44]];
     var LOOKALIKE = { a: 'eo', b: 'dp', c: 'eo', d: 'bp', e: 'ai', f: 'tl', g: 'qy', h: 'nk', i: 'lj', j: 'iy', k: 'hx', l: 'it', m: 'nw', n: 'mu', o: 'ac', p: 'qb', q: 'pg', r: 'nv', s: 'zc', t: 'fl', u: 'nv', v: 'uw', w: 'vm', x: 'kz', y: 'gv', z: 'sx' };
     var HGT = null, DECOR = null, SOLID = null, PF = 0, PW = false, PS = false;
 
@@ -29,7 +35,16 @@
       if (cx > 34 && cx < 48 && az < 10) h = (cx < 36 || cx > 46 || az > 8) ? 0.4 : 1;         /* East Isle */
       if (cx > 38 && cx < 44 && cz > -20 && cz < -16) h = 0.9;                                 /* Star Rock */
       if (cx < -36 && cx > -48 && az < 8) h = (cx > -38 || cx < -46 || az > 6) ? 0.4 : 1;      /* Word Islet */
-      return h;
+      return bigLand(cx, cz, h);
+    }
+    /* The big land round the old island: a wide rounded square, with the two bays left as water so the islets stay islands. */
+    function bigLand(cx, cz, h){
+      var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (58 + 2 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (60 + 2 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
+      if (h >= 0) return h;
+      if (e >= 1) return h;
+      if (az < 14 && ax > 21) return h;                                                         /* the bays */
+      if (cx > 30 && cx < 52 && cz > -24 && cz < -10) return h;                                 /* water round Star Rock */
+      return e > 0.8 || (az < 17 && ax > 21) ? 0.4 : 1;
     }
     function heights(){
       var i, j;
@@ -68,7 +83,34 @@
         { t: 'lamp', x: -5.6, z: 5.4, s: 1 }, { t: 'lamp', x: 5.6, z: 5.4, s: 1 }, { t: 'lamp', x: -5.6, z: -6.4, s: 1 }, { t: 'lamp', x: 5.6, z: -6.4, s: 1 },
         { t: 'lamp', x: 18.4, z: -7.6, s: 1 }, { t: 'lamp', x: -18.4, z: -7.6, s: 1 }, { t: 'lamp', x: 37, z: -3.4, s: 1 },
         { t: 'gift', x: -2.5, z: 0.3, s: 1, c: 0 }, { t: 'gift', x: 2.4, z: 0.1, s: 0.9, c: 1 }, { t: 'gift', x: -1.3, z: 1, s: 0.8, c: 2 }, { t: 'gift', x: 1.5, z: 1.1, s: 1.05, c: 3 });
+      bigDecor(out);
       return (DECOR = out);
+    }
+    function bigDecor(out){
+      var r = lcg(29), tries = 0, a, d, x, z, i, n0 = out.length;
+      function clear(x, z, gap){
+        var h = groundAt(x, z);
+        if (h !== 1 || groundAt(x + 1.6, z) !== 1 || groundAt(x - 1.6, z) !== 1 || groundAt(x, z + 1.6) !== 1 || groundAt(x, z - 1.6) !== 1) return false;
+        if (Math.abs(x) < 30 && Math.abs(z) < 26) return false;                                   /* the old island keeps its own trees */
+        if (Math.abs(x - VILLAGE.x) < 20 && Math.abs(z - VILLAGE.z) < 9) return false;
+        if (Math.abs(x - PARK.x) < 19 && Math.abs(z - PARK.z) < 11) return false;
+        if (GEMS.some(function(g){ return Math.abs(x - g[0]) < 2.4 && Math.abs(z - g[1]) < 2.4; })) return false;
+        if (NPC_HOMES.some(function(g){ return Math.abs(x - g[0]) < 3 && Math.abs(z - g[1]) < 3; })) return false;
+        if (Math.abs(x) < 2.5 || Math.abs(z) < 2.5) return false;                                 /* the long paths */
+        return !out.some(function(o){ var dx = o.x - x, dz = o.z - z; return dx * dx + dz * dz < gap * gap; });
+      }
+      while (out.length < n0 + 64 && tries++ < 6000){ x = Math.round((r() * 2 - 1) * 56 * 10) / 10; z = Math.round((r() * 2 - 1) * 58 * 10) / 10; if (clear(x, z, 4.2)) out.push({ t: 'pine', x: x, z: z, s: 0.9 + Math.round(r() * 60) / 100 }); }
+      n0 = out.length; tries = 0;
+      while (out.length < n0 + 18 && tries++ < 3000){ x = Math.round((r() * 2 - 1) * 56 * 10) / 10; z = Math.round((r() * 2 - 1) * 58 * 10) / 10; if (clear(x, z, 3)) out.push({ t: 'rock', x: x, z: z, s: 0.5 + Math.round(r() * 50) / 100 }); }
+      n0 = out.length; tries = 0;
+      while (out.length < n0 + 20 && tries++ < 3000){ x = Math.round((r() * 2 - 1) * 56 * 10) / 10; z = Math.round((r() * 2 - 1) * 58 * 10) / 10; if (clear(x, z, 2.6)) out.push({ t: 'bush', x: x, z: z, s: 0.8 + Math.round(r() * 50) / 100 }); }
+      /* the Snow Village: houses round a little square with lamps */
+      [[-14, -48], [-6, -50], [6, -50], [14, -48]].forEach(function(q){ out.push({ t: 'house', x: VILLAGE.x + q[0], z: q[1], s: 1 }); });
+      [[-10, -40], [10, -40], [-3.5, -40], [3.5, -40]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
+      out.push({ t: 'gift', x: -1.6, z: -44.6, s: 1.1, c: 1 }, { t: 'gift', x: 1.4, z: -44.2, s: 0.9, c: 2 });
+      /* the Trick Park: blocks to jump up, for super jumps and flips */
+      for (i = 0; i < PARK_STEPS.length; i++) out.push({ t: 'step', x: PARK_STEPS[i][0], z: PARK_STEPS[i][1], h: PARK_STEPS[i][2], s: PARK_STEPS[i][3] });
+      [[-14, 32], [14, 32], [-14, 47], [14, 47]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
     }
     /* The things you cannot walk through, as boxes: [x0, x1, z0, z1, y0, y1]. */
     function solids(){
@@ -76,7 +118,9 @@
       SOLID = [[TREE.x - 1.5, TREE.x + 1.5, TREE.z - 1.5, TREE.z + 1.5, 0, 9]];
       HILL.steps.forEach(function(s){ SOLID.push([HILL.x - 1, HILL.x + 1, s[0] - 0.5, s[0] + 0.5, s[1], s[1] + 0.5]); });
       decor().forEach(function(o){
-        var y = groundAt(o.x, o.z), w = o.t === 'pine' ? 0.5 * o.s : o.t === 'bush' ? 0.5 * o.s : o.t === 'rock' ? o.s : o.t === 'lamp' ? 0.22 : o.t === 'house' ? 1.6 : o.t === 'chest' ? 0.8 : 0.46 * o.s;
+        var y = groundAt(o.x, o.z);
+        if (o.t === 'step'){ SOLID.push([o.x - o.s / 2, o.x + o.s / 2, o.z - o.s / 2, o.z + o.s / 2, y, y + o.h]); return; }
+        var w = o.t === 'pine' ? 0.5 * o.s : o.t === 'bush' ? 0.5 * o.s : o.t === 'rock' ? o.s : o.t === 'lamp' ? 0.22 : o.t === 'house' ? 1.6 : o.t === 'chest' ? 0.8 : 0.46 * o.s;
         var top = o.t === 'pine' ? 4 : o.t === 'bush' ? 0.75 * o.s : o.t === 'rock' ? o.s * 1.15 : o.t === 'lamp' ? 3 : o.t === 'house' ? 5 : o.t === 'chest' ? 0.9 : 0.6 * o.s;
         SOLID.push([o.x - w, o.x + w, o.z - w, o.z + w, y, y + top]);
       });
@@ -121,6 +165,15 @@
       return false;
     }
     function turnTo(a, b, k){ var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * Math.min(1, k); }
+    /* ---------- tricks: flips, super jumps, rolls and side steps ---------- */
+    var TRICK_T = { flip: 0.62, back: 0.66, sup: 1.05, roll: 0.5, side: 0.3 };
+    var ACT_T = { hi5: 1.3, dance: 4.5, arm: 14, cheer: 1.6 };
+    function tricks(g, p, c, m){
+      var on = p.ground || p.coy > 0, dir;
+      if (c.sup){ c.sup = false; if (on){ p.vy = JUMP * 1.6; p.ground = false; p.coy = 0; p.air = 0; p.dbl = false; p.trick = { k: 'sup', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'sup' }); } }
+      if (c.roll){ c.roll = false; if (p.ground && !(p.roll > 0)){ if (m > 0.2) p.yaw = Math.atan2(c.mx, c.mz); p.roll = 0.42; p.trick = { k: 'roll', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'roll' }); } }
+      if (c.side){ dir = c.side; c.side = 0; if (p.ground && !(p.dash > 0)){ p.dash = 0.2; p.dvx = (c.sx != null ? c.sx : -Math.cos(p.yaw) * dir) * 11; p.dvz = (c.sz != null ? c.sz : Math.sin(p.yaw) * dir) * 11; c.sx = c.sz = null; p.trick = { k: 'side', t: 0, d: dir }; g.ev.push({ k: 'trick', p: p.id, t: 'side' }); } }
+    }
     /* One player, one small step of time: walk, bump into things, jump, fall, and pop back to dry land after a splash. */
     function stepPlayer(g, p, dt){
       var c = p.ctl, m = Math.sqrt(c.mx * c.mx + c.mz * c.mz), k = Math.min(1, dt * 12), tx, tz, nx, nz, f, sp;
@@ -129,12 +182,27 @@
         if (p.dead <= 0){ p.x = p.safe.x; p.y = p.safe.y; p.z = p.safe.z; p.vx = p.vy = p.vz = 0; p.ground = true; p.dead = 0; g.ev.push({ k: 'back', p: p.id }); }
         return;
       }
-      if (m > 1){ c.mx /= m; c.mz /= m; }
+      if (m > 1){ c.mx /= m; c.mz /= m; m = 1; }
+      if (p.trick){ p.trick.t += dt; if (p.trick.t >= TRICK_T[p.trick.k]) p.trick = null; }
+      if (p.act){ p.act.t += dt; if (p.act.k === 'dance' && m > 0.5 && p.act.t > 0.5) p.act.t = 99; if (p.act.k !== 'arm' && p.act.t >= ACT_T[p.act.k]) endAct(g, p); }
+      if (p.act){ c.mx = c.mz = 0; m = 0; c.jump = c.roll = c.sup = false; c.side = 0; }
+      tricks(g, p, c, m);
       tx = c.mx * SPEED; tz = c.mz * SPEED;
+      if (p.roll > 0){ p.roll -= dt; tx = Math.sin(p.yaw) * SPEED * 1.9; tz = Math.cos(p.yaw) * SPEED * 1.9; k = Math.min(1, dt * 20); }
+      else if (p.dash > 0){ p.dash -= dt; tx = p.dvx; tz = p.dvz; k = Math.min(1, dt * 30); }
+      else k = Math.min(1, dt * (m > 0.05 ? 9 : 14));          /* speeds up smoothly, stops quickly when the stick is let go */
       p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k;
       nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else p.vx = 0;
       nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else p.vz = 0;
-      if (c.jump){ p.jbuf = 0.16; c.jump = false; } else if (p.jbuf > 0) p.jbuf -= dt;
+      if (c.jump){
+        c.jump = false;
+        if (!p.ground && p.coy <= 0 && !p.dbl && p.air > 0.06){      /* a second tap in the air: a flip, and a little more height */
+          p.dbl = true; p.vy = JUMP * 0.85; p.jbuf = 0;
+          p.trick = { k: m > 0.3 ? 'flip' : 'back', t: 0 };
+          if (p.trick.k === 'back'){ p.vx -= Math.sin(p.yaw) * 2.5; p.vz -= Math.cos(p.yaw) * 2.5; }
+          g.ev.push({ k: 'trick', p: p.id, t: p.trick.k });
+        } else p.jbuf = 0.16;
+      } else if (p.jbuf > 0) p.jbuf -= dt;
       f = floorAt(g, p.x, p.z, p.y);
       if (p.ground){
         if (f < p.y - STEP){ p.ground = false; p.coy = 0.12; p.vy = 0; }
@@ -144,11 +212,11 @@
         if (p.coy > 0) p.coy -= dt;
         p.vy -= GRAV * dt; p.y += p.vy * dt; p.air += dt;
         f = floorAt(g, p.x, p.z, p.y);
-        if (p.vy <= 0 && p.y <= f){ p.y = f; p.vy = 0; p.ground = true; if (p.air > 0.25) g.ev.push({ k: 'land', p: p.id }); p.air = 0; }
+        if (p.vy <= 0 && p.y <= f){ p.y = f; p.vy = 0; p.ground = true; p.dbl = false; if (p.trick && p.trick.k !== 'roll' && p.trick.k !== 'side') p.trick = null; if (p.air > 0.25) g.ev.push({ k: 'land', p: p.id, big: p.air > 0.9 }); p.air = 0; }
       }
       if (p.jbuf > 0 && (p.ground || p.coy > 0)){ p.vy = JUMP; p.ground = false; p.coy = 0; p.jbuf = 0; p.air = 0; g.ev.push({ k: 'jump', p: p.id }); }
       sp = Math.sqrt(p.vx * p.vx + p.vz * p.vz);
-      if (sp > 0.6){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 14); if (p.ground) p.walk += sp * dt * 1.9; }
+      if (sp > 0.6 && !(p.dash > 0) && !(p.trick && p.trick.k === 'back')){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 11); if (p.ground) p.walk += sp * dt * 1.9; }
       p.speed = sp;
       if (p.ground){ probe(g, p.x, p.z, p.y); if (PS && Math.abs(PF - p.y) < 0.02){ p.safe.x = p.x; p.safe.y = p.y; p.safe.z = p.z; } }
       if (p.y < -0.45){ p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
@@ -211,7 +279,7 @@
     function newPlayer(kid, slot, o){
       var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
       o = o || {};
-      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false }, safe: { x: sp[0], y: y, z: sp[1] },
+      return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
         walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qs: [], qi: 0 };
     }
     function newGame(kids, opts, rnd){
@@ -221,9 +289,60 @@
       kids.forEach(function(k, i){ g.players.push(newPlayer(k, i, opts[k])); });
       g.need = kids.length * STAR_IDS.length + 1;
       RINGS.forEach(function(r){ g.rings.push({ id: r.id, x: r.x, z: r.z, owner: '', q: null, opts: [], gone: [true, true, true], miss: 0, wait: 0, by: {} }); });
+      g.npcs = NPC_HOMES.map(function(hm, i){ return { i: i, x: hm[0], y: groundAt(hm[0], hm[1]), z: hm[1], yaw: i, tx: hm[0], tz: hm[1], st: 'idle', wait: 1 + i * 0.4, walk: 0, speed: 0, act: null, wins: 0 }; });
       CROSS.forEach(function(c, ci){ c.lanes.forEach(function(lz, li){ g.lanes.push({ ci: ci, li: li, z: lz, st: 'idle', owner: '', n: 0, seq: [], vals: [], right: [], gone: [], miss: [], at: -1, word: '', step: 0 }); }); });
       return g;
     }
+    /* ---------- the friends from the league, out walking ---------- */
+    function npcTarget(g, n){
+      var hm = NPC_HOMES[n.i], k, a, d, x, z;
+      for (k = 0; k < 12; k++){
+        a = g.rnd() * 6.2832; d = 3 + g.rnd() * 11; x = hm[0] + Math.cos(a) * d; z = hm[1] + Math.sin(a) * d;
+        if (groundAt(x, z) >= 0.9 && groundAt(x, z) <= 1 && !blockedAt(null, x, z, groundAt(x, z))){ n.tx = x; n.tz = z; return; }
+      }
+      n.tx = hm[0]; n.tz = hm[1];
+    }
+    function stepNpc(g, n, dt){
+      var near = null, nd = 1e9, i, p, dx, dz, d, sp, nx, nz, f;
+      for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (p.dead > 0) continue; d = Math.sqrt((p.x - n.x) * (p.x - n.x) + (p.z - n.z) * (p.z - n.z)); if (d < nd){ nd = d; near = p; } }
+      n.speed = 0;
+      if (n.act){ n.act.t += dt; if (near && n.act.k !== 'cheer' && n.act.k !== 'sad') n.yaw = turnTo(n.yaw, Math.atan2(near.x - n.x, near.z - n.z), dt * 8); if (n.act.k !== 'arm' && n.act.t >= (ACT_T[n.act.k] || 1.6)) n.act = null; return; }
+      if (near && nd < 3.6){ n.st = 'meet'; n.yaw = turnTo(n.yaw, Math.atan2(near.x - n.x, near.z - n.z), dt * 6); return; }
+      if (n.st === 'meet'){ n.st = 'idle'; n.wait = 0.8; }
+      if (n.st === 'idle'){ n.wait -= dt; if (n.wait <= 0){ npcTarget(g, n); n.st = 'walk'; } return; }
+      dx = n.tx - n.x; dz = n.tz - n.z; d = Math.sqrt(dx * dx + dz * dz);
+      if (d < 0.4){ n.st = 'idle'; n.wait = 1.5 + g.rnd() * 3; return; }
+      sp = n.i === 7 ? 1.3 : n.i === 0 ? 3.4 : 2.2;                           /* Sleepy Sprocket dawdles; Turbo Tilly hurries */
+      nx = n.x + dx / d * sp * dt; nz = n.z + dz / d * sp * dt; f = groundAt(nx, nz);
+      if (f < 0.3 || f > n.y + STEP || blockedAt(null, nx, nz, n.y)){ n.st = 'idle'; n.wait = 0.5; return; }
+      n.x = nx; n.z = nz; n.y = f; n.speed = sp; n.walk += sp * dt * 1.9; n.yaw = turnTo(n.yaw, Math.atan2(dx, dz), dt * 6);
+    }
+    /* The friend near enough to say hello to, or null. */
+    function meet(g, p){ var best = null, bd = 3.6, i, n, d; if (!g.npcs || !p || p.dead > 0) return null; for (i = 0; i < g.npcs.length; i++){ n = g.npcs[i]; d = Math.sqrt((p.x - n.x) * (p.x - n.x) + (p.z - n.z) * (p.z - n.z)); if (d < bd){ bd = d; best = n; } } return best; }
+    /* High five, dance or arm wrestle with a friend. Arm wrestling is a tapping race: each tap pulls one way, the friend pulls back. */
+    var NPC_PULL = [0.62, 0.5, 0.42, 0.3, 0.6, 0.48, 0.38, 0.22];
+    function startAct(g, p, n, k){
+      if (!p || !n || p.act || n.act || p.dead > 0 || !p.ground || ['hi5', 'dance', 'arm'].indexOf(k) < 0) return false;
+      p.vx = p.vz = 0; p.yaw = Math.atan2(n.x - p.x, n.z - p.z); p.trick = null;
+      p.act = { k: k, t: 0, n: n.i, pos: 0 }; n.act = { k: k, t: 0, with: p.id };
+      if (k === 'arm' || k === 'hi5'){ var dx = n.x - p.x, dz = n.z - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1, want = k === 'arm' ? 1.5 : 1.15; n.x = p.x + dx / d * want; n.z = p.z + dz / d * want; n.yaw = Math.atan2(p.x - n.x, p.z - n.z); }
+      g.ev.push({ k: 'act', p: p.id, a: k, n: n.i });
+      return true;
+    }
+    function armTap(g, p){ if (!p || !p.act || p.act.k !== 'arm' || p.act.done) return false; p.act.pos = Math.min(1, p.act.pos + 0.085); return true; }
+    function armStep(g, p, dt){
+      var A = p.act, n;
+      if (!A || A.k !== 'arm' || A.done) return;
+      if (A.t < 0.8) return;                                                  /* "Ready... go!" */
+      if (A.pos < 1) A.pos -= NPC_PULL[A.n] * dt * (1 + Math.min(1, (A.t - 0.8) / 8) * 0.5);      /* a tap that reached the end wins straight away */
+      if (A.pos >= 1 || A.pos <= -1 || A.t > 13){
+        A.done = true; A.won = A.pos > 0; n = g.npcs[A.n];
+        if (A.won) n.wins = (n.wins || 0) + 1;
+        g.ev.push({ k: 'arm', p: p.id, won: A.won, n: A.n });
+        p.act = { k: A.won ? 'cheer' : 'hi5', t: 0, n: A.n }; n.act = { k: A.won ? 'sad' : 'cheer', t: 0 };
+      }
+    }
+    function endAct(g, p){ var n = p.act && g.npcs ? g.npcs[p.act.n] : null; if (n && n.act && n.act.with === p.id) n.act = null; p.act = null; }
     function byId(g, id){ var i; for (i = 0; i < g.players.length; i++) if (g.players[i].id === id) return g.players[i]; return null; }
     function near(p, x, z, r){ var dx = p.x - x, dz = p.z - z; return dx * dx + dz * dz < r * r; }
     function has(g, p, id){ return !!g.stars[id + '|' + p.id]; }
@@ -335,7 +454,8 @@
       var loc = [], was = [], i, a, b, d0, d1;
       g.t += dt;
       for (i = 0; i < g.players.length; i++) if (g.players[i].local){ loc.push(g.players[i]); was.push([g.players[i].x, g.players[i].z]); }
-      for (i = 0; i < loc.length; i++) stepPlayer(g, loc[i], dt);
+      for (i = 0; i < loc.length; i++){ stepPlayer(g, loc[i], dt); armStep(g, loc[i], dt); }
+      if (g.npcs) for (i = 0; i < g.npcs.length; i++) stepNpc(g, g.npcs[i], dt);
       if (loc.length === 2 && loc[0].dead <= 0 && loc[1].dead <= 0){
         a = loc[0]; b = loc[1];
         d1 = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
@@ -436,6 +556,7 @@
       return { points: p, parts: parts };
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
+      VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();

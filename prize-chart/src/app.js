@@ -1400,7 +1400,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -3833,6 +3833,9 @@ function APP(boot){
     'ap-no': function(b){ apAnswer([b.getAttribute('data-id')], false); },
     'ap-all': function(){ apAnswer(reqsFor(STATE).map(function(e){ return e.id; }), true); },
     isle: function(){ isleOpen(); },
+    'isle-skin': function(b){ var k = b.getAttribute('data-k'), v = b.getAttribute('data-v') || ''; if (!IS || IS.step !== 'setup' || !KIDS[k] || (v && !ANIMALS[v])) return; V.isleSkin = V.isleSkin || {}; V.isleSkin[k] = v; savePrefs(); isleBuild(); },
+    'isle-do': function(b){ isleDo(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
+    'isle-arm': function(){ isleArm(); },
     'isle-ans': function(b){ isleAns(+b.getAttribute('data-slot') || 0, +b.getAttribute('data-j') || 0); },
     'isle-who': function(b){ if (IS && IS.step === 'setup'){ IS.who = String(b.getAttribute('data-v') || '').split(',').filter(function(k){ return !!KIDS[k]; }); if (!IS.who.length) IS.who = ['harry']; isleBuild(); } },
     'isle-pick': function(b){ var v = b.getAttribute('data-v'); if (IS && IS.step === 'setup' && ISLANDS[v]){ IS.island = v; V.isleLast = v; savePrefs(); isleBuild(); } },
@@ -4168,6 +4171,7 @@ function APP(boot){
     if (p.sound === false) V.sound = false;
     if (p.isleLv && typeof p.isleLv === 'object') Object.keys(p.isleLv).forEach(function(k){ if (/^(harry|effie)\|(ice|jungle|volcano)$/.test(k) && isNum(p.isleLv[k])) V.isleLv[k] = Math.max(1, Math.min(9, Math.round(p.isleLv[k]))); });
     if (typeof p.isleLast === 'string') V.isleLast = p.isleLast;
+    if (p.isleSkin && typeof p.isleSkin === 'object'){ V.isleSkin = {}; ['harry', 'effie'].forEach(function(k){ var v = p.isleSkin[k]; if (typeof v === 'string' && /^[a-z]{0,10}$/.test(v)) V.isleSkin[k] = v; }); }
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();
     if (hotData && isNum(hotData.ts) && (!st || !isNum(st.ts) || hotData.ts > st.ts)) st = hotData;

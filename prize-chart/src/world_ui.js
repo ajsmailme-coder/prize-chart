@@ -3,7 +3,7 @@
      Everything on the island is made of boxes. The numbers and letters are painted onto one sheet and stuck on as labels. */
   var IS = null, IG = null;
   var IMC = new Float32Array(16), IMS = [], IMP = 0;
-  var IB = { n: 0, max: 1100, m: new Float32Array(17600), c: new Float32Array(6600), v: null };      /* this frame's boxes: where, then colour, glow, see-through and shadow */
+  var IB = { n: 0, max: 2400, m: new Float32Array(38400), c: new Float32Array(14400), v: null };      /* this frame's boxes: where, then colour, glow, see-through and shadow */
   var IL = { n: 0, max: 200, m: new Float32Array(3200), c: new Float32Array(400), v: null };          /* this frame's labels: where, then which label and see-through */
   var ICOL = { harry: [0.05, 0.66, 0.44], effie: [0.56, 0.4, 0.96] }, IHEX = { harry: '#0EA571', effie: '#8B61F2' };
   var IPITCH = 0.7, IFOV = 0.8, ISUN = [0.416, 0.786, 0.462];
@@ -207,6 +207,9 @@
       } else if (o.t === 'house'){
         box(o.x, y + 1.2, o.z, 3, 2.4, 2.8, [0.98, 0.93, 0.82]); box(o.x, y + 2.75, o.z, 3.5, 0.7, 3.3, [0.86, 0.3, 0.3], P.cap); box(o.x, y + 3.4, o.z, 2.3, 0.6, 2.2, [0.86, 0.3, 0.3], P.cap); box(o.x, y + 4, o.z, 1.1, 0.6, 1.1, [0.86, 0.3, 0.3], P.cap);
         box(o.x - 0.2, y + 0.75, o.z + 1.42, 0.8, 1.5, 0.1, [0.14, 0.28, 1]); box(o.x + 0.95, y + 1.5, o.z + 1.42, 0.6, 0.6, 0.1, [1, 0.86, 0.4]);
+      } else if (o.t === 'step'){
+        col = [[1, 0.56, 0.32], [0.32, 0.62, 1], [0.5, 0.84, 0.42], [1, 0.8, 0.3], [0.78, 0.52, 0.96]][Math.round(o.h * 1.7) % 5];
+        box(o.x, y + o.h / 2, o.z, o.s, o.h, o.s, col, P.snow ? P.cap : mul(col, 1.12), 0);
       } else if (o.t === 'chest'){ box(o.x, y + 0.4, o.z, 1.5, 0.8, 1, [0.55, 0.36, 0.2]); box(o.x, y + 0.86, o.z, 1.56, 0.16, 1.06, [1, 0.78, 0.24]); box(o.x, y + 0.5, o.z + 0.52, 0.26, 0.3, 0.06, [1, 0.78, 0.24]); }
     });
     /* a blue ring of blocks at each place to answer questions */
@@ -220,8 +223,103 @@
 
   /* ---------- things that move: drawn fresh every frame ---------- */
   function isleEase(u){ var c = 1.70158; u = Math.max(0, Math.min(1, u)) - 1; return 1 + (c + 1) * u * u * u + c * u * u; }           /* overshoots a little, then settles */
-  function isleLook(kid){ var l = lookOf(kid), c = COLS[kid][l.col] || COLS[kid][0]; return { col: l.col || 0, a: isleHex(c[1]), b: isleHex(c[2] || '#f6dfc2'), wear: l.wear || {} }; }
-  function isleLookOf(kid, lk){ var c = COLS[kid][lk && lk.col] || COLS[kid][0], w = (lk && lk.wear && typeof lk.wear === 'object') ? lk.wear : {}; return { col: 0, a: isleHex(c[1]), b: isleHex(c[2] || '#f6dfc2'), wear: { hat: String(w.hat || ''), neck: String(w.neck || ''), face: String(w.face || '') } }; }
+  function isleLook(kid){ var l = lookOf(kid), c = COLS[kid][l.col] || COLS[kid][0], sk = (V.isleSkin || {})[kid]; return { col: l.col || 0, a: isleHex(c[1]), b: isleHex(c[2] || '#f6dfc2'), wear: l.wear || {}, skin: ANIMALS[sk] ? sk : '' }; }
+  function isleLookOf(kid, lk){ var c = COLS[kid][lk && lk.col] || COLS[kid][0], w = (lk && lk.wear && typeof lk.wear === 'object') ? lk.wear : {}; return { col: 0, a: isleHex(c[1]), b: isleHex(c[2] || '#f6dfc2'), wear: { hat: String(w.hat || ''), neck: String(w.neck || ''), face: String(w.face || '') }, skin: lk && ANIMALS[lk.skin] ? lk.skin : '' }; }
+  /* ---------- animals to play as, instead of Rocket or Twinkle ---------- */
+  var ANIMALS = {
+    chicken: { name: 'Chicken', icon: '🐔', fur: [1, 1, 1], belly: [0.98, 0.95, 0.88], leg: [1, 0.62, 0.15], head: [1, 1, 1] },
+    frog: { name: 'Frog', icon: '🐸', fur: [0.3, 0.74, 0.3], belly: [0.78, 0.92, 0.55], leg: [0.24, 0.64, 0.26], head: [0.3, 0.74, 0.3] },
+    cat: { name: 'Cat', icon: '🐱', fur: [1, 0.62, 0.25], belly: [1, 0.9, 0.78], leg: [0.95, 0.56, 0.2], head: [1, 0.62, 0.25] },
+    dog: { name: 'Dog', icon: '🐶', fur: [0.78, 0.56, 0.32], belly: [0.96, 0.88, 0.74], leg: [0.7, 0.48, 0.26], head: [0.8, 0.58, 0.34] },
+    panda: { name: 'Panda', icon: '🐼', fur: [0.97, 0.97, 0.97], belly: [1, 1, 1], leg: [0.12, 0.12, 0.14], head: [0.98, 0.98, 0.98] },
+    penguin: { name: 'Penguin', icon: '🐧', fur: [0.14, 0.15, 0.22], belly: [1, 1, 1], leg: [1, 0.6, 0.15], head: [0.14, 0.15, 0.22] },
+    bunny: { name: 'Bunny', icon: '🐰', fur: [0.9, 0.9, 0.94], belly: [1, 1, 1], leg: [0.86, 0.86, 0.9], head: [0.92, 0.92, 0.96] },
+    fox: { name: 'Fox', icon: '🦊', fur: [0.96, 0.46, 0.14], belly: [1, 1, 1], leg: [0.22, 0.14, 0.12], head: [0.96, 0.46, 0.14] },
+    pig: { name: 'Pig', icon: '🐷', fur: [1, 0.72, 0.78], belly: [1, 0.8, 0.84], leg: [0.98, 0.66, 0.72], head: [1, 0.74, 0.8] },
+    lion: { name: 'Lion', icon: '🦁', fur: [0.98, 0.76, 0.3], belly: [1, 0.9, 0.66], leg: [0.94, 0.7, 0.26], head: [0.98, 0.78, 0.34] },
+    monkey: { name: 'Monkey', icon: '🐵', fur: [0.5, 0.32, 0.18], belly: [0.94, 0.78, 0.6], leg: [0.46, 0.3, 0.16], head: [0.52, 0.34, 0.2] },
+    bear: { name: 'Bear', icon: '🐻', fur: [0.56, 0.36, 0.2], belly: [0.82, 0.64, 0.44], leg: [0.5, 0.32, 0.18], head: [0.58, 0.38, 0.22] },
+    unicorn: { name: 'Unicorn', icon: '🦄', fur: [1, 0.97, 1], belly: [1, 0.92, 0.98], leg: [0.98, 0.9, 0.98], head: [1, 0.97, 1] },
+    capybara: { name: 'Capybara', icon: '🦫', fur: [0.66, 0.46, 0.3], belly: [0.74, 0.55, 0.38], leg: [0.5, 0.34, 0.22], head: [0.68, 0.48, 0.32] },
+    dino: { name: 'Dinosaur', icon: '🦖', fur: [0.16, 0.66, 0.6], belly: [0.82, 0.95, 0.72], leg: [0.12, 0.56, 0.5], head: [0.18, 0.7, 0.62] }
+  };
+  var ANIMAL_ORDER = ['chicken', 'frog', 'cat', 'dog', 'panda', 'penguin', 'bunny', 'fox', 'pig', 'lion', 'monkey', 'bear', 'unicorn', 'dino', 'capybara'];
+  var RAINBOW = [[0.95, 0.3, 0.35], [1, 0.6, 0.2], [1, 0.86, 0.3], [0.35, 0.8, 0.4], [0.3, 0.6, 1], [0.6, 0.4, 0.95]];
+  /* One animal, drawn in the character's own space (feet at 0, facing +z). Gives back the height of the top of the head, for hats. */
+  function isleAnimal(id, a, aL, aR, blink, t, sp){
+    var A = ANIMALS[id], f = A.fur, b = A.belly, lg = A.leg, hd = A.head, dark = [0.12, 0.1, 0.16], pink = [1, 0.62, 0.7], hy = 1.46, hz = 0.32, top = 1.78, i, wag = Math.sin(t * (sp > 0.5 ? 14 : 5)) * 0.5;
+    function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igS(sx, sy, sz); igBox(c); igPop(); }
+    function foot(x, rx, c, w, l){ igPush(); igT(x, 0.52, 0); igRX(rx); igCube(0, -0.48, 0.05, w || 0.24, 0.1, l || 0.32, c); igPop(); }
+    function hand(x, rx, rz, c){ igPush(); igT(x, 1.08, 0); igRX(rx); igRZ(rz); igCube(0, -0.5, 0, 0.2, 0.14, 0.2, c); igPop(); }
+    function ears(y, x, sx, sy, sz, c, inner, tilt){ [-1, 1].forEach(function(k){ igPush(); igT(k * x, y, -0.02); igRZ(-k * (tilt || 0)); igCube(0, sy / 2, 0, sx, sy, sz, c); if (inner) igCube(0, sy / 2, 0.03, sx * 0.55, sy * 0.7, sz * 0.6, inner); igPop(); }); }
+    function tail(y, c, len, up, end){ igPush(); igT(0, y, -0.24); igRY(wag * 0.6); igRX(-(up || 0.6)); igCube(0, 0, -len / 2, 0.14, 0.14, len, c); if (end) igCube(0, 0, -len, 0.22, 0.22, 0.24, end); igPop(); }
+    /* legs and feet */
+    if (id === 'chicken'){ limb(-0.14, 0.5, 0, a, 0, 0.08, 0.46, 0.08, lg); limb(0.14, 0.5, 0, -a, 0, 0.08, 0.46, 0.08, lg); foot(-0.14, a, lg, 0.26, 0.3); foot(0.14, -a, lg, 0.26, 0.3); }
+    else if (id === 'frog'){ limb(-0.2, 0.5, 0, a, -0.15, 0.2, 0.46, 0.22, lg); limb(0.2, 0.5, 0, -a, 0.15, 0.2, 0.46, 0.22, lg); foot(-0.26, a, lg, 0.36, 0.42); foot(0.26, -a, lg, 0.36, 0.42); }
+    else { limb(-0.16, 0.52, 0, a, 0, 0.22, 0.46, 0.24, lg); limb(0.16, 0.52, 0, -a, 0, 0.22, 0.46, 0.24, lg); foot(-0.16, a, id === 'penguin' ? lg : id === 'panda' || id === 'fox' ? lg : [lg[0] * 0.8, lg[1] * 0.8, lg[2] * 0.8]); foot(0.16, -a, id === 'penguin' ? lg : id === 'panda' || id === 'fox' ? lg : [lg[0] * 0.8, lg[1] * 0.8, lg[2] * 0.8]); }
+    /* body and arms */
+    if (id === 'chicken'){ igRound(0, 0.82, 0, 0.72, 0.62, 0.66, f); igRound(0, 0.95, -0.36, 0.36, 0.42, 0.2, [0.96, 0.96, 0.96]);
+      [-1, 1].forEach(function(k){ igPush(); igT(k * 0.38, 1.02, 0); igRZ(k * (k < 0 ? -aL : -aR) * 0.35 - k * 0.1); igCube(k * 0.06, -0.18, 0, 0.1, 0.42, 0.44, [0.95, 0.95, 0.96]); igPop(); });
+      hy = 1.32; hz = 0.24; igRound(0, hy, 0.02, 0.48, 0.48, 0.46, hd); igEyes(hy + 0.06, 0.13, hz + 0.005, blink, null, 0.85);
+      igCube(0, hy - 0.04, hz + 0.08, 0.16, 0.1, 0.16, [1, 0.75, 0.15]); igCube(0, hy - 0.16, hz + 0.02, 0.08, 0.14, 0.06, [0.92, 0.18, 0.2]);
+      [-0.1, 0, 0.1].forEach(function(x, k){ igCube(0, hy + 0.3 + (k === 1 ? 0.06 : 0), x, 0.08, 0.14, 0.1, [0.92, 0.18, 0.2]); });
+      return hy + 0.26;
+    }
+    if (id === 'capybara'){ igRound(0, 0.82, -0.04, 0.78, 0.66, 0.6, f); }
+    else if (id === 'frog'){ igRound(0, 0.82, 0, 0.78, 0.6, 0.5, f); igRound(0, 0.78, 0.22, 0.52, 0.42, 0.08, b); }
+    else if (id === 'penguin'){ igRound(0, 0.86, 0, 0.7, 0.74, 0.52, f); igRound(0, 0.84, 0.22, 0.5, 0.62, 0.1, b); }
+    else if (id === 'panda'){ igRound(0, 0.84, 0, 0.7, 0.66, 0.48, f); igCube(0, 1.06, 0, 0.72, 0.18, 0.5, lg); }
+    else { igRound(0, 0.84, 0, 0.66, 0.66, 0.46, f); igRound(0, 0.8, 0.2, 0.4, 0.46, 0.08, b); }
+    if (id === 'penguin'){ [-1, 1].forEach(function(k){ igPush(); igT(k * 0.38, 1.08, 0); igRX(k < 0 ? aL : aR); igRZ(k * 0.25 + Math.sin(t * 10) * 0.1 * k); igT(0, -0.26, 0); igS(0.08, 0.52, 0.26); igBox(f); igPop(); }); }
+    else { limb(-0.42, 1.1, 0, aL, -0.08, 0.19, 0.5, 0.21, id === 'panda' ? lg : f); limb(0.42, 1.1, 0, aR, 0.08, 0.19, 0.5, 0.21, id === 'panda' ? lg : f); hand(-0.42, aL, -0.08, id === 'panda' ? lg : id === 'monkey' || id === 'fox' ? b : lg); hand(0.42, aR, 0.08, id === 'panda' ? lg : id === 'monkey' || id === 'fox' ? b : lg); }
+    /* tails */
+    if (id === 'cat') tail(0.7, f, 0.6, 1.1, [f[0] * 0.85, f[1] * 0.85, f[2] * 0.85]);
+    else if (id === 'dog') tail(0.86, f, 0.4, 1, null);
+    else if (id === 'fox'){ igPush(); igT(0, 0.62, -0.26); igRY(wag * 0.5); igRX(-0.5); igCube(0, 0, -0.3, 0.3, 0.3, 0.6, f); igCube(0, 0, -0.66, 0.26, 0.26, 0.22, [1, 1, 1]); igPop(); }
+    else if (id === 'pig'){ igCube(0, 0.85, -0.28, 0.08, 0.08, 0.12, f); igCube(0.05, 0.92, -0.33, 0.08, 0.08, 0.08, f); }
+    else if (id === 'lion') tail(0.7, f, 0.55, 0.9, [0.55, 0.32, 0.14]);
+    else if (id === 'monkey'){ igPush(); igT(0, 0.6, -0.24); igRX(-0.3); igCube(0, 0, -0.25, 0.1, 0.1, 0.5, f); igCube(0, 0.2, -0.5, 0.1, 0.4, 0.1, f); igPop(); }
+    else if (id === 'bunny') igRound(0, 0.7, -0.28, 0.24, 0.24, 0.2, [1, 1, 1]);
+    else if (id === 'unicorn'){ igPush(); igT(0, 0.8, -0.24); igRY(wag * 0.3); igRX(0.4); for (i = 0; i < 4; i++) igCube(0, -i * 0.1, -0.1 - i * 0.06, 0.18, 0.12, 0.14, RAINBOW[i + 1]); igPop(); }
+    else if (id === 'dino'){ igPush(); igT(0, 0.6, -0.24); igRY(wag * 0.25); igCube(0, -0.06, -0.3, 0.32, 0.3, 0.6, f); igCube(0, -0.14, -0.7, 0.2, 0.2, 0.4, f); igPop(); for (i = 0; i < 4; i++) igCube(0, 1.18 - i * 0.18 + 0.22, -0.26 - i * 0.04, 0.06, 0.16, 0.14, [1, 0.6, 0.2]); }
+    else if (id === 'bear' || id === 'panda') igRound(0, 0.72, -0.26, 0.16, 0.16, 0.12, f);
+    /* heads */
+    if (id === 'capybara'){
+      hy = 1.4; igRound(0, hy, 0.04, 0.7, 0.56, 0.66, hd); igRound(0, hy - 0.06, 0.36, 0.52, 0.42, 0.3, hd); igCube(0, hy + 0.02, 0.52, 0.36, 0.12, 0.02, [0.3, 0.2, 0.14]);
+      igCube(-0.07, hy - 0.02, 0.525, 0.05, 0.06, 0.02, [0.12, 0.08, 0.06]); igCube(0.07, hy - 0.02, 0.525, 0.05, 0.06, 0.02, [0.12, 0.08, 0.06]); igCube(0, hy - 0.2, 0.52, 0.16, 0.03, 0.02, [0.25, 0.16, 0.1]);
+      [-1, 1].forEach(function(k){ igCube(k * 0.2, hy + 0.12, 0.38, 0.1, 0.05 * Math.max(0.3, blink), 0.02, [0.12, 0.08, 0.06]); igCube(k * 0.26, hy + 0.3, -0.06, 0.12, 0.1, 0.08, [0.5, 0.34, 0.22]); });
+      igRound(0, hy + 0.38, 0.02, 0.26, 0.22, 0.26, [1, 0.56, 0.1]); igCube(0.02, hy + 0.52, 0.02, 0.04, 0.08, 0.04, [0.3, 0.55, 0.2]); igCube(0.08, hy + 0.53, 0.02, 0.1, 0.03, 0.06, [0.3, 0.7, 0.25]);
+      return hy + 0.5;
+    }
+    if (id === 'frog'){ hy = 1.34; igRound(0, hy, 0.02, 0.84, 0.48, 0.62, hd); [-1, 1].forEach(function(k){ igRound(k * 0.22, hy + 0.3, 0.12, 0.26, 0.22, 0.24, hd); igCube(k * 0.22, hy + 0.32, 0.245, 0.16, 0.14 * Math.max(0.2, blink), 0.02, [1, 1, 1]); igCube(k * 0.22, hy + 0.31, 0.26, 0.08, 0.1 * Math.max(0.2, blink), 0.02, dark); });
+      igCube(0, hy - 0.1, 0.335, 0.5, 0.04, 0.02, [0.85, 0.35, 0.4]); igCube(-0.25, hy - 0.08, 0.335, 0.05, 0.05, 0.02, [0.85, 0.35, 0.4]); igCube(0.25, hy - 0.08, 0.335, 0.05, 0.05, 0.02, [0.85, 0.35, 0.4]); return hy + 0.45; }
+    igRound(0, hy, 0, 0.7, 0.62, 0.62, hd);
+    if (id === 'lion'){ igRound(0, hy, -0.08, 0.98, 0.9, 0.5, [0.66, 0.38, 0.16]); igRound(0, hy, 0, 0.66, 0.6, 0.62, hd); }
+    if (id === 'panda'){ igCube(-0.17, hy + 0.06, hz - 0.005, 0.2, 0.22, 0.02, lg); igCube(0.17, hy + 0.06, hz - 0.005, 0.2, 0.22, 0.02, lg); }
+    if (id === 'penguin') igRound(0, hy - 0.02, 0.22, 0.52, 0.48, 0.2, b);
+    if (id === 'monkey') igRound(0, hy - 0.04, 0.24, 0.5, 0.44, 0.16, b);
+    igEyes(hy + 0.08, 0.16, hz + (id === 'penguin' || id === 'monkey' ? 0.02 : 0), blink, id === 'unicorn' ? [0.5, 0.3, 0.8] : id === 'cat' || id === 'fox' ? [0.3, 0.55, 0.2] : null);
+    /* muzzles, noses and beaks */
+    if (id === 'penguin'){ igCube(0, hy - 0.06, hz + 0.1, 0.16, 0.08, 0.16, [1, 0.62, 0.15]); }
+    else if (id === 'pig'){ igRound(0, hy - 0.08, hz + 0.06, 0.26, 0.2, 0.08, [0.96, 0.55, 0.62]); igCube(-0.05, hy - 0.08, hz + 0.1, 0.04, 0.06, 0.02, [0.6, 0.3, 0.34]); igCube(0.05, hy - 0.08, hz + 0.1, 0.04, 0.06, 0.02, [0.6, 0.3, 0.34]); }
+    else if (id === 'dino'){ igRound(0, hy - 0.12, hz + 0.1, 0.56, 0.28, 0.26, hd); for (i = -2; i <= 2; i++) igCube(i * 0.09, hy - 0.22, hz + 0.23, 0.05, 0.06, 0.02, [1, 1, 1]); }
+    else { var mz = (id === 'dog' || id === 'bear' || id === 'fox' || id === 'lion') ? 0.14 : 0.06; igRound(0, hy - 0.1, hz + mz / 2, 0.32, 0.22, mz + 0.04, id === 'cat' || id === 'bunny' || id === 'unicorn' ? hd : b); igCube(0, hy - 0.03, hz + mz + 0.03, 0.12, 0.08, 0.04, id === 'cat' || id === 'bunny' || id === 'unicorn' ? pink : dark); igCube(0, hy - 0.17, hz + mz + 0.02, 0.12, 0.03, 0.02, dark); }
+    if (id === 'cat'){ [-1, 1].forEach(function(k){ igCube(k * 0.3, hy - 0.08, hz + 0.05, 0.22, 0.02, 0.02, dark); igCube(k * 0.3, hy - 0.13, hz + 0.05, 0.22, 0.02, 0.02, dark); }); igCube(0, hy + 0.28, hz - 0.005, 0.06, 0.08, 0.02, [0.85, 0.45, 0.12]); }
+    if (id === 'bunny') igCube(0, hy - 0.22, hz + 0.06, 0.1, 0.08, 0.02, [1, 1, 1]);
+    if (id === 'dog' && sp > 0.5) igCube(0.04, hy - 0.26, hz + 0.12, 0.1, 0.14, 0.04, [0.95, 0.45, 0.5]);
+    /* ears, horns and manes */
+    if (id === 'cat') ears(hy + 0.26, 0.22, 0.2, 0.22, 0.12, f, pink, 0.2);
+    else if (id === 'fox'){ ears(hy + 0.26, 0.22, 0.22, 0.26, 0.12, f, [1, 1, 1], 0.15); igCube(-0.25, hy + 0.5, -0.02, 0.12, 0.08, 0.12, dark); igCube(0.25, hy + 0.5, -0.02, 0.12, 0.08, 0.12, dark); }
+    else if (id === 'bunny'){ [-1, 1].forEach(function(k){ igPush(); igT(k * 0.15, hy + 0.28, -0.04); igRZ(-k * 0.12 + (k > 0 ? Math.sin(t * 3) * 0.12 : 0)); igCube(0, 0.32, 0, 0.16, 0.64, 0.1, hd); igCube(0, 0.32, 0.04, 0.08, 0.5, 0.04, pink); igPop(); }); top = hy + 0.32; }
+    else if (id === 'dog'){ [-1, 1].forEach(function(k){ igPush(); igT(k * 0.38, hy + 0.16, 0); igRZ(k * (0.15 + Math.sin(t * 6) * 0.08 * Math.min(1, sp))); igCube(0, -0.2, 0, 0.12, 0.42, 0.26, [0.5, 0.32, 0.18]); igPop(); }); }
+    else if (id === 'panda' || id === 'bear') ears(hy + 0.26, 0.26, 0.2, 0.16, 0.12, id === 'panda' ? lg : f, id === 'bear' ? b : null, 0);
+    else if (id === 'pig') ears(hy + 0.24, 0.24, 0.18, 0.14, 0.12, f, null, 0.5);
+    else if (id === 'monkey'){ igRound(-0.4, hy + 0.04, 0, 0.12, 0.24, 0.24, b); igRound(0.4, hy + 0.04, 0, 0.12, 0.24, 0.24, b); }
+    else if (id === 'lion') ears(hy + 0.3, 0.26, 0.16, 0.12, 0.1, hd, null, 0);
+    else if (id === 'unicorn'){ for (i = 0; i < 4; i++) igCube(0, hy + 0.36 + i * 0.1, 0.16 + i * 0.03, 0.14 - i * 0.025, 0.1, 0.14 - i * 0.025, [1, 0.82, 0.3], 0.35); for (i = 0; i < 5; i++) igCube(0, hy + 0.26 - i * 0.14, -0.32 - (i > 1 ? 0.03 : 0), 0.22, 0.16, 0.12, RAINBOW[i]); ears(hy + 0.26, 0.22, 0.14, 0.18, 0.1, hd, pink, 0.1); top = hy + 0.32; }
+    else if (id === 'dino'){ for (i = 0; i < 3; i++) igCube(0, hy + 0.34 - i * 0.02, 0.12 - i * 0.18, 0.06, 0.16, 0.14, [1, 0.6, 0.2]); }
+    return id === 'bunny' || id === 'unicorn' ? top : hy + 0.32;
+  }
   function isleStar(x, y, z, s, spin, c, glow){
     igPush(); igT(x, y, z); igRY(spin);
     igPush(); igS(s, s, s * 0.3); igBox(c, glow, 1, true); igPop();
@@ -236,39 +334,136 @@
     else if (id === 'crown'){ igCube(0, y + 0.07, 0, 0.6, 0.14, 0.56, gold, 0.25); igCube(-0.22, y + 0.22, 0.2, 0.14, 0.18, 0.14, gold, 0.25); igCube(0.22, y + 0.22, 0.2, 0.14, 0.18, 0.14, gold, 0.25); igCube(0, y + 0.24, 0.2, 0.14, 0.22, 0.14, gold, 0.25); igCube(-0.22, y + 0.22, -0.2, 0.14, 0.18, 0.14, gold, 0.25); igCube(0.22, y + 0.22, -0.2, 0.14, 0.18, 0.14, gold, 0.25); }
   }
   /* A block character: Harry's reindeer or Effie's fairy, in the colours and hat they chose on their chart. */
+  var AV = 0.74;            /* the children are drawn a bit smaller than before, so the island feels bigger round them */
+  /* A rounded block: a middle box with two slimmer ones across it, so the corners look softened. */
+  function igRound(x, y, z, sx, sy, sz, c, glow, alpha){ igCube(x, y, z, sx, sy * 0.8, sz * 0.8, c, glow, alpha); igCube(x, y, z, sx * 0.8, sy, sz * 0.8, c, glow, alpha); igCube(x, y, z, sx * 0.8, sy * 0.8, sz, c, glow, alpha); }
+  /* Eyes with a white, a coloured middle and a shine, on the front of a head (front face at z). */
+  function igEyes(y, dx, z, blink, iris, big){
+    var s2 = big || 1, b = Math.max(0.15, blink);
+    [-1, 1].forEach(function(k){ igCube(k * dx, y, z, 0.15 * s2, 0.17 * s2 * b, 0.02, [1, 1, 1]); igCube(k * dx, y - 0.01, z + 0.012, 0.09 * s2, 0.11 * s2 * b, 0.02, iris || [0.12, 0.1, 0.2]); if (blink > 0.5) igCube(k * dx + 0.025 * s2, y + 0.035 * s2, z + 0.022, 0.035 * s2, 0.035 * s2, 0.01, [1, 1, 1], 0.6); });
+  }
+  /* How a trick turns the whole body: flips round the middle, the super jump spins, a roll tucks into a ball, a side step leans. */
+  function igTrick(tr){
+    var e, d;
+    if (!tr) return 0;
+    e = Math.max(0, Math.min(1, tr.t / (ISLE.TRICK_T[tr.k] || 1))); e = e * e * (3 - 2 * e);
+    if (tr.k === 'flip'){ igT(0, 0.95, 0); igRX(e * 6.2832); igT(0, -0.95, 0); }
+    else if (tr.k === 'back'){ igT(0, 0.95, 0); igRX(-e * 6.2832); igT(0, -0.95, 0); }
+    else if (tr.k === 'sup'){ igRY(e * 12.566); }
+    else if (tr.k === 'roll'){ igT(0, 0.55, 0); igRX(e * 12.566); igS(1, 0.72, 1); igT(0, -0.55, 0); }
+    else if (tr.k === 'side'){ d = tr.d || 1; igRZ(-d * Math.sin(e * Math.PI) * 0.38); }
+    return e;
+  }
+  /* Arms for what a character is doing with a friend: [left, right] swing, and how far the body bobs. */
+  function actPose(A, t, a, up, arm){
+    var u, out = { l: up ? arm : -a, r: up ? arm : a, bob: 0, turn: 0, lean: 0 };
+    if (!A) return out;
+    u = A.t;
+    if (A.k === 'hi5'){ out.r = u < 0.35 ? -2.9 * u / 0.35 : -2.9; out.l = 0; out.lean = u > 0.3 && u < 0.5 ? 0.12 : 0; }
+    else if (A.k === 'dance'){ out.l = -1.6 - Math.sin(u * 7) * 1.2; out.r = -1.6 + Math.sin(u * 7) * 1.2; out.bob = Math.abs(Math.sin(u * 7)) * 0.28; out.turn = Math.sin(u * 3.5) * 0.9 + (u % 2.2 < 0.5 ? u % 2.2 * 12.566 : 0); }
+    else if (A.k === 'arm'){ out.r = -1.5; out.l = -0.2; out.lean = 0.22; }
+    else if (A.k === 'cheer'){ out.l = out.r = -2.8; out.bob = Math.abs(Math.sin(u * 9)) * 0.45; out.turn = Math.sin(u * 8) * 0.5; }
+    else if (A.k === 'sad'){ out.l = out.r = 0.2; out.lean = 0.3; out.turn = Math.sin(u * 14) * 0.08; }
+    return out;
+  }
   function isleAvatar(p){
-    var t = IS.t, L = IS.look[p.kid], sw = Math.min(1, (p.speed || 0) / 4), a = Math.sin(p.walk) * 0.8 * sw, cheer = (IS.cheer[p.id] || 0) > t, up = cheer || !p.ground, dark = [0.12, 0.1, 0.2], cream = [0.96, 0.87, 0.76];
+    var t = IS.t, L = IS.look[p.kid], sw = Math.min(1, (p.speed || 0) / 4), a = Math.sin(p.walk) * 0.8 * sw, cheer = (IS.cheer[p.id] || 0) > t, up = cheer || (!p.ground && !p.trick), dark = [0.12, 0.1, 0.2], cream = [0.96, 0.87, 0.76];
     var yy = p.y + (cheer ? Math.abs(Math.sin(t * 9)) * 0.45 : 0) + (p.ground ? Math.abs(Math.sin(p.walk)) * 0.07 * sw + Math.sin(t * 2.2 + p.slot * 2) * 0.012 : 0);
     var sq = 1 - 0.2 * Math.max(0, 1 - (t - (IS.land[p.id] || -9)) / 0.16), blink = ((t * 0.31 + p.slot * 0.37) % 1) > 0.965 ? 0.15 : 1, fur = L.a, skin = [0.95, 0.97, 1], arm = up ? -2.75 : 0, w = L.wear, top = 1.75;
     function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igS(sx, sy, sz); igBox(c); igPop(); }
+    var P2 = actPose(p.act, t, a, up, arm), aL = P2.l, aR = P2.r, hoof = [0.3, 0.19, 0.1];
     if (p.dead > 0) return;
-    igPush(); igT(p.x, yy, p.z); igRY(p.yaw + (cheer ? Math.sin(t * 8) * 0.6 : 0)); igS(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
-    if (p.kid === 'harry'){
-      limb(-0.16, 0.52, 0, a, 0, 0.24, 0.52, 0.26, [0.3, 0.19, 0.1]); limb(0.16, 0.52, 0, -a, 0, 0.24, 0.52, 0.26, [0.3, 0.19, 0.1]);
-      igCube(0, 0.83, 0, 0.64, 0.64, 0.42, fur); igCube(0, 0.8, 0.215, 0.36, 0.42, 0.02, cream); igCube(0, 0.66, -0.24, 0.14, 0.14, 0.1, [1, 1, 1]);
-      limb(-0.42, 1.1, 0, up ? arm : -a, -0.08, 0.2, 0.54, 0.22, fur); limb(0.42, 1.1, 0, up ? arm : a, 0.08, 0.2, 0.54, 0.22, fur);
-      igCube(0, 1.46, 0, 0.7, 0.62, 0.62, fur); igCube(0, 1.36, 0.36, 0.36, 0.26, 0.14, cream); igCube(0, 1.44, 0.46, 0.15, 0.15, 0.12, [0.92, 0.16, 0.16], 0.55);
-      igCube(-0.17, 1.56, 0.315, 0.1, 0.13 * blink, 0.02, dark); igCube(0.17, 1.56, 0.315, 0.1, 0.13 * blink, 0.02, dark); igCube(0, 1.27, 0.435, 0.16, 0.03, 0.02, dark);
-      igCube(-0.4, 1.66, 0, 0.14, 0.14, 0.1, fur); igCube(0.4, 1.66, 0, 0.14, 0.14, 0.1, fur);
+    if (p.trick && p.trick.k === 'roll') yy = p.y;
+    igPush(); igT(p.x, yy + P2.bob * AV, p.z); igRY(p.yaw + (cheer ? Math.sin(t * 8) * 0.6 : 0) + P2.turn); igS(AV, AV, AV); igTrick(p.trick); if (P2.lean) igRX(P2.lean); igS(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
+    if (L.skin && ANIMALS[L.skin]) top = isleAnimal(L.skin, a, aL, aR, blink, t, p.speed || 0);
+    else if (p.kid === 'harry'){
+      limb(-0.16, 0.52, 0, a, 0, 0.22, 0.46, 0.24, fur); limb(0.16, 0.52, 0, -a, 0, 0.22, 0.46, 0.24, fur);
+      igPush(); igT(-0.16, 0.52, 0); igRX(a); igCube(0, -0.48, 0.03, 0.25, 0.1, 0.3, hoof); igPop(); igPush(); igT(0.16, 0.52, 0); igRX(-a); igCube(0, -0.48, 0.03, 0.25, 0.1, 0.3, hoof); igPop();
+      igRound(0, 0.84, 0, 0.66, 0.66, 0.46, fur); igRound(0, 0.8, 0.2, 0.38, 0.44, 0.06, cream); igCube(0, 0.7, -0.26, 0.16, 0.16, 0.12, [1, 1, 1]);
+      limb(-0.42, 1.1, 0, aL, -0.08, 0.19, 0.5, 0.21, fur); limb(0.42, 1.1, 0, aR, 0.08, 0.19, 0.5, 0.21, fur);
+      igPush(); igT(-0.42, 1.1, 0); igRX(aL); igRZ(-0.08); igCube(0, -0.52, 0, 0.22, 0.14, 0.22, cream); igPop(); igPush(); igT(0.42, 1.1, 0); igRX(aR); igRZ(0.08); igCube(0, -0.52, 0, 0.22, 0.14, 0.22, cream); igPop();
+      igRound(0, 1.48, 0, 0.72, 0.64, 0.64, fur); igRound(0, 1.36, 0.36, 0.4, 0.28, 0.16, cream); igRound(0, 1.44, 0.46, 0.17, 0.16, 0.13, [0.92, 0.16, 0.16], 0.55);
+      igEyes(1.57, 0.17, 0.325, blink, [0.25, 0.16, 0.08]); igCube(0, 1.26, 0.445, 0.14, 0.03, 0.02, dark); igCube(-0.1, 1.28, 0.44, 0.05, 0.03, 0.02, dark); igCube(0.1, 1.28, 0.44, 0.05, 0.03, 0.02, dark);
+      igCube(-0.42, 1.66, -0.02, 0.18, 0.12, 0.1, fur); igCube(0.42, 1.66, -0.02, 0.18, 0.12, 0.1, fur); igCube(-0.45, 1.66, 0.03, 0.1, 0.07, 0.02, [1, 0.72, 0.75]); igCube(0.45, 1.66, 0.03, 0.1, 0.07, 0.02, [1, 0.72, 0.75]);
       [-1, 1].forEach(function(s){ igCube(s * 0.22, 1.94, -0.05, 0.08, 0.36, 0.08, [0.45, 0.28, 0.14]); igCube(s * 0.32, 2, -0.05, 0.2, 0.08, 0.08, [0.45, 0.28, 0.14]); igCube(s * 0.4, 2.1, -0.05, 0.08, 0.18, 0.08, [0.45, 0.28, 0.14]); });
       top = 1.77;
     } else {
-      limb(-0.14, 0.5, 0, a, 0, 0.18, 0.5, 0.2, skin); limb(0.14, 0.5, 0, -a, 0, 0.18, 0.5, 0.2, skin);
-      igCube(0, 0.6, 0, 0.84, 0.3, 0.56, fur); igCube(0, 0.9, 0, 0.58, 0.5, 0.4, fur); igCube(0.12, 0.62, 0.285, 0.08, 0.08, 0.02, [1, 1, 1]); igCube(-0.2, 0.56, 0.285, 0.08, 0.08, 0.02, [1, 1, 1]);
-      limb(-0.38, 1.1, 0, up ? arm : -a, -0.1, 0.16, 0.5, 0.18, skin); limb(0.38, 1.1, 0, up ? arm : a, 0.1, 0.16, 0.5, 0.18, skin);
-      igCube(0, 1.44, 0, 0.66, 0.6, 0.6, skin);
-      igCube(0, 1.76, -0.02, 0.72, 0.14, 0.68, L.b); igCube(0, 1.5, -0.33, 0.72, 0.56, 0.1, L.b); igCube(0, 1.7, 0.31, 0.72, 0.1, 0.06, L.b); igCube(-0.42, 1.44, 0, 0.16, 0.34, 0.24, L.b); igCube(0.42, 1.44, 0, 0.16, 0.34, 0.24, L.b);
-      igCube(-0.16, 1.5, 0.305, 0.1, 0.13 * blink, 0.02, dark); igCube(0.16, 1.5, 0.305, 0.1, 0.13 * blink, 0.02, dark); igCube(0, 1.3, 0.305, 0.16, 0.03, 0.02, dark);
+      limb(-0.14, 0.5, 0, a, 0, 0.17, 0.46, 0.19, skin); limb(0.14, 0.5, 0, -a, 0, 0.17, 0.46, 0.19, skin);
+      igPush(); igT(-0.14, 0.5, 0); igRX(a); igCube(0, -0.47, 0.04, 0.2, 0.1, 0.28, L.b); igPop(); igPush(); igT(0.14, 0.5, 0); igRX(-a); igCube(0, -0.47, 0.04, 0.2, 0.1, 0.28, L.b); igPop();
+      igRound(0, 0.6, 0, 0.88, 0.32, 0.6, fur); igRound(0, 0.62, 0, 0.7, 0.4, 0.5, fur); igRound(0, 0.92, 0, 0.56, 0.5, 0.4, fur); igCube(0.12, 0.62, 0.3, 0.08, 0.08, 0.02, [1, 1, 1], 0.6); igCube(-0.2, 0.56, 0.3, 0.08, 0.08, 0.02, [1, 1, 1], 0.6); igCube(0, 0.86, 0.2, 0.3, 0.06, 0.02, [1, 0.85, 0.4], 0.3);
+      limb(-0.36, 1.1, 0, aL, -0.1, 0.15, 0.46, 0.17, skin); limb(0.36, 1.1, 0, aR, 0.1, 0.15, 0.46, 0.17, skin);
+      igPush(); igT(-0.36, 1.1, 0); igRX(aL); igRZ(-0.1); igCube(0, -0.5, 0, 0.17, 0.14, 0.17, skin); igPop(); igPush(); igT(0.36, 1.1, 0); igRX(aR); igRZ(0.1); igCube(0, -0.5, 0, 0.17, 0.14, 0.17, skin); igPop();
+      igRound(0, 1.45, 0, 0.66, 0.62, 0.6, skin);
+      igRound(0, 1.76, -0.02, 0.74, 0.16, 0.7, L.b); igRound(0, 1.5, -0.33, 0.74, 0.58, 0.12, L.b); igCube(0, 1.7, 0.31, 0.72, 0.1, 0.06, L.b); igRound(-0.42, 1.44, 0, 0.16, 0.36, 0.26, L.b); igRound(0.42, 1.44, 0, 0.16, 0.36, 0.26, L.b); igRound(0, 1.15, -0.36, 0.4, 0.3, 0.12, L.b);
+      igEyes(1.5, 0.16, 0.31, blink, [0.3, 0.42, 0.8]); igCube(0, 1.3, 0.31, 0.12, 0.03, 0.02, dark); igCube(-0.07, 1.32, 0.31, 0.05, 0.03, 0.02, dark); igCube(0.07, 1.32, 0.31, 0.05, 0.03, 0.02, dark); igCube(0, 1.4, 0.315, 0.06, 0.06, 0.02, [0.98, 0.78, 0.74]);
       igCube(-0.24, 1.36, 0.305, 0.1, 0.06, 0.02, [1, 0.62, 0.75]); igCube(0.24, 1.36, 0.305, 0.1, 0.06, 0.02, [1, 0.62, 0.75]);
-      [-1, 1].forEach(function(s){ igPush(); igT(s * 0.1, 1.08, -0.24); igRY(s * (0.5 + Math.sin(t * 16) * 0.35)); igT(s * 0.3, 0.1, 0); igS(0.56, 0.7, 0.04); igBox([0.84, 0.93, 1], 0.5, 0.72, true); igPop(); });
+      [-1, 1].forEach(function(s){ igPush(); igT(s * 0.1, 1.08, -0.24); igRY(s * (0.5 + Math.sin(t * (p.ground ? 16 : 26)) * 0.35)); igT(s * 0.3, 0.1, 0); igS(0.56, 0.7, 0.04); igBox([0.84, 0.93, 1], 0.5, 0.72, true); igPop(); igPush(); igT(s * 0.1, 0.86, -0.24); igRY(s * (0.7 + Math.sin(t * 16 + 1) * 0.3)); igT(s * 0.22, -0.05, 0); igS(0.36, 0.4, 0.04); igBox([0.9, 0.84, 1], 0.5, 0.6, true); igPop(); });
       top = 1.84;
     }
     if (w.hat) isleHat(w.hat, top);
     if (w.neck === 'scarf'){ igCube(0, 1.14, 0, 0.56, 0.12, 0.5, [0.86, 0.2, 0.22]); igCube(0.16, 0.96, 0.24, 0.14, 0.3, 0.06, [0.86, 0.2, 0.22]); }
     else if (w.neck === 'bow') igCube(0, 1.12, 0.23, 0.3, 0.12, 0.06, [0.14, 0.28, 1]);
     else if (w.neck === 'medal') igCube(0, 0.98, 0.225, 0.16, 0.16, 0.04, [1, 0.78, 0.24], 0.4);
-    if (w.face === 'shades') igCube(0, p.kid === 'harry' ? 1.56 : 1.5, 0.33, 0.56, 0.13, 0.03, [0.08, 0.08, 0.14]);
+    if (L.skin){}       /* an animal keeps its own face */
+    else if (w.face === 'shades') igCube(0, p.kid === 'harry' ? 1.56 : 1.5, 0.33, 0.56, 0.13, 0.03, [0.08, 0.08, 0.14]);
     else if (w.face === 'specs') igCube(0, p.kid === 'harry' ? 1.56 : 1.5, 0.33, 0.56, 0.05, 0.03, [1, 0.45, 0.7]);
+    igPop();
+  }
+  /* ---------- the friends from the league table, out walking ---------- */
+  var NPC_LOOK = [
+    { body: [0.92, 0.26, 0.26], head: [0.98, 0.86, 0.74], arm: [0.96, 0.96, 1], x: 'rocket' },
+    { body: [0.12, 0.66, 0.3], head: [0.16, 0.74, 0.34], arm: [0.92, 0.2, 0.2], x: 'parrot' },
+    { body: [0.74, 0.78, 0.86], head: [0.8, 0.84, 0.92], arm: [0.6, 0.64, 0.72], x: 'knight' },
+    { body: [0.56, 0.38, 0.22], head: [0.64, 0.45, 0.27], arm: [0.48, 0.32, 0.18], x: 'owl' },
+    { body: [0.62, 0.68, 0.78], head: [0.72, 0.78, 0.88], arm: [0.45, 0.5, 0.6], x: 'robot' },
+    { body: [0.96, 0.3, 0.42], head: [0.98, 0.86, 0.74], arm: [0.98, 0.86, 0.74], x: 'cup' },
+    { body: [0.56, 0.36, 0.92], head: [0.98, 0.86, 0.74], arm: [0.98, 0.86, 0.74], x: 'swirl' },
+    { body: [1, 0.78, 0.24], head: [1, 0.86, 0.42], arm: [0.7, 0.58, 0.3], x: 'sleepy' }
+  ];
+  function isleNpc(n){
+    var t = IS.t, K = NPC_LOOK[n.i], sw = Math.min(1, (n.speed || 0) / 2.5), a = Math.sin(n.walk) * 0.75 * sw, dark = [0.12, 0.1, 0.2], P2, blink, x = K.x, sleepy = x === 'sleepy', y, wob = 0;
+    function limb(lx, ly, lz, rx, rz, sx, sy, sz, c){ igPush(); igT(lx, ly, lz); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igS(sx, sy, sz); igBox(c); igPop(); }
+    P2 = actPose(n.act, t, a, false, 0); if (n.st === 'meet' && !n.act){ P2.r = -2.6 + Math.sin(t * 9) * 0.35; }       /* waves hello */
+    blink = sleepy ? 0.2 : ((t * 0.27 + n.i * 0.31) % 1) > 0.96 ? 0.15 : 1;
+    if (x === 'owl') wob = Math.sin(t * 3 + n.i) * 0.12;
+    y = n.y + P2.bob + (n.speed ? Math.abs(Math.sin(n.walk)) * 0.06 : Math.sin(t * 2 + n.i) * 0.015);
+    igPush(); igT(n.x, y, n.z); igRY(n.yaw + P2.turn); igRZ(wob); igS(0.82, 0.82, 0.82); if (P2.lean) igRX(P2.lean);
+    limb(-0.16, 0.52, 0, a, 0, 0.21, 0.46, 0.23, x === 'robot' || x === 'knight' ? K.arm : [0.25, 0.25, 0.35]); limb(0.16, 0.52, 0, -a, 0, 0.21, 0.46, 0.23, x === 'robot' || x === 'knight' ? K.arm : [0.25, 0.25, 0.35]);
+    igPush(); igT(-0.16, 0.52, 0); igRX(a); igCube(0, -0.48, 0.04, 0.24, 0.1, 0.32, x === 'parrot' || x === 'owl' ? [1, 0.7, 0.2] : [0.15, 0.15, 0.22]); igPop();
+    igPush(); igT(0.16, 0.52, 0); igRX(-a); igCube(0, -0.48, 0.04, 0.24, 0.1, 0.32, x === 'parrot' || x === 'owl' ? [1, 0.7, 0.2] : [0.15, 0.15, 0.22]); igPop();
+    if (x === 'cup'){ igRound(0, 0.95, 0, 0.7, 0.9, 0.6, K.body); igCube(0, 0.8, 0.31, 0.72, 0.14, 0.02, [1, 1, 1]); igCube(0, 1.1, 0.31, 0.72, 0.14, 0.02, [1, 1, 1]); }
+    else igRound(0, 0.84, 0, 0.64, 0.64, 0.44, K.body);
+    if (x === 'knight'){ [0, 1, 2].forEach(function(r){ [0, 1, 2, 3].forEach(function(c){ igCube(-0.18 + c * 0.12, 0.7 + r * 0.14, 0.235, 0.08, 0.08, 0.04, CONF[(r * 4 + c) % CONF.length], 0.2); }); }); }
+    if (x === 'rocket'){ igCube(0, 0.86, -0.28, 0.3, 0.5, 0.14, [0.85, 0.86, 0.95]); igCube(0, 0.52, -0.28, 0.2, 0.2 + (n.speed ? Math.sin(t * 30) * 0.06 : 0), 0.1, [1, 0.6, 0.15], 1); }
+    if (x === 'robot'){ igCube(0, 0.9, 0.235, 0.34, 0.24, 0.03, [0.1, 0.14, 0.2]); igCube(-0.08, 0.9, 0.25, 0.06, 0.06, 0.02, [1, 0.3, 0.3], (t * 2 % 1) > 0.5 ? 1 : 0.2); igCube(0.08, 0.9, 0.25, 0.06, 0.06, 0.02, [0.3, 1, 0.5], (t * 2 % 1) > 0.5 ? 0.2 : 1); }
+    limb(-0.42, 1.1, 0, P2.l, -0.1, 0.18, 0.5, 0.2, K.arm); limb(0.42, 1.1, 0, P2.r, 0.1, 0.18, 0.5, 0.2, K.arm);
+    igPush(); igT(-0.42, 1.1, 0); igRX(P2.l); igCube(0, -0.52, 0, 0.2, 0.14, 0.2, x === 'robot' || x === 'knight' ? [0.4, 0.42, 0.5] : [0.98, 0.86, 0.74]); igPop();
+    igPush(); igT(0.42, 1.1, 0); igRX(P2.r); igCube(0, -0.52, 0, 0.2, 0.14, 0.2, x === 'robot' || x === 'knight' ? [0.4, 0.42, 0.5] : [0.98, 0.86, 0.74]); igPop();
+    igPush(); igT(0, 1.48, 0); if (x === 'owl') igRZ(Math.sin(t * 1.7 + n.i) * 0.2); if (sleepy && !n.act) igRZ(0.22 + Math.sin(t * 1.2) * 0.05);
+    igRound(0, 0, 0, 0.7, 0.62, 0.62, K.head);
+    if (x === 'owl'){ igRound(-0.17, 0.06, 0.31, 0.26, 0.26, 0.03, [1, 1, 1]); igRound(0.17, 0.06, 0.31, 0.26, 0.26, 0.03, [1, 1, 1]); igCube(-0.17, 0.05, 0.33, 0.12, 0.12 * blink, 0.02, dark); igCube(0.17, 0.05, 0.33, 0.12, 0.12 * blink, 0.02, dark); igCube(0, -0.12, 0.35, 0.1, 0.12, 0.1, [1, 0.62, 0.15]); igCube(-0.28, 0.34, 0, 0.12, 0.2, 0.12, K.head); igCube(0.28, 0.34, 0, 0.12, 0.2, 0.12, K.head);
+      igCube(0, 0.06, 0.345, 0.62, 0.03, 0.02, [0.2, 0.2, 0.25]); igCube(0, 0.36, 0, 0.84, 0.05, 0.84, dark); igCube(0, 0.3, 0, 0.42, 0.12, 0.42, dark); igCube(0.36, 0.22, 0.3, 0.04, 0.22, 0.04, [1, 0.78, 0.24]); }
+    else if (x === 'robot'){ igCube(0, 0.02, 0.32, 0.5, 0.36, 0.02, [0.05, 0.65, 0.63], 0.6); igCube(-0.12, 0.06, 0.335, 0.08, 0.1 * blink, 0.02, dark); igCube(0.12, 0.06, 0.335, 0.08, 0.1 * blink, 0.02, dark); igCube(0, -0.08, 0.335, 0.2, 0.04, 0.02, dark); igCube(0, 0.42, 0, 0.05, 0.24, 0.05, [0.4, 0.42, 0.5]); igCube(0, 0.56, 0, 0.12, 0.12, 0.12, [1, 0.3, 0.3], (t % 1) > 0.5 ? 1 : 0.3); igCube(-0.38, 0, 0, 0.08, 0.2, 0.2, [0.45, 0.5, 0.6]); igCube(0.38, 0, 0, 0.08, 0.2, 0.2, [0.45, 0.5, 0.6]); }
+    else if (x === 'knight'){ igCube(0, 0.04, 0.32, 0.5, 0.06, 0.02, dark); igCube(0, -0.08, 0.32, 0.06, 0.2, 0.02, dark); igCube(0, 0.42, -0.06, 0.12, 0.26, 0.46, [0.86, 0.2, 0.22]); }
+    else {
+      igEyes(0.08, 0.16, 0.315, blink, x === 'swirl' ? [0.5, 0.2, 0.8] : null);
+      if (x === 'swirl'){ igPush(); igT(0, 0.46, 0); igRY(t * 5); igS(0.9, 0.05, 0.9); igBox([0.85, 0.7, 1], 0.6, 0.8, true); igPop(); igCube(-0.16, 0.08, 0.33, 0.04, 0.12, 0.01, [0.5, 0.2, 0.8]); }
+      igCube(0, -0.14, 0.315, 0.16, 0.03, 0.02, dark);
+      if (x === 'parrot'){ igRound(0, -0.04, 0.4, 0.18, 0.2, 0.2, [1, 0.82, 0.2]); igCube(0, -0.12, 0.44, 0.1, 0.08, 0.1, [0.25, 0.2, 0.15]); igCube(0, 0.34, 0, 0.82, 0.08, 0.72, [0.12, 0.12, 0.16]); igCube(0, 0.46, 0, 0.5, 0.18, 0.4, [0.12, 0.12, 0.16]); igCube(0, 0.46, 0.21, 0.12, 0.12, 0.02, [1, 1, 1]); igCube(0, 0.1, -0.36, 0.3, 0.5, 0.08, [0.2, 0.4, 0.95]); }
+      if (x === 'rocket'){ igRound(0, 0.04, 0, 0.82, 0.74, 0.74, [0.96, 0.96, 1], 0, 0.55); igCube(0, 0.42, 0, 0.12, 0.16, 0.12, [0.92, 0.26, 0.26]); }
+      if (x === 'cup'){ igCube(0.12, 0.62, -0.05, 0.08, 0.7, 0.08, [1, 1, 1]); igCube(0.12, 0.6, -0.05, 0.085, 0.1, 0.085, [0.96, 0.3, 0.42]); igCube(0.12, 0.8, -0.05, 0.085, 0.1, 0.085, [0.96, 0.3, 0.42]); igCube(0, 0.33, 0, 0.74, 0.06, 0.66, [0.96, 0.3, 0.42]); }
+      if (sleepy){ igCube(0, 0.36, -0.02, 0.72, 0.16, 0.68, [0.2, 0.3, 0.8]); igCube(0.1, 0.5, -0.12, 0.46, 0.16, 0.42, [0.2, 0.3, 0.8]); igCube(0.3, 0.6, -0.25, 0.2, 0.16, 0.2, [0.2, 0.3, 0.8]); igCube(0.44, 0.58, -0.36, 0.16, 0.16, 0.16, [1, 1, 1]); }
+    }
+    igPop();
+    igPop();
+    if (sleepy && !n.act && (t + n.i) % 3 < 2.2 && !still()){ var zz = (t + n.i) % 3 / 2.2; igLabel(n.x + 0.4, n.y + 2.1 + zz * 1.2, n.z, 0.5 + zz * 0.3, 'p:z', 'p', false, 1 - zz); }
+  }
+  /* The little table for arm wrestling, with the two hands in the middle leaning to whoever is winning. */
+  function isleArmTable(p, n){
+    var mx = (p.x + n.x) / 2, mz = (p.z + n.z) / 2, y = Math.min(p.y, n.y), yaw = Math.atan2(n.x - p.x, n.z - p.z), lean = Math.max(-1, Math.min(1, p.act.pos || 0));
+    igPush(); igT(mx, y, mz); igRY(yaw);
+    igCube(0, 0.42, 0, 0.7, 0.84, 0.5, [0.55, 0.36, 0.2]); igCube(0, 0.87, 0, 0.82, 0.08, 0.6, [0.72, 0.5, 0.3]);
+    igPush(); igT(0.05, 0.95, 0); igRX(lean * 0.9); igT(0, 0.25, 0); igCube(0, 0, 0, 0.22, 0.24, 0.2, [0.98, 0.86, 0.74]); igPop();
     igPop();
   }
   /* A snowman holding up an answer. k is how far it has popped up; out is how far it has sunk again. */
@@ -303,13 +498,15 @@
       return a > 0.985 ? 1 : a;
     }
     g.players.forEach(isleAvatar);
+    (g.npcs || []).forEach(function(n){ if (Math.abs(n.x - fx) < 60 && Math.abs(n.z - fz) < 60) isleNpc(n); });
+    g.players.forEach(function(p){ if (p.act && p.act.k === 'arm' && g.npcs && g.npcs[p.act.n]) isleArmTable(p, g.npcs[p.act.n]); });
     u = ghost('tree', T.x, T.z, 2.6, 7.4);
     igCube(T.x, gy + 0.7, T.z, 1, 1.4, 1, [0.45, 0.3, 0.2], 0, u);
     [[5, 0], [3.9, 1.3], [2.8, 2.6], [1.7, 3.9]].forEach(function(q, n){ igCube(T.x, gy + 1.85 + q[1], T.z, q[0], 1.3, q[0], n % 2 ? [0.08, 0.42, 0.3] : P.pine, 0, u); igCube(T.x, gy + 2.54 + q[1], T.z, q[0], 0.09, q[0], P.cap, 0, u); });
     IS.treeA = u;
     ISLE.decor().forEach(function(o, n){
       var y0, a, sc = o.s;
-      if (o.t !== 'pine' || Math.abs(o.x - fx) > 46) return;
+      if (o.t !== 'pine' || Math.abs(o.x - fx) > 58 || Math.abs(o.z - fz) > 58) return;
       y0 = ISLE.groundAt(o.x, o.z); a = ghost('p' + n, o.x, o.z, 1.2 * sc, 3.4 * sc);
       igCube(o.x, y0 + 0.5 * sc, o.z, 0.5 * sc, sc, 0.5 * sc, [0.45, 0.3, 0.2], 0, a);
       [[2.3, 0.9, 1.35], [1.65, 0.85, 2.2], [1, 0.8, 3]].forEach(function(q, k2){
@@ -369,7 +566,7 @@
     ISLE.decor().forEach(function(o){ if (o.t === 'lamp') igCube(o.x, ISLE.groundAt(o.x, o.z) + 2.95, o.z, 0.42, 0.5, 0.42, [1, 0.9, 0.55], 0.9, 1, true); });
     /* gems */
     for (j = 0; j < ISLE.GEMS.length; j++) if (!g.gems[j]){
-      s = ISLE.GEMS[j]; if (Math.abs(s[0] - fx) > 46) continue;
+      s = ISLE.GEMS[j]; if (Math.abs(s[0] - fx) > 58 || Math.abs(s[1] - fz) > 58) continue;
       igPush(); igT(s[0], ISLE.groundAt(s[0], s[1]) + 0.95 + Math.sin(t * 2.5 + j) * 0.12, s[1]); igRY(t * 2 + j); igRX(0.7); igRZ(0.7); igS(0.34, 0.34, 0.34); igBox([0.3, 0.9, 1], 0.75, 1, true); igPop();
     }
     /* stars flying to the tree, snowballs, sparkles */
@@ -483,7 +680,7 @@
       }
     }
     gl.disable(gl.BLEND); gl.depthMask(true);
-    isleTags();
+    isleTags(); isleNpcTags();
   }
 
   /* ---------- the game on the screen ---------- */
@@ -495,6 +692,8 @@
       if (AC.state === 'suspended' && AC.resume) AC.resume();
       t = AC.currentTime;
       N = { hop: [[300, 540, 0.12, 'sine', 0.09]], gem: [[990, 1480, 0.09, 'triangle', 0.09], [1480, 1980, 0.12, 'triangle', 0.07, 0.07]], step: [[520, 800, 0.1, 'triangle', 0.11]], crack: [[220, 80, 0.25, 'sawtooth', 0.08]], no: [[250, 170, 0.22, 'square', 0.04]],
+        flip: [[380, 980, 0.2, 'sine', 0.09]], super: [[180, 1300, 0.4, 'triangle', 0.1]], whoosh: [[600, 180, 0.18, 'sine', 0.07]], thud: [[140, 60, 0.18, 'sine', 0.12]], clap: [[2200, 900, 0.05, 'square', 0.05], [1800, 700, 0.05, 'square', 0.04, 0.04]],
+        n1: [[523, 523, 0.18, 'triangle', 0.06]], n2: [[659, 659, 0.18, 'triangle', 0.06]], n3: [[784, 784, 0.18, 'triangle', 0.06]], n4: [[659, 659, 0.18, 'triangle', 0.06]],
         yes: [[660, 880, 0.1, 'triangle', 0.12], [880, 1320, 0.16, 'triangle', 0.11, 0.09]], pop: [[420, 660, 0.08, 'sine', 0.09]], bridge: [[392, 392, 0.12, 'triangle', 0.1], [523, 523, 0.12, 'triangle', 0.1, 0.12], [659, 659, 0.22, 'triangle', 0.1, 0.24]] }[kind] || [];
       N.forEach(function(n){
         var o = AC.createOscillator(), g = AC.createGain(), s = t + (n[5] || 0);
@@ -511,7 +710,25 @@
     while (g.ev.length){
       ev = g.ev.shift(); p = ev.p ? ISLE.byId(g, ev.p) : null;
       if (ev.k === 'jump') isleSfx('hop');
-      else if (ev.k === 'land'){ IS.land[p.id] = t; islePuff(p.x, p.y + 0.1, p.z, 5, [1, 1, 1], 1.2, 0, 0.14); }
+      else if (ev.k === 'land'){ IS.land[p.id] = t; islePuff(p.x, p.y + 0.1, p.z, ev.big ? 14 : 5, [1, 1, 1], ev.big ? 2.4 : 1.2, 0, ev.big ? 0.2 : 0.14); if (ev.big) isleSfx('thud'); }
+      else if (ev.k === 'trick'){
+        isleSfx(ev.t === 'sup' ? 'super' : ev.t === 'roll' || ev.t === 'side' ? 'whoosh' : 'flip');
+        if (ev.t === 'sup'){ islePuff(p.x, p.y + 0.1, p.z, 18, [1, 0.86, 0.4], 3, 1, 0.16); IS.trail[p.id] = t + 1.1; }
+        else if (ev.t === 'flip' || ev.t === 'back') islePuff(p.x, p.y + 0.6, p.z, 6, [1, 1, 1], 1, 0.4, 0.12);
+        else islePuff(p.x, p.y + 0.1, p.z, 7, [1, 1, 1], 0.8, 0, 0.12);
+        if (p.local){ IS.tricks[p.id] = (IS.tricks[p.id] || 0) + 1; if (IS.tricks[p.id] === 1 && (ev.t === 'flip' || ev.t === 'back')) isleToast(ev.t === 'flip' ? 'A somersault! 🤸' : 'A back flip! 🤸', 1.6); if (ev.t === 'sup' && IS.tricks[p.id] < 4) isleToast('Super jump! ⚡', 1.4); }
+      }
+      else if (ev.k === 'act'){
+        n = g.npcs[ev.n]; L = NPC_NAMES[ev.n];
+        if (ev.a === 'hi5'){ IS.hi5.push({ x: (p.x + n.x) / 2, y: p.y + 2, z: (p.z + n.z) / 2, at: t + 0.35 }); isleToast('High five, ' + L.name + '! ' + L.icon, 1.8); }
+        else if (ev.a === 'dance'){ IS.music = t + 4.3; isleToast('Dance time with ' + L.name + '! 💃', 2); }
+        else if (ev.a === 'arm') isleToast('Arm wrestle! Tap as fast as you can! 💪', 2.2);
+      }
+      else if (ev.k === 'arm'){
+        L = NPC_NAMES[ev.n];
+        if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 36); isleFlash(); isleToast(KIDS[p.kid].name + ' beat ' + L.name + '! 💪', 3); if (V.sound && canSay()) say('You won! You are so strong!'); }
+        else { isleSfx('no'); isleToast(L.name + ' won this time. Have another go!', 3); }
+      }
       else if (ev.k === 'splash'){ sfx('splat'); islePuff(ev.x, 0.2, ev.z, 16, [0.85, 0.95, 1], 5, 0.3, 0.2); }
       else if (ev.k === 'back') islePuff(p.x, p.y + 0.8, p.z, 8, [1, 1, 1], 2, 0.6, 0.16);
       else if (ev.k === 'ask'){
@@ -572,14 +789,19 @@
     p = ISLE.byId(g, d.k);
     if (!p){ p = ISLE.addRemote(g, d.k); if (!p) return; IS.look[d.k] = isleLookOf(d.k, d.lk); IS.net.dirty = true; }
     p.seen = IS.t;
-    if (name === 'p'){ p.tx = +d.x || 0; p.ty = +d.y || 0; p.tz = +d.z || 0; p.tyaw = +d.w || 0; p.speed = +d.s || 0; p.ground = !!d.g; p.dead = d.d ? 1 : 0; }
+    if (name === 'p'){
+      p.tx = +d.x || 0; p.ty = +d.y || 0; p.tz = +d.z || 0; p.tyaw = +d.w || 0; p.speed = +d.s || 0; p.ground = !!d.g; p.dead = d.d ? 1 : 0;
+      if (ISLE.TRICK_T[d.tk]){ if (!p.trick || p.trick.k !== d.tk || p.trick.t > +d.tt + 0.3) p.trick = { k: d.tk, t: +d.tt || 0, d: +d.td || 0 }; } else p.trick = null;
+      if (ISLE.ACT_T[d.ak]){ if (!p.act || p.act.k !== d.ak) p.act = { k: d.ak, t: +d.at || 0, n: -1, pos: +d.ap || 0 }; p.act.pos = +d.ap || 0; } else p.act = null;
+    }
+    else if (name === 'x' && d.to === g.players[0].id){ hi5Pair(ISLE.byId(g, d.k), g.players[0], true); }
     else if (name === 'h'){ if (d.lk) IS.look[d.k] = isleLookOf(d.k, d.lk); ISLE.merge(g, d.k, d); }
   }
   function isleTell(full){
     var g = IS.g, p = g.players[0], d;
     function r2(v){ return Math.round(v * 100) / 100; }
-    if (full){ d = ISLE.share(g, p); d.lk = { col: IS.look[p.kid].col, wear: IS.look[p.kid].wear }; liveCast('h', d); IS.net.h = IS.t; IS.net.dirty = false; }
-    liveCast('p', { k: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z), w: r2(p.yaw), s: r2(p.speed || 0), g: p.ground ? 1 : 0, d: p.dead > 0 ? 1 : 0 });
+    if (full){ d = ISLE.share(g, p); d.lk = { col: IS.look[p.kid].col, wear: IS.look[p.kid].wear, skin: IS.look[p.kid].skin || '' }; liveCast('h', d); IS.net.h = IS.t; IS.net.dirty = false; }
+    liveCast('p', { k: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z), w: r2(p.yaw), s: r2(p.speed || 0), g: p.ground ? 1 : 0, d: p.dead > 0 ? 1 : 0, tk: p.trick ? p.trick.k : '', tt: p.trick ? r2(p.trick.t) : 0, td: p.trick && p.trick.d ? p.trick.d : 0, ak: p.act ? p.act.k : '', at: p.act ? r2(p.act.t) : 0, ap: p.act ? r2(p.act.pos || 0) : 0 });
     IS.net.p = IS.t;
   }
   function isleLink(dt){
@@ -592,6 +814,8 @@
       k = Math.min(1, dt * 10); q.x += (q.tx - q.x) * k; q.y += (q.ty - q.y) * k; q.z += (q.tz - q.z) * k;
       d = q.tyaw - q.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; q.yaw += d * k;
       if (q.ground) q.walk += (q.speed || 0) * dt * 1.9;
+      if (q.trick){ q.trick.t += dt; if (q.trick.t > (ISLE.TRICK_T[q.trick.k] || 1) + 0.2) q.trick = null; }
+      if (q.act && q.act.n === -2){ q.act.t += dt; if (q.act.t > 1.3) q.act = null; }
     }
   }
   function isleStep(dt){
@@ -602,6 +826,7 @@
       if (i === 0 || !two){ mx += (K.d ? 1 : 0) - (K.a ? 1 : 0); mz += (K.s ? 1 : 0) - (K.w ? 1 : 0); }
       if (i === 1 || !two){ mx += (K.arrowright ? 1 : 0) - (K.arrowleft ? 1 : 0); mz += (K.arrowdown ? 1 : 0) - (K.arrowup ? 1 : 0); }
       b = IS.yaw || 0; p.ctl.mx = mx * Math.cos(b) + mz * Math.sin(b); p.ctl.mz = -mx * Math.sin(b) + mz * Math.cos(b);      /* push up = away from the camera, wherever it faces */
+      if (p.ctl.side && p.ctl.sx == null){ p.ctl.sx = Math.cos(b) * p.ctl.side; p.ctl.sz = -Math.sin(b) * p.ctl.side; }       /* a side step goes left or right on the screen */
     }
     ISLE.tick(g, dt);
     if (IS.net.on) isleLink(dt);
@@ -616,6 +841,10 @@
       IS.prints.push({ x: q.x + cs * sd, y: q.y, z: q.z - sn * sd, yaw: q.yaw, t: t });
       if (IS.prints.length > 70) IS.prints.shift();
     });
+    IS.hi5 = IS.hi5.filter(function(f){ if (t < f.at) return true; isleSfx('clap'); islePuff(f.x, f.y, f.z, 16, [1, 0.86, 0.3], 3, 1, 0.14); isleConfetti(f.x, f.y, f.z, 10); return false; });
+    if (IS.music > t && t - (IS.noteT || 0) > 0.45){ IS.noteT = t; g.players.forEach(function(q){ if (q.act && q.act.k === 'dance'){ IS.parts.push({ x: q.x + (Math.random() - 0.5), y: q.y + 2.2, z: q.z + (Math.random() - 0.5), vx: (Math.random() - 0.5), vy: 3.5, vz: 0, life: 1.2, max: 1.2, s: 0.18, c: CONF[Math.floor(Math.random() * CONF.length)], glow: 0.8 }); isleSfx(['n1', 'n2', 'n3', 'n4'][Math.floor(t * 2.2) % 4]); } }); }
+    g.players.forEach(function(q){ if ((IS.trail[q.id] || 0) > t && !q.ground) IS.parts.push({ x: q.x, y: q.y + 0.6, z: q.z, vx: 0, vy: 0.5, vz: 0, life: 0.5, max: 0.5, s: 0.16, c: [1, 0.86, 0.4], glow: 1 }); });
+    if (t - (IS.mapT || 0) > 0.15){ IS.mapT = t; isleMap(); }
     if (t - (IS.sparkT || 0) > 0.35){
       IS.sparkT = t;
       ISLE.GEMS.forEach(function(gm, gi){ if (g.gems[gi] || Math.random() > 0.25) return; var gx = gm[0], gz = gm[1]; if (Math.abs(gx - IG.fx) > 18 || Math.abs(gz - IG.fz) > 18) return; IS.parts.push({ x: gx + (Math.random() - 0.5), y: ISLE.groundAt(gx, gz) + 1 + Math.random(), z: gz + (Math.random() - 0.5), vx: 0, vy: 1.2, vz: 0, life: 0.6, max: 0.6, s: 0.09, c: [1, 1, 1], glow: 1 }); });
@@ -683,6 +912,91 @@
     if (g.lit) o.arrow = null;
     return o;
   }
+  /* ---------- saying hello: high fives, arm wrestling and dancing ---------- */
+  var NPC_NAMES = BOTS.map(function(b){ return { name: b.name, icon: b.icon }; });
+  function isleOther(p){ var g = IS.g, i, o; for (i = 0; i < g.players.length; i++){ o = g.players[i]; if (o !== p && o.dead <= 0 && Math.sqrt((o.x - p.x) * (o.x - p.x) + (o.z - p.z) * (o.z - p.z)) < 2.6) return o; } return null; }
+  function hi5Pair(a, b, heard){
+    if (!a || !b) return;
+    [a, b].forEach(function(q){ if (!q.act){ q.act = { k: 'hi5', t: 0, n: -2, pos: 0 }; if (q.local){ q.vx = q.vz = 0; } } });
+    a.yaw = Math.atan2(b.x - a.x, b.z - a.z); b.yaw = Math.atan2(a.x - b.x, a.z - b.z);
+    IS.hi5.push({ x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) + 1.8, z: (a.z + b.z) / 2, at: IS.t + 0.35 });
+    isleToast(heard ? KIDS[a.kid].name + ' gave you a high five! ✋' : 'High five! ✋', 1.8);
+    if (!heard && IS.net.on && !b.local) liveCast('x', { k: a.id, to: b.id, a: 'hi5' });
+  }
+  function isleDo(slot, kind){
+    var g = IS && IS.g, p = g && g.players[slot], n, o;
+    if (!p || !p.local || IS.step !== 'play') return;
+    if (kind === 'pal'){ o = isleOther(p); if (o) hi5Pair(p, o, false); return; }
+    n = ISLE.meet(g, p); if (n) ISLE.startAct(g, p, n, kind);
+  }
+  function isleArm(){
+    var g = IS && IS.g, i, p;
+    if (!g) return;
+    for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (p.local && p.act && p.act.k === 'arm' && !p.act.done && ISLE.armTap(g, p)){ if (Math.random() < 0.5) isleSfx('pop'); return; } }
+  }
+  /* What the box at the bottom shows: who is near to say hello to, or the arm wrestling. Empty when nobody is near. */
+  function isleMeetCard(){
+    var g = IS.g, el = $('isle-meet'), i, p, n, o, A, sig = '', who = null;
+    if (!el) return;
+    for (i = 0; i < g.players.length && !who; i++){
+      p = g.players[i]; if (!p.local || p.dead > 0) continue;
+      A = p.act;
+      if (A && A.k === 'arm' && !A.done){ who = { p: p, i: i, arm: true, n: A.n }; break; }
+      if (A || p.task) continue;
+      n = ISLE.meet(g, p); o = isleOther(p);
+      if (n || o) who = { p: p, i: i, n: n ? n.i : -1, o: o };
+    }
+    sig = who ? [who.i, who.n, who.arm ? 'arm' : '', who.o ? who.o.id : '', who.arm ? (who.p.act.t < 0.8 ? 'r' : 'g') : ''].join('|') : '';
+    paint(el, sig, function(){
+      var L2;
+      if (!who) return [];
+      L2 = who.n >= 0 ? NPC_NAMES[who.n] : null;
+      if (who.arm) return [h('p', { class: 'imt', text: '💪 ' + L2.name }), h('div', { class: 'iarmbar' }, h('i', { id: 'isle-armpos' }), h('b')),
+        h('button', { class: 'iarmgo', type: 'button', id: 'isle-armtap', 'data-act': 'isle-arm', text: who.p.act.t < 0.8 ? 'Ready…' : 'TAP! TAP! TAP!' })];
+      return [h('p', { class: 'imt', text: L2 ? L2.icon + ' ' + L2.name : '👋 ' + KIDS[who.o.kid].name }),
+        h('div', { class: 'imb' },
+          who.o ? h('button', { type: 'button', id: 'isle-do-pal', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'pal', text: '✋ High five ' + KIDS[who.o.kid].name }) : null,
+          L2 ? [h('button', { type: 'button', id: 'isle-do-hi5', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'hi5', text: '✋ High five' }),
+            h('button', { type: 'button', id: 'isle-do-arm', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'arm', text: '💪 Arm wrestle' }),
+            h('button', { type: 'button', id: 'isle-do-dance', 'data-act': 'isle-do', 'data-slot': String(who.i), 'data-v': 'dance', text: '💃 Dance' })] : null)];
+    });
+    el.hidden = !who;
+    if (who && who.arm){ A = $('isle-armpos'); if (A) A.style.left = ((who.p.act.pos + 1) * 50).toFixed(1) + '%'; }
+  }
+  /* The little map in the corner: the land, the blue lights still to do, the friends, and where everybody is. */
+  function isleMap(){
+    var cv = $('isle-map'), c, g = IS.g, W2, H2, sx, sz, i, H, P = IS.pal, col;
+    if (!cv || !cv.getContext) return;
+    c = cv.getContext('2d'); W2 = cv.width; H2 = cv.height; sx = W2 / (ISLE.GW * 2); sz = H2 / (ISLE.GH * 2);
+    if (!IS.mapImg){
+      IS.mapImg = document.createElement('canvas'); IS.mapImg.width = W2; IS.mapImg.height = H2;
+      H = ISLE.heights(); var m = IS.mapImg.getContext('2d'), j;
+      for (j = 0; j < ISLE.GH; j++) for (i = 0; i < ISLE.GW; i++){
+        var hh = H[j * ISLE.GW + i]; col = hh < 0 ? P.sea : hh < 0.5 ? P.shore : hh >= 2 ? P.hill : P.top;
+        m.fillStyle = 'rgb(' + Math.round(col[0] * 255) + ',' + Math.round(col[1] * 255) + ',' + Math.round(col[2] * 255) + ')';
+        m.fillRect(Math.floor(i * 2 * sx), Math.floor(j * 2 * sz), Math.ceil(2 * sx) + 1, Math.ceil(2 * sz) + 1);
+      }
+    }
+    function X(x){ return (x - ISLE.X0) * sx; } function Z(z){ return (z - ISLE.Z0) * sz; }
+    function dot(x, z, r, fill, line){ c.beginPath(); c.arc(X(x), Z(z), r, 0, 6.2832); c.fillStyle = fill; c.fill(); if (line){ c.lineWidth = 1.5; c.strokeStyle = line; c.stroke(); } }
+    c.clearRect(0, 0, W2, H2); c.drawImage(IS.mapImg, 0, 0);
+    g.rings.forEach(function(R){ if (g.players.some(function(q){ return q.local && !ISLE.has(g, q, R.id); })) dot(R.x, R.z, 3, '#2348FF'); });
+    dot(ISLE.TREE.x, ISLE.TREE.z, 3.2, '#FFC83D', '#7a5a00');
+    (g.npcs || []).forEach(function(n){ dot(n.x, n.z, 2.2, '#E85D75'); });
+    g.players.forEach(function(q){ dot(q.x, q.z, 4.2, IHEX[q.kid], '#fff'); });
+    if (IS.cam){ var yw = IS.yaw || 0, cx2 = X(IS.cam.x), cz2 = Z(IS.cam.z); c.beginPath(); c.moveTo(cx2, cz2); c.arc(cx2, cz2, 16, -Math.PI / 2 - yw - 0.45 + Math.PI, -Math.PI / 2 - yw + 0.45 + Math.PI); c.closePath(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill(); }
+  }
+  /* Names over the friends' heads, when they are near enough to see. */
+  function isleNpcTags(){
+    var g = IS.g, i, n, s, el, d;
+    for (i = 0; i < (g.npcs || []).length; i++){
+      n = g.npcs[i]; el = $('isle-ntag' + i); if (!el) continue;
+      d = Math.max(Math.abs(n.x - IG.fx), Math.abs(n.z - IG.fz));
+      s = d < 26 ? isleProj(n.x, n.y + 2.2, n.z) : null;
+      if (!s || s[0] < 0 || s[0] > IG.cw || s[1] < 60 || s[1] > IG.ch){ if (el.style.opacity !== '0') el.style.opacity = '0'; continue; }
+      el.style.opacity = '1'; el.style.transform = 'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px) translate(-50%,-100%)';
+    }
+  }
   function isleHud(){
     var g = IS.g, t = IS.t, el, i, p, o, sig, said;
     paint($('isle-stars'), g.got + '|' + g.need + '|' + g.players.map(function(q){ return q.stars; }).join(',') + '|' + g.gemN, function(){
@@ -708,6 +1022,7 @@
       if (o.arrow){ el = $('isle-arr' + i); if (el) el.style.transform = 'rotate(' + Math.round(Math.atan2(o.arrow.z - p.z, o.arrow.x - p.x) * 57.3) + 'deg)'; }
     }
     el = $('isle-toast'); if (el && !el.hidden && t >= IS.toastT) el.hidden = true;
+    isleMeetCard();
   }
   function isleEdge(el, p, s){
     var cx = IG.cw / 2, cy = IG.ch / 2, ax, az, l, k;
@@ -721,7 +1036,7 @@
     var g = IS.g, i, p, s, el;
     for (i = 0; i < g.players.length; i++){
       p = g.players[i]; el = $('isle-tag' + i); if (!el) continue;
-      s = p.dead > 0 ? null : isleProj(p.x, p.y + 2.45, p.z);
+      s = p.dead > 0 ? null : isleProj(p.x, p.y + 2.3 * AV + 0.25, p.z);
       if (!p.local && p.dead <= 0) s = isleEdge(el, p, s);        /* the other iPad's child: when they are off the screen, their name waits at the edge, on the side they are on */
       if (!s){ el.style.opacity = '0'; continue; }
       el.style.opacity = '1'; el.style.transform = 'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px) translate(-50%,-100%)';
@@ -764,11 +1079,18 @@
     if (best && bd < Math.max(60, (IS.px || 30) * 2.1)) isleThrow(best[0], best[1], best[2]);
   }
   function isleDown(ev){
-    var t = ev.target, b, i, r, pd, x = ev.clientX, y = ev.clientY, zone;
+    var t = ev.target, b, i, r, pd, x = ev.clientX, y = ev.clientY, zone, p;
     if (!IS || IS.step !== 'play' || !t || !t.closest) return;
     if (t.closest('[data-act]')) return;
     b = t.closest('.ijump');
     if (b){ i = +b.getAttribute('data-slot'); if (IS.g.players[i]) IS.g.players[i].ctl.jump = true; ev.preventDefault(); return; }
+    b = t.closest('.imove');
+    if (b){
+      i = +b.getAttribute('data-slot'); p = IS.g.players[i];
+      if (p && b.getAttribute('data-move') === 'sup') p.ctl.sup = true;
+      else if (p) IS.mv = { pid: ev.pointerId == null ? 'm' : ev.pointerId, x: x, slot: i };         /* roll on letting go; a swipe across it is a side step */
+      ev.preventDefault(); return;
+    }
     if (IS.who.length === 1){      /* one child: a stick appears wherever the left thumb lands; a finger anywhere else turns the camera; a quick tap still throws */
       r = $('isle-cv').getBoundingClientRect(); pd = IS.pad[0];
       if (x - r.left < r.width / 2 && pd.pid == null){
@@ -802,6 +1124,7 @@
   function isleUp(ev){
     var i, id = ev.pointerId == null ? 'm' : ev.pointerId, k, L, pd, b;
     if (!IS || IS.step !== 'play') return;
+    if (IS.mv && IS.mv.pid === id){ L = IS.mv; IS.mv = null; b = IS.g.players[L.slot]; if (b){ k = ev.clientX - L.x; if (Math.abs(k) > 26) b.ctl.side = k > 0 ? 1 : -1; else b.ctl.roll = true; } return; }
     if (IS.drag && IS.drag.pid === id){ L = IS.drag; IS.drag = null; if (Math.abs(ev.clientX - L.x0) + Math.abs(ev.clientY - L.y0) < 12 && Date.now() - L.t0 < 400) isleTap(L.x0, L.y0); return; }
     for (i = 0; i < IS.pad.length; i++) if (IS.pad[i].pid === id){
       pd = IS.pad[i]; pd.pid = null; pd.mx = 0; pd.mz = 0; k = $('isle-knob' + i); if (k) k.style.transform = '';
@@ -814,6 +1137,11 @@
     g = IS.g; two = IS.who.length > 1;
     if (k === ' ' || k === 'spacebar'){ if (down && !ev.repeat) g.players[0].ctl.jump = true; return true; }
     if (k === 'enter'){ if (down && !ev.repeat) g.players[two ? 1 : 0].ctl.jump = true; return true; }
+    if (k === 'q' || k === 'e'){ if (down && !ev.repeat) g.players[0].ctl.side = k === 'q' ? -1 : 1; return true; }
+    if (k === 'r'){ if (down && !ev.repeat) g.players[0].ctl.roll = true; return true; }
+    if (k === 'f'){ if (down && !ev.repeat) g.players[0].ctl.sup = true; return true; }
+    if (k === 'h' || k === 'j' || k === 'k'){ if (down && !ev.repeat) isleDo(0, k === 'h' ? 'hi5' : k === 'j' ? 'arm' : 'dance'); return true; }
+    if (k === 'x'){ if (down) isleArm(); return true; }
     if ('wasd'.indexOf(k) >= 0 && k.length === 1 || k.indexOf('arrow') === 0){ IS.keys[k] = down; return true; }
     if (down && /^[1-3]$/.test(k)){ ISLE.answer(g, g.players[0].id, +k - 1); return true; }
     if (down && two && (k === '8' || k === '9' || k === '0')){ n = k === '8' ? 0 : k === '9' ? 1 : 2; ISLE.answer(g, g.players[1].id, n); return true; }
@@ -885,7 +1213,7 @@
     who.forEach(function(k){ opts[k] = isleLevel(k); });
     V.isleLast = island;
     IS = { step: 'play', island: island, who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
-      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
+      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
     /* where the lights sit on the Star Tree: along the front and round the sides of each layer */
@@ -900,10 +1228,15 @@
         h('button', { class: 'ibtn', type: 'button', id: 'isle-sound', 'data-act': 'isle-sound', 'aria-label': 'Sound', 'aria-pressed': String(!!V.sound) }, icon('say'))),
       who.map(function(k, i){ return h('div', { class: 'iq', id: 'isle-q' + i, 'data-kid': k, 'data-side': two ? (i ? 'r' : 'l') : 'c' }); }),
       h('p', { class: 'itoast', id: 'isle-toast', role: 'status', hidden: true }),
+      h('canvas', { class: 'imap', id: 'isle-map', width: 132, height: 136, 'aria-hidden': 'true' }),
+      h('div', { class: 'itags', id: 'isle-ntags', 'aria-hidden': 'true' }, NPC_NAMES.map(function(L2, i){ return h('span', { class: 'itag ntag', id: 'isle-ntag' + i, style: { opacity: '0' } }, L2.icon + ' ' + L2.name); })),
+      h('div', { class: 'imeet', id: 'isle-meet', role: 'group', 'aria-label': 'Say hello', hidden: true }),
       who.map(function(k, i){
         var side = two ? (i ? 'r' : 'l') : 'l';
         return [h('div', { class: 'istick', id: 'isle-stick' + i, 'data-kid': k, 'data-side': side, 'data-float': two ? null : '1', 'aria-hidden': 'true' }, h('i', { id: 'isle-knob' + i })),
-          h('button', { class: 'ijump', type: 'button', id: 'isle-jump' + i, 'data-kid': k, 'data-slot': i, 'data-side': two ? side : 'r', 'data-two': two ? '1' : '0', 'aria-label': KIDS[k].name + ': jump' }, h('span', { 'aria-hidden': 'true', text: 'Jump' }))];
+          h('button', { class: 'ijump', type: 'button', id: 'isle-jump' + i, 'data-kid': k, 'data-slot': i, 'data-side': two ? side : 'r', 'data-two': two ? '1' : '0', 'aria-label': KIDS[k].name + ': jump' }, h('span', { 'aria-hidden': 'true', text: 'Jump' })),
+          two ? null : h('button', { class: 'imove', type: 'button', id: 'isle-roll' + i, 'data-slot': i, 'data-move': 'roll', 'aria-label': 'Roll. Swipe across it to side step' }, h('span', { 'aria-hidden': 'true', text: '🌀' }), h('small', { text: 'Roll' })),
+          two ? null : h('button', { class: 'imove', type: 'button', id: 'isle-sup' + i, 'data-slot': i, 'data-move': 'sup', 'aria-label': 'Super jump' }, h('span', { 'aria-hidden': 'true', text: '⚡' }), h('small', { text: 'Super' }))];
       }))]);
     IG = isleGL(cv);
     if (!IG){ isleClose(); toast('This screen cannot show Star Island. Try a newer iPad or browser.'); return; }
@@ -950,8 +1283,15 @@
             return h('button', { type: 'button', id: 'isle-who-' + (w.length > 1 ? 'both' : w[0]), 'data-act': 'isle-who', 'data-v': w.join(','), 'aria-pressed': String(w.join(',') === IS.who.join(',')) },
               h('span', { class: 'idolls', 'aria-hidden': 'true' }, w.map(function(k){ return dollEl(k, 'sm'); })), w.length > 1 ? 'Both' : KIDS[w[0]].name);
           })),
+          IS.who.map(function(k){
+            var cur = (V.isleSkin || {})[k] || '';
+            return [h('p', { class: 'ilab', text: (IS.who.length > 1 ? KIDS[k].name + ' plays as' : 'Play as') }),
+              h('div', { class: 'iskins', role: 'group', 'aria-label': KIDS[k].name + ' plays as' },
+                h('button', { type: 'button', class: 'iskin', id: 'isle-skin-' + k + '-me', 'data-act': 'isle-skin', 'data-k': k, 'data-v': '', 'aria-pressed': String(!cur) }, h('span', { text: k === 'harry' ? '🦌' : '🧚' }), h('small', { text: k === 'harry' ? 'Rocket' : 'Twinkle' })),
+                ANIMAL_ORDER.map(function(id){ return h('button', { type: 'button', class: 'iskin', id: 'isle-skin-' + k + '-' + id, 'data-act': 'isle-skin', 'data-k': k, 'data-v': id, 'aria-pressed': String(cur === id) }, h('span', { text: ANIMALS[id].icon }), h('small', { text: ANIMALS[id].name })); }))];
+          }),
           (API && NET.code) ? h('p', { class: 'ilab2', id: 'isle-two-ipads', text: 'Two iPads? Each pick your own name and tap Go. You will see each other on the island.' }) : null,
-          h('ul', { class: 'ihow' }, h('li', { text: 'Push the round stick to walk.' }), h('li', { text: 'Tap Jump to jump.' }), h('li', { text: 'Tap a snowman to throw a snowball.' })),
+          h('ul', { class: 'ihow' }, h('li', { text: 'Push the round stick to walk.' }), h('li', { text: 'Tap Jump to jump. Tap it again in the air to flip!' }), h('li', { text: '⚡ is a super jump. 🌀 rolls. Swipe across 🌀 to side step.' }), h('li', { text: 'Find the friends from the league and say hello.' })),
           h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'isle-back', 'data-act': 'isle-close', text: 'Back' }), h('button', { class: 'ibig', type: 'button', id: 'isle-go', 'data-act': 'isle-go', text: 'Go!' })))));
       return;
     }
