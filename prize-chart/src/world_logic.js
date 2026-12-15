@@ -156,11 +156,21 @@
 
     /* ---------- questions ---------- */
     function nextQ(g, p){
-      if (p.qi >= p.qs.length){ p.qs = p.kid === 'harry' ? harryGame({ tables: p.tables, op: 'both', questions: 12 }, g.rnd) : effieGame({ skills: p.skills, questions: 12 }, g.rnd); p.qi = 0; }
+      if (p.qi >= p.qs.length){ p.qs = p.spell ? spellGame(p, g.rnd) : p.kid === 'harry' ? harryGame({ tables: p.tables, op: p.op || 'both', questions: 12 }, g.rnd) : effieGame({ skills: p.skills, questions: 12 }, g.rnd); p.qi = 0; }
       return p.qs[p.qi++];
     }
     /* Three answers: the right one and two near misses. */
-    function three(q, rnd){ var o = snowOptions(q, rnd).filter(function(v){ return v !== q.num; }).slice(0, 2); o.push(q.num); return shuffle(o, rnd); }
+    /* Jungle: a word with one letter missing; the answers are letters. */
+    function spellGame(p, rnd){
+      var pool = wordPool(p), out = [], i, w, k, last = '';
+      for (i = 0; i < 12 && pool.length; i++){
+        w = pool[Math.floor(rnd() * pool.length)]; if (w === last && pool.length > 1){ i--; continue; } last = w;
+        k = 1 + Math.floor(rnd() * (w.length - 1)); if (w.length <= 3) k = 1;
+        out.push({ id: 'sp-' + w + k, letter: true, num: w.charAt(k), show: w.slice(0, k) + ' _ ' + w.slice(k + 1), say: 'Which letter is missing? ' + w + '.', fix: w });
+      }
+      return out;
+    }
+    function three(q, rnd){ if (q.letter){ var l = letterWrong(q.num, rnd, '').slice(0, 2); l.push(q.num); return shuffle(l, rnd); } var o = snowOptions(q, rnd).filter(function(v){ return v !== q.num; }).slice(0, 2); o.push(q.num); return shuffle(o, rnd); }
     /* Two wrong numbers for a counting stone: counting on by one by mistake, and one other near miss.
        A wrong stone never shows a number from the count itself, so the next number is only ever on the next row of stones. */
     function countWrong(v, s, rnd){
@@ -202,7 +212,7 @@
       var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
       o = o || {};
       return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false }, safe: { x: sp[0], y: y, z: sp[1] },
-        walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, qs: [], qi: 0 };
+        walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qs: [], qi: 0 };
     }
     function newGame(kids, opts, rnd){
       var g = { t: 0, rnd: rnd || Math.random, players: [], stars: {}, got: 0, need: 0, team: false, bridge: false, lit: false, pad: [false, false], gems: {}, gemN: 0, ev: [], rings: [], lanes: [], lead: 0,
@@ -427,5 +437,5 @@
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
-      countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, merge: merge };
+      countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();

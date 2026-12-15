@@ -1287,7 +1287,7 @@ function APP(boot){
 
   var STATE, BAD = false;
   try { STATE = parseState(document.getElementById('snap').textContent); } catch (err) { STATE = parseState('{}'); BAD = true; }
-  var V = { kid: 'harry', me: '', view: 'kid', seenAt: {}, seenSt: {}, place: {}, recKey: {}, party: null, skipParty: '', fun: true, look: {}, built: {}, seenLv: {}, seenTeam: {}, seenPod: {}, botN: {}, botTalk: null, chat: null, lgGo: 0, lgWas: false, keys: {}, grown: '', picFail: 0, picWait: 0, duoIx: 0, duoOpen: false, duoDay: null, group: { harry: 10, effie: 10 }, target: {}, seen: {}, shown: {}, selDay: null, selKid: null, askIx: 0, askOpen: false, more: {}, undoArm: null, undoTimer: 0, unlockedUntil: 0, writer: false, busy: false, pending: null, newPin: null, day0: '', waiting: [], sound: true, told: {}, toldN: 0 };
+  var V = { kid: 'harry', me: '', view: 'kid', seenAt: {}, seenSt: {}, place: {}, recKey: {}, party: null, skipParty: '', fun: true, look: {}, built: {}, seenLv: {}, seenTeam: {}, seenPod: {}, botN: {}, botTalk: null, chat: null, lgGo: 0, lgWas: false, keys: {}, grown: '', picFail: 0, picWait: 0, duoIx: 0, duoOpen: false, duoDay: null, group: { harry: 10, effie: 10 }, target: {}, seen: {}, shown: {}, selDay: null, selKid: null, askIx: 0, askOpen: false, more: {}, undoArm: null, undoTimer: 0, unlockedUntil: 0, writer: false, busy: false, pending: null, newPin: null, day0: '', waiting: [], sound: true, told: {}, toldN: 0, isleLv: {}, isleLast: '' };
   var G = null, CUR = null, ART = null, TTS = null, raf = 0, toastTimer = 0, sayOk = true;
   var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -1372,7 +1372,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -3735,6 +3735,7 @@ function APP(boot){
     isle: function(){ isleOpen(); },
     'isle-ans': function(b){ isleAns(+b.getAttribute('data-slot') || 0, +b.getAttribute('data-j') || 0); },
     'isle-who': function(b){ if (IS && IS.step === 'setup'){ IS.who = String(b.getAttribute('data-v') || '').split(',').filter(function(k){ return !!KIDS[k]; }); if (!IS.who.length) IS.who = ['harry']; isleBuild(); } },
+    'isle-pick': function(b){ var v = b.getAttribute('data-v'); if (IS && IS.step === 'setup' && ISLANDS[v]){ IS.island = v; V.isleLast = v; savePrefs(); isleBuild(); } },
     'isle-go': function(){ if (IS && IS.step === 'setup'){ unlockAudio(); isleStart(); } },
     'isle-new': function(){ if (IS){ isleStop(); IS = { step: 'setup', who: IS.who }; isleBuild(); } },
     'isle-close': function(){ if (IS) isleClose(); },
@@ -4065,6 +4066,8 @@ function APP(boot){
     ['look', 'built', 'seenLv', 'seenTeam', 'seenPod'].forEach(function(k){ if (p[k] && typeof p[k] === 'object' && !Array.isArray(p[k])) V[k] = p[k]; });
     if (Array.isArray(p.waiting)) V.waiting = p.waiting;
     if (p.sound === false) V.sound = false;
+    if (p.isleLv && typeof p.isleLv === 'object') Object.keys(p.isleLv).forEach(function(k){ if (/^(harry|effie)\|(ice|jungle|volcano)$/.test(k) && isNum(p.isleLv[k])) V.isleLv[k] = Math.max(1, Math.min(9, Math.round(p.isleLv[k]))); });
+    if (typeof p.isleLast === 'string') V.isleLast = p.isleLast;
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();
     if (hotData && isNum(hotData.ts) && (!st || !isNum(st.ts) || hotData.ts > st.ts)) st = hotData;

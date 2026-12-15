@@ -147,6 +147,18 @@
 
   /* ---------- the land, the trees and everything else that never moves, built once ---------- */
   function islePal(){
+    var isl = (IS && IS.island) || 'star', b, k;
+    if (isl !== 'star'){
+      b = islePalBase(); 
+      if (isl === 'ice'){ b.snow = true; b.top = [0.86, 0.94, 1]; b.hill = [0.78, 0.9, 1]; b.shore = [0.7, 0.85, 0.98]; b.pine = [0.36, 0.72, 0.95]; b.cap = [0.92, 0.98, 1]; b.sea = [0.12, 0.36, 0.7]; b.rock = [0.62, 0.78, 0.95]; }
+      if (isl === 'jungle'){ b.snow = false; b.top = [0.3, 0.68, 0.28]; b.hill = [0.24, 0.6, 0.24]; b.shore = [0.95, 0.85, 0.55]; b.pine = [0.06, 0.42, 0.2]; b.cap = [0.4, 0.78, 0.2]; b.sea = [0.05, 0.6, 0.62]; b.rock = [0.5, 0.46, 0.4]; }
+      if (isl === 'volcano'){ b.snow = false; b.top = [0.42, 0.34, 0.32]; b.hill = [0.36, 0.28, 0.26]; b.shore = [0.3, 0.24, 0.24]; b.pine = [0.32, 0.18, 0.14]; b.cap = [1, 0.46, 0.12]; b.sea = [0.95, 0.36, 0.08]; b.rock = [0.3, 0.26, 0.26]; }
+      if (b.fog) b.fog = isl === 'volcano' ? [0.55, 0.32, 0.26] : isl === 'jungle' ? [0.62, 0.84, 0.78] : [0.78, 0.88, 1]; void k;
+      return b;
+    }
+    return islePalBase();
+  }
+  function islePalBase(){
     var snow = festive(Date.now());
     return snow ? { snow: true, top: [0.955, 0.965, 1], hill: [0.93, 0.95, 1], shore: [0.83, 0.9, 0.98], path: [0.8, 0.7, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.64, 0.68, 0.8], sideB: [0.4, 0.44, 0.6], rock: [0.7, 0.72, 0.8], pine: [0.1, 0.47, 0.34], cap: [0.97, 0.98, 1], sea: [0.22, 0.54, 0.86], fog: [0.8, 0.91, 1] }
       : { snow: false, top: [0.47, 0.76, 0.36], hill: [0.42, 0.7, 0.34], shore: [0.94, 0.86, 0.62], path: [0.82, 0.72, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.62, 0.48, 0.34], sideB: [0.4, 0.3, 0.22], rock: [0.66, 0.66, 0.7], pine: [0.1, 0.5, 0.3], cap: [0.16, 0.58, 0.34], sea: [0.2, 0.58, 0.88], fog: [0.8, 0.92, 1] };
@@ -809,7 +821,32 @@
   }
 
   /* ---------- starting, finishing and the two cards ---------- */
+  /* ---------- the islands: all open from the start, each with its own levels for each child ---------- */
+  var ISLANDS = {
+    star: { name: 'Star Island', icon: '🏝️', what: 'Sums, counting and spelling', how: 'Walk about the island. Win a star at every blue light. Then light the Star Tree!' },
+    ice: { name: 'Ice Cave', icon: '🧊', what: 'Times tables', how: 'Times tables on the ice! Win a star at every blue light. Then light the Star Tree!' },
+    jungle: { name: 'Jungle', icon: '🌴', what: 'Reading and spelling', how: 'Find the missing letters! Win a star at every blue light. Then light the Star Tree!' },
+    volcano: { name: 'Volcano', icon: '🌋', what: 'Dividing and sharing', how: 'Share it out! Win a star at every blue light. Then light the Star Tree!' }
+  };
+  var ISLE_ORDER = ['star', 'ice', 'jungle', 'volcano'];
+  var TABLES_LV = [[2, 5, 10], [3, 4, 2, 5], [6, 8, 3, 4], [7, 9, 6, 8], [11, 12, 7, 9]];
+  var EFFIE_LV = { ice: [['c2', 'c10'], ['c5', 'dbl'], ['grp', 'dbl', 'c5'], ['grp', 'c2', 'c5', 'c10']], volcano: [['hlf'], ['shr'], ['hlf', 'shr'], ['shr', 'grp', 'hlf']] };
+  var JWORDS = {
+    effie: [['cat', 'dog', 'sun', 'pig', 'hat', 'bed', 'cup', 'fox', 'hen', 'bus', 'red', 'map'], ['ship', 'chip', 'frog', 'duck', 'fish', 'moon', 'star', 'tree', 'snow', 'king'], ['the', 'was', 'you', 'they', 'said', 'come', 'some', 'here', 'there', 'house']],
+    harry: [['frog', 'snow', 'train', 'sleep', 'night', 'light', 'cake', 'boat'], ['jumper', 'winter', 'candle', 'rocket', 'garden', 'monkey'], ['floor', 'climb', 'great', 'could', 'water', 'people', 'pretty', 'money']]
+  };
+  function lvMax(island, kid){ return island === 'jungle' ? JWORDS[kid].length : island === 'star' ? 1 : kid === 'harry' ? TABLES_LV.length : EFFIE_LV[island].length; }
+  function isleLvOf(kid, island){ var n = (V.isleLv || {})[kid + '|' + island] || 1; return Math.max(1, Math.min(lvMax(island, kid), n)); }
   function isleLevel(kid){
+    var isl = (IS && IS.island) || 'star', lv = isleLvOf(kid, isl);
+    if (isl === 'jungle') return { spell: true, words: JWORDS[kid][lv - 1], tables: [2, 5, 10], steps: kid === 'harry' ? [2, 5] : [10, 2], skills: [] };
+    if (isl === 'ice' || isl === 'volcano'){
+      if (kid === 'harry') return { tables: TABLES_LV[lv - 1], op: isl === 'ice' ? 'times' : 'divide', steps: TABLES_LV[lv - 1].slice(0, 2) };
+      return { skills: EFFIE_LV[isl][lv - 1], steps: [10, 2, 5] };
+    }
+    return isleLevelStar(kid);
+  }
+  function isleLevelStar(kid){
     var pv = planView(kid, [], Date.now()), m = PLAN[kid][pv.cur >= 0 ? pv.cur : 0].m[0], vs = planList(m[1]), easy;
     if (kid === 'harry'){
       vs = (m[0] === 'sprint' || m[0] === 'div') ? vs.map(Number) : [nextTable()];
@@ -844,17 +881,18 @@
     setTimeout(autoBank, 250);
   }
   function isleStart(){
-    var who = IS.who, root = $('isle'), opts = {}, two = who.length > 1, cv, bulbs = [], n;
+    var who = IS.who, island = IS.island || 'star', root = $('isle'), opts = {}, two = who.length > 1, cv, bulbs = [], n;
     who.forEach(function(k){ opts[k] = isleLevel(k); });
-    IS = { step: 'play', who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
+    V.isleLast = island;
+    IS = { step: 'play', island: island, who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
       net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
     /* where the lights sit on the Star Tree: along the front and round the sides of each layer */
     [[5, 1.35, 6], [3.9, 2.65, 4], [2.8, 3.95, 3], [1.7, 5.25, 2]].forEach(function(t){ for (n = 0; n < t[2]; n++) bulbs.push([(n + 0.5) / t[2] * t[0] - t[0] / 2, t[1], t[0] / 2 + 0.12]); });
     root.textContent = '';
-    cv = h('canvas', { id: 'isle-cv', role: 'img', 'aria-label': 'Star Island' });
-    add(root, [cv, h('div', { class: 'iflash', id: 'isle-flash', 'aria-hidden': 'true' }), IS.pal.snow ? h('div', { class: 'isnow', 'aria-hidden': 'true' }, Array.apply(null, Array(36)).map(function(_, n){ var r = ISLE.lcg(n + 7); return h('i', { style: { left: (r() * 100).toFixed(1) + '%', animationDuration: (5 + r() * 6).toFixed(1) + 's', animationDelay: (-r() * 10).toFixed(1) + 's', width: (4 + r() * 6).toFixed(0) + 'px', height: (4 + r() * 6).toFixed(0) + 'px', opacity: (0.55 + r() * 0.45).toFixed(2) } }); })) : null, h('div', { class: 'ihud', id: 'isle-hud', 'data-two': two ? '1' : '0' },
+    cv = h('canvas', { id: 'isle-cv', role: 'img', 'aria-label': ISLANDS[island].name });
+    add(root, [cv, h('div', { class: 'iflash', id: 'isle-flash', 'aria-hidden': 'true' }), (IS.pal.snow || island === 'volcano') ? h('div', { class: 'isnow', 'data-island': island, 'aria-hidden': 'true' }, Array.apply(null, Array(36)).map(function(_, n){ var r = ISLE.lcg(n + 7); return h('i', { style: { left: (r() * 100).toFixed(1) + '%', animationDuration: (5 + r() * 6).toFixed(1) + 's', animationDelay: (-r() * 10).toFixed(1) + 's', width: (4 + r() * 6).toFixed(0) + 'px', height: (4 + r() * 6).toFixed(0) + 'px', opacity: (0.55 + r() * 0.45).toFixed(2) } }); })) : null, h('div', { class: 'ihud', id: 'isle-hud', 'data-two': two ? '1' : '0' },
       h('div', { class: 'itags', id: 'isle-tags', 'aria-hidden': 'true' }, who.map(function(k, i){ return h('span', { class: 'itag', id: 'isle-tag' + i, 'data-kid': k }, h('i'), KIDS[k].name); })),
       h('div', { class: 'itop' },
         h('button', { class: 'ibtn', type: 'button', id: 'isle-x', 'data-act': 'isle-quit', 'aria-label': 'Stop the game', text: '×' }),
@@ -885,18 +923,28 @@
       res.push(r);
     });
     V.waiting = V.waiting.slice(-12);
+    var isl = IS.island || 'star', ups = [];
+    if (g.lit && isl !== 'star'){ V.isleLv = V.isleLv || {}; g.players.forEach(function(p){ var key = p.kid + '|' + isl, was = isleLvOf(p.kid, isl); if (p.local && was < lvMax(isl, p.kid)){ V.isleLv[key] = was + 1; ups.push(KIDS[p.kid].name + ' is now on Level ' + (was + 1)); } }); }
     savePrefs();
-    IS = { step: 'done', who: IS.who, res: res, lit: g.lit, got: g.got, need: g.need, gems: g.gemN };
+    IS = { step: 'done', island: isl, ups: ups, who: IS.who, res: res, lit: g.lit, got: g.got, need: g.need, gems: g.gemN };
     isleBuild();
     if (res.some(function(r){ return r.code; })){ burst(160); jingle(true); }
   }
   function isleBuild(){
-    var root = $('isle'), how = 'Walk about the island. Win a star at every blue light. Then light the Star Tree!', any;
+    var root = $('isle'), how, any;
+    IS.island = IS.island || V.isleLast || 'star'; if (!ISLANDS[IS.island]) IS.island = 'star'; how = ISLANDS[IS.island].how;
     root.textContent = ''; root._w = IS;
     if (IS.step === 'setup'){
       add(root, h('div', { class: 'icard', id: 'isle-setup' },
-        h('div', { class: 'ihero' }, h('h2', { id: 'isle-title', text: 'Star Island' }), h('p', { id: 'isle-how', text: how }), hear('isle-hear', 4, how)),
+        h('div', { class: 'ihero', 'data-island': IS.island }, h('h2', { id: 'isle-title', text: ISLANDS[IS.island].name }), h('p', { id: 'isle-how', text: ISLANDS[IS.island].how }), hear('isle-hear', 4, ISLANDS[IS.island].how)),
         h('div', { class: 'ibody' },
+          h('p', { class: 'ilab', text: 'Which island?' }),
+          h('div', { class: 'iisles', role: 'group', 'aria-label': 'Which island' }, ISLE_ORDER.map(function(id){
+            var I = ISLANDS[id];
+            return h('button', { type: 'button', class: 'iisle', id: 'isle-pick-' + id, 'data-act': 'isle-pick', 'data-v': id, 'data-island': id, 'aria-pressed': String(IS.island === id) },
+              h('span', { class: 'iic', 'aria-hidden': 'true', text: I.icon }), h('b', { text: I.name }), h('small', { text: I.what }),
+              id === 'star' ? null : h('small', { class: 'ilv', id: 'isle-lv-' + id, text: IS.who.map(function(k){ return (IS.who.length > 1 ? KIDS[k].name + ' ' : '') + 'Level ' + isleLvOf(k, id); }).join(' · ') }));
+          })),
           h('p', { class: 'ilab', text: 'Who is playing?' }),
           h('div', { class: 'iwho', role: 'group', 'aria-label': 'Who is playing' }, [['harry'], ['effie'], ['harry', 'effie']].map(function(w){
             return h('button', { type: 'button', id: 'isle-who-' + (w.length > 1 ? 'both' : w[0]), 'data-act': 'isle-who', 'data-v': w.join(','), 'aria-pressed': String(w.join(',') === IS.who.join(',')) },
@@ -910,6 +958,7 @@
     any = IS.res.some(function(r){ return r.code; });
     add(root, h('div', { class: 'icard', id: 'isle-end' },
       h('div', { class: 'ihero' }, h('h2', { id: 'isle-title', text: IS.lit ? 'You lit the Star Tree!' : 'Well played!' }),
+        (IS.ups && IS.ups.length) ? h('p', { class: 'ilvup', id: 'isle-lvup', text: '⬆️ ' + IS.ups.join('. ') + ' on ' + ISLANDS[IS.island].name + '!' }) : null,
         h('p', { class: 'ifig', id: 'isle-total' }, h('b', { text: IS.got }), ' of ' + IS.need + ' stars'), h('p', { id: 'isle-gemline', text: IS.gems + ' of ' + ISLE.GEMS.length + ' gems found' })),
       h('div', { class: 'ibody' },
         IS.res.map(function(r){

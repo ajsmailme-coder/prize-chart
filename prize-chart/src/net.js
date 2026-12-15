@@ -209,7 +209,7 @@
     LIVE.on = onMsg; LIVE.want = true;
     if (LIVE.ws) return true;
     base = String(API.live || API.url).replace(/\/+$/, '').replace(/^http/, 'ws');
-    LIVE.topic = 'realtime:isle-' + hash('isle|a|' + NET.code) + hash('isle|b|' + NET.code);
+    LIVE.topic = 'realtime:isle-' + hash('isle|a|' + NET.code) + hash('isle|b|' + NET.code) + (IS && IS.island && IS.island !== 'star' ? '-' + IS.island : '');      /* each island is its own room */
     try { LIVE.ws = new window.WebSocket(base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(API.key) + '&vsn=1.0.0'); } catch (e) { LIVE.ws = null; return false; }
     LIVE.ws.onopen = function(){
       liveSend('phx_join', { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, private: false } });
