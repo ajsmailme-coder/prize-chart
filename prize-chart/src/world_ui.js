@@ -286,7 +286,7 @@
     }
     /* A tree fades when someone walks behind it, so nobody is ever hidden. */
     function ghost(key, x, z, w, tall){
-      var hide = loc.some(function(p){ var dz = z - p.z; return p.dead <= 0 && dz > -0.4 && dz < tall * 1.15 + 1.2 && Math.abs(p.x - x) < w + 0.9; }), a = IS.fade[key] == null ? 1 : IS.fade[key];
+      var sY = Math.sin(IS.yaw || 0), cY = Math.cos(IS.yaw || 0), hide = loc.some(function(p){ var ax = x - p.x, az = z - p.z, dz = ax * sY + az * cY, lat = ax * cY - az * sY; return p.dead <= 0 && dz > -0.4 && dz < tall * 1.15 + 1.2 && Math.abs(lat) < w + 0.9; }), a = IS.fade[key] == null ? 1 : IS.fade[key];
       a += ((hide ? 0.16 : 1) - a) * Math.min(1, (IS.ddt || 0) * 9 + (IS.fade[key] == null ? 1 : 0)); IS.fade[key] = a;
       return a > 0.985 ? 1 : a;
     }
@@ -363,6 +363,7 @@
     /* stars flying to the tree, snowballs, sparkles */
     IS.fly.forEach(function(f){ var q = Math.max(0, Math.min(1, (t - f.t0) / f.dur)), e = q * q * (3 - 2 * q); isleStar(f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e + Math.sin(q * Math.PI) * 5, f.z0 + (f.z1 - f.z0) * e, 0.9 - q * 0.4, t * 9, f.col, 1); });
     IS.balls.forEach(function(b){ var q = Math.max(0, Math.min(1, (t - b.t0) / b.dur)); igCube(b.x0 + (b.x1 - b.x0) * q, b.y0 + (b.y1 - b.y0) * q + Math.sin(q * Math.PI) * 1.1, b.z0 + (b.z1 - b.z0) * q, 0.34, 0.34, 0.34, [1, 1, 1], 0.4); });
+    (IS.prints || []).forEach(function(f){ var a = Math.max(0, 1 - (t - f.t) / 5) * 0.35; if (a > 0.01){ igPush(); igT(f.x, f.y + 0.03, f.z); igRY(f.yaw); igS(0.22, 0.02, 0.32); igBox([0.35, 0.42, 0.6], 0, a, true); igPop(); } });
     IS.parts.forEach(function(q){ var e = q.s * Math.min(1, q.life / (q.max * 0.5)); igPush(); igT(q.x, q.y, q.z); igRY(q.life * 6); igS(e, e, e); igBox(q.c, q.glow, 1, true); igPop(); });
     if (P.snow && !still()) for (j = 0; j < 70; j++){
       u = (j * 0.6180339) % 1; k = (j * 0.7548777) % 1;
@@ -375,6 +376,13 @@
     for (i = 0; i < n && IS.parts.length < 260; i++){ a = Math.random() * 6.283; sp = 1 + Math.random() * 3; IS.parts.push({ x: x, y: y, z: z, vx: Math.cos(a) * sp, vy: (up || 3) * (0.5 + Math.random()), vz: Math.sin(a) * sp, life: 0.5 + Math.random() * 0.5, max: 1, s: (size || 0.2) * (0.6 + Math.random() * 0.8), c: c, glow: glow || 0 }); }
   }
 
+  var CONF = [[1, 0.36, 0.45], [1, 0.78, 0.24], [0.18, 0.56, 1], [0.05, 0.65, 0.63], [0.46, 0.31, 0.88], [1, 1, 1]];
+  function isleConfetti(x, y, z, n){
+    var i, a, sp;
+    if (still()) n = Math.min(n, 6);
+    for (i = 0; i < n && IS.parts.length < 300; i++){ a = Math.random() * 6.283; sp = 1.5 + Math.random() * 4; IS.parts.push({ x: x, y: y, z: z, vx: Math.cos(a) * sp, vy: 4 + Math.random() * 5, vz: Math.sin(a) * sp, life: 0.9 + Math.random() * 0.8, max: 1.7, s: 0.14 + Math.random() * 0.1, c: CONF[i % CONF.length], glow: 0.6 }); }
+  }
+  function isleFlash(col){ var el = $('isle-flash'); if (!el || still()) return; el.style.background = col || 'rgba(255,224,138,.55)'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   /* ---------- one picture ---------- */
   function isleProj(x, y, z){
     var m = IG.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -500,6 +508,8 @@
         else { R = g.rings.filter(function(x){ return x.id === ev.st; })[0]; IS.men[R.id] = R.opts.map(function(v){ return { up: t, out: 0, how: '', text: String(v), kid: p.kid }; }); }
       }
       else if (ev.k === 'right'){
+        IS.streak[p.id] = (IS.streak[p.id] || 0) + 1; isleConfetti(p.x, p.y + 1.6, p.z, 18);
+        if (IS.streak[p.id] === 3 || IS.streak[p.id] === 5 || IS.streak[p.id] === 10){ isleToast((g.players.length > 1 ? KIDS[p.kid].name + ': ' : '') + IS.streak[p.id] + ' in a row! 🔥', 2); isleConfetti(p.x, p.y + 2, p.z, 30); }
         isleSfx('yes'); IS.cheer[p.id] = t + 0.8; IS.said[p.id] = { t: t, text: ev.q.fix };
         if (ev.st !== 'hill'){
           R = g.rings.filter(function(x){ return x.id === ev.st; })[0]; m = IS.men[R.id];
@@ -507,12 +517,13 @@
         } else islePuff(p.x, p.y + 0.3, p.z, 14, [1, 0.78, 0.24], 4, 1, 0.16);
       }
       else if (ev.k === 'wrong'){
-        isleSfx('no'); IS.miss[p.id] = (IS.miss[p.id] || 0) + 1;
+        isleSfx('no'); IS.miss[p.id] = (IS.miss[p.id] || 0) + 1; IS.streak[p.id] = 0;
         if (ev.st === 'hill') IS.plat[ev.i] = t;
         else { m = IS.men[ev.st]; if (m && !m[ev.i].out){ m[ev.i].out = t; m[ev.i].how = 'wrong'; } }
       }
       else if (ev.k === 'left'){ m = IS.men[ev.st]; if (m) for (i = 0; i < 3; i++) if (!m[i].out){ m[i].out = t; m[i].how = 'hide'; } }
       else if (ev.k === 'star'){
+        isleConfetti(p.x, p.y + 2.2, p.z, 46); isleFlash();
         n = IS.lights.length; s = IS.bulbs[n % IS.bulbs.length];
         IS.lights.push({ col: ICOL[p.kid], on: t + 1.5 });
         if (g.players.length === 1) IS.lights.push({ col: ICOL[p.kid], on: t + 1.7 });        /* one child alone lights two at a time, so the tree still fills up */
@@ -584,6 +595,19 @@
     if (IS.net.on) isleLink(dt);
     for (i = IS.balls.length - 1; i >= 0; i--){ b = IS.balls[i]; if (t - b.t0 >= b.dur){ IS.balls.splice(i, 1); IS.aim[b.p] = 0; ISLE.answer(g, b.p, b.j); } }
     isleEvents();
+    IS.prints = IS.prints || [];
+    g.players.forEach(function(q){
+      if (!q.ground || q.dead > 0 || (q.speed || 0) < 1.2) return;
+      if (t - (IS.printT[q.id] || 0) < 0.28) return;
+      IS.printT[q.id] = t; IS.printSide[q.id] = !IS.printSide[q.id];
+      var sd = IS.printSide[q.id] ? 0.16 : -0.16, cs = Math.cos(q.yaw), sn = Math.sin(q.yaw);
+      IS.prints.push({ x: q.x + cs * sd, y: q.y, z: q.z - sn * sd, yaw: q.yaw, t: t });
+      if (IS.prints.length > 70) IS.prints.shift();
+    });
+    if (t - (IS.sparkT || 0) > 0.35){
+      IS.sparkT = t;
+      ISLE.GEMS.forEach(function(gm, gi){ if (g.gems[gi] || Math.random() > 0.25) return; var gx = gm[0], gz = gm[1]; if (Math.abs(gx - IG.fx) > 18 || Math.abs(gz - IG.fz) > 18) return; IS.parts.push({ x: gx + (Math.random() - 0.5), y: ISLE.groundAt(gx, gz) + 1 + Math.random(), z: gz + (Math.random() - 0.5), vx: 0, vy: 1.2, vz: 0, life: 0.6, max: 0.6, s: 0.09, c: [1, 1, 1], glow: 1 }); });
+    }
     for (i = IS.parts.length - 1; i >= 0; i--){ q = IS.parts[i]; q.life -= dt; if (q.life <= 0){ IS.parts.splice(i, 1); continue; } q.vy -= 9 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
     for (i = IS.fly.length - 1; i >= 0; i--) if (t - IS.fly[i].t0 >= IS.fly[i].dur){ q = IS.fly[i]; islePuff(q.x1, q.y1, q.z1, 10, [1, 0.9, 0.4], 2.5, 1, 0.14); isleSfx('gem'); IS.fly.splice(i, 1); }
     if (IS.fire && t >= IS.fire && !IS.fired){ IS.fired = true; jingle(true); isleToast('You lit the Star Tree!', 5); g.players.forEach(function(q2){ IS.cheer[q2.id] = t + 6; }); if (V.sound && canSay()) say('You lit the Star Tree! Well done!'); }
@@ -823,14 +847,14 @@
     var who = IS.who, root = $('isle'), opts = {}, two = who.length > 1, cv, bulbs = [], n;
     who.forEach(function(k){ opts[k] = isleLevel(k); });
     IS = { step: 'play', who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
-      net: { on: false, p: 0, h: -9, dirty: false }, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
+      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
     /* where the lights sit on the Star Tree: along the front and round the sides of each layer */
     [[5, 1.35, 6], [3.9, 2.65, 4], [2.8, 3.95, 3], [1.7, 5.25, 2]].forEach(function(t){ for (n = 0; n < t[2]; n++) bulbs.push([(n + 0.5) / t[2] * t[0] - t[0] / 2, t[1], t[0] / 2 + 0.12]); });
     root.textContent = '';
     cv = h('canvas', { id: 'isle-cv', role: 'img', 'aria-label': 'Star Island' });
-    add(root, [cv, IS.pal.snow ? h('div', { class: 'isnow', 'aria-hidden': 'true' }, Array.apply(null, Array(36)).map(function(_, n){ var r = ISLE.lcg(n + 7); return h('i', { style: { left: (r() * 100).toFixed(1) + '%', animationDuration: (5 + r() * 6).toFixed(1) + 's', animationDelay: (-r() * 10).toFixed(1) + 's', width: (4 + r() * 6).toFixed(0) + 'px', height: (4 + r() * 6).toFixed(0) + 'px', opacity: (0.55 + r() * 0.45).toFixed(2) } }); })) : null, h('div', { class: 'ihud', id: 'isle-hud', 'data-two': two ? '1' : '0' },
+    add(root, [cv, h('div', { class: 'iflash', id: 'isle-flash', 'aria-hidden': 'true' }), IS.pal.snow ? h('div', { class: 'isnow', 'aria-hidden': 'true' }, Array.apply(null, Array(36)).map(function(_, n){ var r = ISLE.lcg(n + 7); return h('i', { style: { left: (r() * 100).toFixed(1) + '%', animationDuration: (5 + r() * 6).toFixed(1) + 's', animationDelay: (-r() * 10).toFixed(1) + 's', width: (4 + r() * 6).toFixed(0) + 'px', height: (4 + r() * 6).toFixed(0) + 'px', opacity: (0.55 + r() * 0.45).toFixed(2) } }); })) : null, h('div', { class: 'ihud', id: 'isle-hud', 'data-two': two ? '1' : '0' },
       h('div', { class: 'itags', id: 'isle-tags', 'aria-hidden': 'true' }, who.map(function(k, i){ return h('span', { class: 'itag', id: 'isle-tag' + i, 'data-kid': k }, h('i'), KIDS[k].name); })),
       h('div', { class: 'itop' },
         h('button', { class: 'ibtn', type: 'button', id: 'isle-x', 'data-act': 'isle-quit', 'aria-label': 'Stop the game', text: '×' }),
