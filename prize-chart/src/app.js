@@ -3853,6 +3853,7 @@ function APP(boot){
     'isle-quit': function(){ if (!IS) return; if (IS.step === 'play' && IS.g.got > 0) isleFinish(); else isleClose(); },
     'isle-sound': function(b){ V.sound = !V.sound; savePrefs(); b.setAttribute('aria-pressed', String(!!V.sound)); isleMusic(!!V.sound); },
     'isle-book': function(b){ isleBook(b.getAttribute('data-v')); },
+    'isle-zoom': function(b){ if (IS) IS.zoom = Math.max(0.35, Math.min(2.4, (IS.zoom || 1) * (b.getAttribute('data-v') === 'in' ? 0.75 : 1.33))); },
     'isle-type': function(b){ isleTypeOpen(+b.getAttribute('data-slot') || 0); },
     'isle-lib': function(b){ isleLibOpen(+b.getAttribute('data-slot') || 0); },
     'isle-wall': function(b){ isleWallOpen(+b.getAttribute('data-slot') || 0); },

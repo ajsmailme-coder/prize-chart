@@ -37,6 +37,9 @@
     var OAKS = [[88, 34], [92, 40], [100, 36], [104, 44], [90, 48], [98, 50], [86, 42], [106, 52], [94, 56], [102, 30]];
     var GOLD = [[-108, 60], [-104, 72], [-98, 58], [-96, 70], [-100, 76], [-106, 54]];
     /* Ice patches: on the snowy islands you slide about on them, and sometimes slip over. */
+    /* Big rolling hills for whizzing down on bikes and scooters. Heights go up in half-steps you can walk up. */
+    var HILLS = [[44, -44, 22, 4], [-56, 46, 22, 4], [40, 62, 20, 3.5]];
+    function hillAt(x, z){ var best = 0, i, d, k; for (i = 0; i < HILLS.length; i++){ d = Math.sqrt((x - HILLS[i][0]) * (x - HILLS[i][0]) + (z - HILLS[i][1]) * (z - HILLS[i][1])); if (d < HILLS[i][2]){ k = HILLS[i][3] * 0.5 * (1 + Math.cos(Math.PI * d / HILLS[i][2])); if (k > best) best = k; } } return Math.round(best * 2) / 2; }
     var ICE = [[10, 24, 3.5], [-12, 22, 3], [24, -30, 4], [-26, -26, 3.5], [40, 50, 4], [-46, 30, 3.5], [60, -60, 4.5], [-60, -48, 4], [8, -82, 4], [70, 0, 3], [-30, 60, 3.5], [100, 80, 4]];
     function onIce(x, z){ for (var i = 0; i < ICE.length; i++){ var dx = x - ICE[i][0], dz = z - ICE[i][1]; if (dx * dx + dz * dz < ICE[i][2] * ICE[i][2]) return true; } return false; }
     var PLOTS = [[88, 12], [94, 10], [100, 10], [106, 12], [88, 24], [106, 24], [92, 28], [102, 28]];
@@ -77,7 +80,8 @@
       if (ax > 56 && ax < 60 && az < 14) return 0.4;                                            /* a beach at the end of each bay */
       for (var w = 0; w < PONDS.length; w++){ var pd = PONDS[w], qx = (cx - pd[0]) / pd[2], qz = (cz - pd[1]) / pd[3]; if (qx * qx + qz * qz < 1) return qx * qx + qz * qz > 0.6 ? 0.4 : h; }
       if (cx > 30 && cx < 52 && cz > -24 && cz < -10) return h;                                 /* water round Star Rock */
-      return e > 0.86 || (az < 17 && ax > 21 && ax < 59) ? 0.4 : 1;
+      if (e > 0.86 || (az < 17 && ax > 21 && ax < 59)) return 0.4;
+      return 1 + hillAt(cx, cz);
     }
     function heights(){
       var i, j;
@@ -244,7 +248,7 @@
       if (p.act){ c.mx = c.mz = 0; m = 0; c.jump = c.roll = c.sup = false; c.side = 0; }
       tricks(g, p, c, m);
       tx = c.mx * SPEED; tz = c.mz * SPEED;
-      if (p.ride >= 0){ f = RIDE_SPEED[g.rides[p.ride].k] || 1; tx *= f; tz *= f; }
+      if (p.ride >= 0){ f = RIDE_SPEED[g.rides[p.ride].k] || 1; var ahead = groundAt(p.x + p.vx * 0.25, p.z + p.vz * 0.25), here = groundAt(p.x, p.z); if (p.ground && ahead < here - 0.1){ p.boost = Math.min(2.2, (p.boost || 1) + dt * 1.6); } else p.boost = Math.max(1, (p.boost || 1) - dt * (ahead > here + 0.1 ? 2 : 0.8)); f *= p.boost; if (p.boost > 1.8 && !p.wheee){ p.wheee = true; g.ev.push({ k: 'wheee', p: p.id }); } else if (p.boost < 1.3) p.wheee = false; tx *= f; tz *= f; }
       if (p.roll > 0){ p.roll -= dt; tx = Math.sin(p.yaw) * SPEED * 1.9; tz = Math.cos(p.yaw) * SPEED * 1.9; k = Math.min(1, dt * 20); }
       else if (p.dash > 0){ p.dash -= dt; tx = p.dvx; tz = p.dvz; k = Math.min(1, dt * 30); }
       else k = Math.min(1, dt * (m > 0.05 ? 9 : 14));          /* speeds up smoothly, stops quickly when the stick is let go */
@@ -668,7 +672,7 @@
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
       startRace: startRace, RACE_SPEED: RACE_SPEED,
       RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
-      ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
+      HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,

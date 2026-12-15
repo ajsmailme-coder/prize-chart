@@ -3,7 +3,7 @@
      Everything on the island is made of boxes. The numbers and letters are painted onto one sheet and stuck on as labels. */
   var IS = null, IG = null;
   var IMC = new Float32Array(16), IMS = [], IMP = 0;
-  var IB = { n: 0, max: 2400, m: new Float32Array(38400), c: new Float32Array(14400), v: null };      /* this frame's boxes: where, then colour, glow, see-through and shadow */
+  var IB = { n: 0, max: 2400, m: new Float32Array(38400), c: new Float32Array(14400), k: new Uint8Array(2400), v: null };      /* this frame's boxes: where, then colour, glow, see-through and shadow */
   var IL = { n: 0, max: 200, m: new Float32Array(3200), c: new Float32Array(400), v: null };          /* this frame's labels: where, then which label and see-through */
   var ICOL = { harry: [0.05, 0.66, 0.44], effie: [0.56, 0.4, 0.96] }, IHEX = { harry: '#0EA571', effie: '#8B61F2' };
   var IPITCH = 0.7, IFOV = 0.8, ISUN = [0.416, 0.786, 0.462];
@@ -29,13 +29,20 @@
     o[0] = sx; o[1] = ux; o[2] = -fx; o[3] = 0; o[4] = sy; o[5] = uy; o[6] = -fy; o[7] = 0; o[8] = sz; o[9] = uz; o[10] = -fz; o[11] = 0;
     o[12] = -(sx * ex + sy * ey + sz * ez); o[13] = -(ux * ex + uy * ey + uz * ez); o[14] = fx * ex + fy * ey + fz * ez; o[15] = 1;
   }
-  function igBox(c, glow, alpha, flat){
+  function igBox(c, glow, alpha, flat){ igPrim(0, c, glow, alpha, flat); }
+  /* kind: 0 box, 1 smooth ball, 2 smooth cylinder, 3 cone, 4 rock (a faceted ball) */
+  function igPrim(kind, c, glow, alpha, flat){
     var o;
     if (IB.n >= IB.max) return;
+    IB.k[IB.n] = kind;
     IB.m.set(IMC, IB.n * 16); o = IB.n * 6;
     IB.c[o] = c[0]; IB.c[o + 1] = c[1]; IB.c[o + 2] = c[2]; IB.c[o + 3] = glow || 0; IB.c[o + 4] = alpha == null ? 1 : alpha; IB.c[o + 5] = flat ? 0 : 1;
     IB.n++;
   }
+  function igSph(x, y, z, sx, sy, sz, c, glow, alpha){ igPush(); igT(x, y, z); igS(sx, sy, sz); igPrim(1, c, glow, alpha); igPop(); }
+  function igCyl(x, y, z, sx, sy, sz, c, glow, alpha){ igPush(); igT(x, y, z); igS(sx, sy, sz); igPrim(2, c, glow, alpha); igPop(); }
+  function igCone(x, y, z, sx, sy, sz, c, glow, alpha){ igPush(); igT(x, y, z); igS(sx, sy, sz); igPrim(3, c, glow, alpha); igPop(); }
+  function igRock(x, y, z, sx, sy, sz, c, yaw){ igPush(); igT(x, y, z); if (yaw) igRY(yaw); igS(sx, sy, sz); igPrim(4, c); igPop(); }
   function igCube(x, y, z, sx, sy, sz, c, glow, alpha, flat){ igPush(); igT(x, y, z); igS(sx, sy, sz); igBox(c, glow, alpha, flat); igPop(); }
   /* A label lying flat on top of something (flat), or standing up and facing the camera. */
   function igLabel(x, y, z, size, key, kind, flat, alpha){
@@ -56,6 +63,33 @@
     return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
   }
   function igUni(gl, p, names){ var o = {}; names.split(' ').forEach(function(n){ o[n] = gl.getUniformLocation(p, n); }); return o; }
+  /* Round shapes, unit size (fits a 1x1x1 box), as position + normal. Smooth ones share normals so they look seamless; the rock is faceted. */
+  function primSphere(seg, ring, facet){
+    var out = [], i, j, p = [];
+    function pt(i2, j2){ var th = j2 / ring * Math.PI, ph = i2 / seg * 6.2832, r = Math.sin(th), w = facet ? 1 + 0.18 * Math.sin(i2 * 2.3 + j2 * 1.7) : 1; return [Math.cos(ph) * r * 0.5 * w, Math.cos(th) * 0.5 * w, Math.sin(ph) * r * 0.5 * w]; }
+    function tri(a, b, c){ var n; if (facet){ var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; var l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1; n = [n[0] / l, n[1] / l, n[2] / l]; [a, b, c].forEach(function(q){ out.push(q[0], q[1], q[2], n[0], n[1], n[2]); }); }
+      else [a, b, c].forEach(function(q){ var l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]) || 1; out.push(q[0], q[1], q[2], q[0] / l, q[1] / l, q[2] / l); }); }
+    for (j = 0; j < ring; j++) for (i = 0; i < seg; i++){ var a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1); if (j > 0) tri(a, c, b); if (j < ring - 1) tri(a, d, c); }
+    void p; return out;
+  }
+  function primCyl(seg){
+    var out = [], i, a0, a1, c0, s0, c1, s1;
+    for (i = 0; i < seg; i++){
+      a0 = i / seg * 6.2832; a1 = (i + 1) / seg * 6.2832; c0 = Math.cos(a0) * 0.5; s0 = Math.sin(a0) * 0.5; c1 = Math.cos(a1) * 0.5; s1 = Math.sin(a1) * 0.5;
+      out.push(c0, -0.5, s0, c0 * 2, 0, s0 * 2, c1, 0.5, s1, c1 * 2, 0, s1 * 2, c1, -0.5, s1, c1 * 2, 0, s1 * 2, c0, -0.5, s0, c0 * 2, 0, s0 * 2, c0, 0.5, s0, c0 * 2, 0, s0 * 2, c1, 0.5, s1, c1 * 2, 0, s1 * 2);
+      out.push(0, 0.5, 0, 0, 1, 0, c1, 0.5, s1, 0, 1, 0, c0, 0.5, s0, 0, 1, 0, 0, -0.5, 0, 0, -1, 0, c0, -0.5, s0, 0, -1, 0, c1, -0.5, s1, 0, -1, 0);
+    }
+    return out;
+  }
+  function primCone(seg){
+    var out = [], i, a0, a1, c0, s0, c1, s1, ny = 0.45;
+    for (i = 0; i < seg; i++){
+      a0 = i / seg * 6.2832; a1 = (i + 1) / seg * 6.2832; c0 = Math.cos(a0); s0 = Math.sin(a0); c1 = Math.cos(a1); s1 = Math.sin(a1);
+      out.push(c0 * 0.5, -0.5, s0 * 0.5, c0, ny, s0, 0, 0.5, 0, (c0 + c1) / 2, ny, (s0 + s1) / 2, c1 * 0.5, -0.5, s1 * 0.5, c1, ny, s1);
+      out.push(0, -0.5, 0, 0, -1, 0, c1 * 0.5, -0.5, s1 * 0.5, 0, -1, 0, c0 * 0.5, -0.5, s0 * 0.5, 0, -1, 0);
+    }
+    return out;
+  }
   function isleGL(cv){
     var gl = null, opt = { antialias: true, alpha: false, depth: true, stencil: false }, hi, o = {}, F, cube = [], i, j, k, n, q, ac;
     try { gl = cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt); } catch (e) {}
@@ -91,6 +125,7 @@
       [0, 0, -1, 1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1], [1, 0, 0, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1], [-1, 0, 0, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1]];
     for (i = 0; i < 6; i++){ q = [0, 1, 2, 0, 2, 3]; for (j = 0; j < 6; j++){ k = 3 + q[j] * 3; cube.push(F[i][k] * 0.5, F[i][k + 1] * 0.5, F[i][k + 2] * 0.5, F[i][0], F[i][1], F[i][2]); } }
     o.cube = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.cube); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cube), gl.STATIC_DRAW);
+    o.prims = [{ buf: o.cube, n: 36 }].concat([primSphere(14, 10, false), primCyl(12), primCone(10), primSphere(7, 5, true)].map(function(a){ var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { buf: b, n: a.length / 6 }; }));
     o.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0, 0, 1, 0.5, -0.5, 0, 1, 1, 0.5, 0.5, 0, 1, 0, -0.5, -0.5, 0, 0, 1, 0.5, 0.5, 0, 1, 0, -0.5, 0.5, 0, 0, 0]), gl.STATIC_DRAW);
     n = isleMesh();
@@ -163,6 +198,59 @@
     return snow ? { snow: true, top: [0.955, 0.965, 1], hill: [0.93, 0.95, 1], shore: [0.83, 0.9, 0.98], path: [0.8, 0.7, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.64, 0.68, 0.8], sideB: [0.4, 0.44, 0.6], rock: [0.7, 0.72, 0.8], pine: [0.1, 0.47, 0.34], cap: [0.97, 0.98, 1], sea: [0.22, 0.54, 0.86], fog: [0.8, 0.91, 1] }
       : { snow: false, top: [0.47, 0.76, 0.36], hill: [0.42, 0.7, 0.34], shore: [0.94, 0.86, 0.62], path: [0.82, 0.72, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.62, 0.48, 0.34], sideB: [0.4, 0.3, 0.22], rock: [0.66, 0.66, 0.7], pine: [0.1, 0.5, 0.3], cap: [0.16, 0.58, 0.34], sea: [0.2, 0.58, 0.88], fog: [0.8, 0.92, 1] };
   }
+  /* ---------- seamless shapes for the scenery: the same round pieces, baked into the ground mesh or drawn each frame ---------- */
+  var PRIM = null;
+  function prims(){ if (!PRIM) PRIM = { sph: primSphere(12, 8, false), cyl: primCyl(10), cone: primCone(9), rock: primSphere(7, 5, true), box: (function(){ var F = [[0, 1, 0, -1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, -1], [0, -1, 0, -1, -1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1], [0, 0, 1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1], [0, 0, -1, 1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1], [1, 0, 0, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1], [-1, 0, 0, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1]], o = [], i, j, k, q = [0, 1, 2, 0, 2, 3]; for (i = 0; i < 6; i++) for (j = 0; j < 6; j++){ k = 3 + q[j] * 3; o.push(F[i][k] * 0.5, F[i][k + 1] * 0.5, F[i][k + 2] * 0.5, F[i][0], F[i][1], F[i][2]); } return o; })() }; return PRIM; }
+  /* Puts one shape into a vertex list (position, normal, colour). top: a colour for faces that point up (snow on top). */
+  function meshPut(v, kind, x, y, z, sx, sy, sz, yaw, col, top, tilt){
+    var a = prims()[kind], cs = Math.cos(yaw || 0), sn = Math.sin(yaw || 0), ct = Math.cos(tilt || 0), st = Math.sin(tilt || 0), i, px, py, pz, nx, ny, nz, c, t;
+    for (i = 0; i < a.length; i += 6){
+      px = a[i] * sx; py = a[i + 1] * sy; pz = a[i + 2] * sz; nx = a[i + 3] / sx; ny = a[i + 4] / sy; nz = a[i + 5] / sz;
+      t = py * ct - px * st; px = px * ct + py * st; py = t; t = ny * ct - nx * st; nx = nx * ct + ny * st; ny = t;
+      var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l;
+      c = (top && ny > 0.55) ? top : col;
+      v.push(x + px * cs + pz * sn, y + py, z - px * sn + pz * cs, nx * cs + nz * sn, ny, -nx * sn + nz * cs, c[0], c[1], c[2]);
+    }
+  }
+  /* The same, drawn this frame. */
+  var IGK = { box: 0, sph: 1, cyl: 2, cone: 3, rock: 4 };
+  function drawPut(kind, x, y, z, sx, sy, sz, yaw, col, top, tilt, alpha){ igPush(); igT(x, y, z); if (yaw) igRY(yaw); if (tilt) igRZ(-tilt); igS(sx, sy, sz); igPrim(IGK[kind], col, 0, alpha == null ? 1 : alpha); igPop(); if (top && (kind === 'cone' || kind === 'sph')){ igPush(); igT(x, y + sy * (kind === 'cone' ? 0.25 : 0.32), z); if (yaw) igRY(yaw); igS(sx * (kind === 'cone' ? 0.52 : 0.72), sy * (kind === 'cone' ? 0.52 : 0.42), sz * (kind === 'cone' ? 0.52 : 0.72)); igPrim(IGK[kind], top, 0, alpha == null ? 1 : alpha); igPop(); } }
+  /* Nine kinds of tree. E is meshPut (bound to a list) or drawPut. */
+  var TREE_KINDS = 9;
+  function treeShape(E, kind, x, y, z, s, snow, pal, alpha){
+    var trunk = [0.42, 0.28, 0.18], cap = snow ? [0.97, 0.98, 1] : null, g1 = pal.pine, g2 = [pal.pine[0] * 1.25, pal.pine[1] * 1.15, pal.pine[2] * 1.1], k;
+    if (kind === 0){ E('cyl', x, y + 0.6 * s, z, 0.35 * s, 1.2 * s, 0.35 * s, 0, trunk, null, 0, alpha); [[2.6, 1.6, 1.6], [2.0, 1.4, 2.5], [1.3, 1.2, 3.3]].forEach(function(q, n){ E('cone', x, y + q[2] * s, z, q[0] * s, q[1] * s, q[0] * s, n, n % 2 ? g2 : g1, cap, 0, alpha); }); }
+    else if (kind === 1){ E('cyl', x, y + 0.5 * s, z, 0.3 * s, 1 * s, 0.3 * s, 0, trunk, null, 0, alpha); E('cone', x, y + 2.6 * s, z, 1.5 * s, 4.2 * s, 1.5 * s, 0, [g1[0] * 0.85, g1[1] * 0.9, g1[2] * 0.95], cap, 0, alpha); }
+    else if (kind === 2){ E('cyl', x, y + 1 * s, z, 0.45 * s, 2 * s, 0.45 * s, 0, trunk, null, 0, alpha); E('sph', x, y + 2.8 * s, z, 2.8 * s, 2.2 * s, 2.8 * s, 0, snow ? [0.55, 0.62, 0.5] : [0.32, 0.62, 0.28], cap, 0, alpha); E('sph', x + 0.8 * s, y + 3.3 * s, z + 0.3 * s, 1.6 * s, 1.4 * s, 1.6 * s, 0, snow ? [0.6, 0.66, 0.55] : [0.38, 0.7, 0.32], cap, 0, alpha); }
+    else if (kind === 3){ E('cyl', x, y + 1.4 * s, z, 0.25 * s, 2.8 * s, 0.25 * s, 0, [0.95, 0.94, 0.9], null, 0, alpha); E('sph', x, y + 3 * s, z, 1.6 * s, 2 * s, 1.6 * s, 0, [0.6, 0.8, 0.3], cap, 0, alpha); E('sph', x - 0.5 * s, y + 2.4 * s, z, 1.1 * s, 1.2 * s, 1.1 * s, 0, [0.7, 0.85, 0.35], cap, 0, alpha); }
+    else if (kind === 4){ E('cyl', x, y + 0.9 * s, z, 0.35 * s, 1.8 * s, 0.35 * s, 0, [0.4, 0.26, 0.2], null, 0, alpha); E('sph', x, y + 2.5 * s, z, 2.4 * s, 1.8 * s, 2.4 * s, 0, [1, 0.72, 0.82], cap, 0, alpha); E('sph', x + 0.6 * s, y + 2.9 * s, z - 0.4 * s, 1.4 * s, 1.2 * s, 1.4 * s, 0, [1, 0.8, 0.88], null, 0, alpha); }
+    else if (kind === 5){ E('cyl', x, y + 0.9 * s, z, 0.4 * s, 1.8 * s, 0.4 * s, 0, trunk, null, 0, alpha); E('sph', x, y + 2.5 * s, z, 2.4 * s, 2 * s, 2.4 * s, 0, [0.95, 0.55, 0.15], cap, 0, alpha); E('sph', x - 0.7 * s, y + 2.9 * s, z + 0.3 * s, 1.4 * s, 1.3 * s, 1.4 * s, 0, [0.9, 0.3, 0.15], null, 0, alpha); }
+    else if (kind === 6){ for (k = 0; k < 4; k++) E('cyl', x + k * 0.18 * s, y + (0.5 + k) * s, z, 0.32 * s, 1.05 * s, 0.32 * s, 0, [0.6, 0.45, 0.3], null, -0.18, alpha); for (k = 0; k < 6; k++) E('cone', x + 0.7 * s + Math.cos(k) * 0.9 * s, y + 4.1 * s, z + Math.sin(k) * 0.9 * s, 0.6 * s, 0.2 * s, 2.2 * s, k * 1.05, [0.2, 0.62, 0.25], null, 0.5, alpha); }
+    else if (kind === 7){ E('cyl', x, y + 1.1 * s, z, 0.45 * s, 2.2 * s, 0.45 * s, 0, trunk, null, 0, alpha); E('sph', x, y + 3 * s, z, 2.8 * s, 1.6 * s, 2.8 * s, 0, [0.45, 0.66, 0.3], cap, 0, alpha); for (k = 0; k < 7; k++) E('cone', x + Math.cos(k * 0.9) * 1.2 * s, y + 1.9 * s, z + Math.sin(k * 0.9) * 1.2 * s, 0.5 * s, -1.8 * s, 0.5 * s, 0, [0.5, 0.72, 0.32], null, 0, alpha); }
+    else { E('cyl', x, y + 0.4 * s, z, 0.3 * s, 0.8 * s, 0.3 * s, 0, trunk, null, 0, alpha); [[2.4, 1.3, 1.2], [1.9, 1.2, 1.9], [1.4, 1.1, 2.6], [0.8, 1, 3.3]].forEach(function(q, n){ E('cone', x, y + q[2] * s, z, q[0] * s, q[1] * s, q[0] * s, n, [0.25, 0.5, 0.55], cap, 0, alpha); }); }
+  }
+  /* Nine kinds of house. Facing +z (the door side). */
+  function houseShape(E, kind, x, y, z, col, t){
+    var white = [0.98, 0.96, 0.9], door = [0.45, 0.28, 0.16], win = [0.6, 0.82, 1], roof = [0.8, 0.3, 0.28], k;
+    function prism(px, py, pz, w, hgt, d, c){ E('box', px, py, pz, w * 0.72, w * 0.72, d, 0, c, null, Math.PI / 4); }
+    if (kind === 0){ E('box', x, y + 1.2, z, 3.2, 2.4, 3, 0, [0.98, 0.9, 0.78]); prism(x, y + 2.4, z, 3.4, 1.6, 3.3, roof); E('box', x, y + 0.75, z + 1.52, 0.8, 1.5, 0.08, 0, door); E('box', x + 1, y + 1.5, z + 1.52, 0.6, 0.6, 0.08, 0, win); E('box', x - 1, y + 1.5, z + 1.52, 0.6, 0.6, 0.08, 0, win); E('box', x + 0.9, y + 3.3, z - 0.4, 0.4, 1, 0.4, 0, [0.6, 0.35, 0.3]); }
+    else if (kind === 1){ E('cyl', x, y + 1.2, z, 3.4, 2.4, 3.4, 0, [0.85, 0.72, 0.5]); E('cone', x, y + 3.2, z, 4.2, 1.8, 4.2, 0, [0.9, 0.78, 0.35]); E('box', x, y + 0.75, z + 1.66, 0.8, 1.5, 0.1, 0, door); }
+    else if (kind === 2){ E('box', x, y + 2.4, z, 2.6, 4.8, 2.6, 0, col || [0.55, 0.75, 0.95]); E('box', x, y + 4.9, z, 2.8, 0.2, 2.8, 0, [0.4, 0.4, 0.45]); for (k = 0; k < 3; k++){ E('box', x - 0.6, y + 1.3 + k * 1.3, z + 1.32, 0.6, 0.7, 0.06, 0, win); E('box', x + 0.6, y + 1.3 + k * 1.3, z + 1.32, 0.6, 0.7, 0.06, 0, win); } E('box', x, y + 0.6, z + 1.32, 0.7, 1.2, 0.06, 0, door); }
+    else if (kind === 3){ E('box', x, y + 1.4, z, 3.6, 2.8, 3.2, 0, [0.78, 0.18, 0.15]); prism(x, y + 2.8, z, 3.8, 2, 3.4, [0.35, 0.3, 0.3]); E('box', x, y + 1, z + 1.62, 1.6, 2, 0.06, 0, white); E('box', x, y + 1, z + 1.66, 1.4, 0.12, 0.04, 0, [0.78, 0.18, 0.15]); }
+    else if (kind === 4){ E('sph', x, y, z, 3.6, 3.2, 3.6, 0, [0.94, 0.97, 1]); E('cyl', x, y + 0.5, z + 1.7, 1.2, 1.2, 1.2, 0, [0.9, 0.95, 1]); E('box', x, y + 0.5, z + 2.3, 0.7, 0.9, 0.06, 0, [0.25, 0.35, 0.5]); }
+    else if (kind === 5){ for (k = 0; k < 4; k++) E('cyl', x, y + 0.8 + k * 1.6, z, 1.8 - k * 0.12, 1.6, 1.8 - k * 0.12, 0, k % 2 ? [0.9, 0.2, 0.2] : white); E('cyl', x, y + 7.2, z, 1.4, 0.8, 1.4, 0, [1, 0.9, 0.5]); E('cone', x, y + 8.1, z, 1.8, 1, 1.8, 0, [0.2, 0.25, 0.35]); }
+    else if (kind === 6){ E('cyl', x, y + 2.2, z, 2.4, 4.4, 2.4, 0, [0.92, 0.88, 0.8]); E('cone', x, y + 5, z, 2.8, 1.4, 2.8, 0, [0.55, 0.3, 0.2]); for (k = 0; k < 4; k++){ var a = (t || 0) * 0.8 + k * Math.PI / 2; E('box', x + Math.cos(a) * 1.4, y + 4.4 + Math.sin(a) * 1.4, z + 1.35, 0.5, 2.6, 0.08, 0, [0.95, 0.95, 0.9], null, -a + Math.PI / 2); } E('box', x, y + 0.75, z + 1.2, 0.8, 1.5, 0.08, 0, door); }
+    else if (kind === 7){ E('cyl', x, y + 2.6, z, 3, 5.2, 3, 0, [0.7, 0.7, 0.72]); for (k = 0; k < 8; k++) E('box', x + Math.cos(k * 0.785) * 1.35, y + 5.4, z + Math.sin(k * 0.785) * 1.35, 0.5, 0.5, 0.5, 0, [0.62, 0.62, 0.66]); E('cyl', x, y + 6.6, z, 0.08, 2, 0.08, 0, [0.4, 0.4, 0.4]); E('box', x + 0.4, y + 7.2, z, 0.8, 0.5, 0.04, 0, col || [0.9, 0.2, 0.25]); E('box', x, y + 0.9, z + 1.5, 0.9, 1.8, 0.1, 0, door); }
+    else { E('cyl', x, y + 1.2, z, 2, 2.4, 2, 0, [0.98, 0.94, 0.84]); E('sph', x, y + 2.6, z, 4.2, 2.6, 4.2, 0, [0.9, 0.18, 0.18]); [[0.8, 3.4, 0.9], [-1, 3.1, 0.6], [0.2, 3.7, -0.8], [-0.3, 3.5, 1.4]].forEach(function(q){ E('sph', x + q[0], y + q[1], z + q[2], 0.5, 0.3, 0.5, 0, white); }); E('box', x, y + 0.65, z + 1, 0.7, 1.3, 0.06, 0, door); }
+  }
+  /* The four snack stands, each its own shape. */
+  function standShape(E, k, x, y, z){
+    var white = [1, 1, 1];
+    if (k === 'juice'){ E('cyl', x, y + 0.6, z, 3, 1.2, 1.6, 0, [1, 0.62, 0.15]); E('cyl', x, y + 1.24, z, 3.2, 0.1, 1.8, 0, white); E('cyl', x - 1.2, y + 2, z - 0.4, 0.12, 1.6, 0.12, 0, white); E('cyl', x + 1.2, y + 2, z - 0.4, 0.12, 1.6, 0.12, 0, white); E('sph', x, y + 3.4, z - 0.2, 2, 1.8, 2, 0, [1, 0.6, 0.1]); E('box', x + 0.2, y + 4.35, z - 0.2, 0.5, 0.15, 0.25, 0, [0.3, 0.7, 0.2]); }
+    else if (k === 'taco'){ E('box', x, y + 1.3, z - 0.3, 3.4, 2, 2, 0, [0.98, 0.82, 0.3]); E('box', x, y + 2.4, z - 0.3, 3.5, 0.2, 2.1, 0, [0.3, 0.7, 0.3]); [-1.2, 1.2].forEach(function(dx){ E('cyl', x + dx, y + 0.35, z + 0.72, 0.7, 0.3, 0.7, 0, [0.15, 0.15, 0.18], null, Math.PI / 2); E('cyl', x + dx, y + 0.35, z - 1.32, 0.7, 0.3, 0.7, 0, [0.15, 0.15, 0.18], null, Math.PI / 2); }); E('box', x, y + 1.5, z + 0.72, 2.4, 0.9, 0.06, 0, [0.35, 0.25, 0.2]); E('box', x, y + 1.1, z + 0.9, 2.6, 0.08, 0.5, 0, white); }
+    else if (k === 'ice'){ E('box', x, y + 0.6, z, 3, 1.2, 1.4, 0, [0.98, 0.94, 0.98]); E('box', x, y + 1.24, z, 3.2, 0.1, 1.6, 0, [1, 0.55, 0.75]); E('cone', x, y + 2.6, z - 0.3, 1.1, -2.2, 1.1, 0, [0.9, 0.7, 0.4]); E('sph', x, y + 3.8, z - 0.3, 1.3, 1.1, 1.3, 0, [1, 0.8, 0.88]); E('sph', x, y + 4.5, z - 0.3, 1, 0.9, 1, 0, [0.6, 0.38, 0.25]); E('sph', x, y + 5.05, z - 0.3, 0.3, 0.3, 0.3, 0, [0.9, 0.15, 0.2]); }
+    else { E('box', x, y + 0.8, z, 2.6, 1.2, 1.3, 0, [0.92, 0.2, 0.25]); for (var s2 = 0; s2 < 5; s2++) E('box', x - 1 + s2 * 0.5, y + 0.8, z + 0.66, 0.24, 1.2, 0.02, 0, white); [-1, 1].forEach(function(dx){ E('cyl', x + dx * 1.1, y + 0.3, z, 0.6, 0.18, 0.6, 0, [0.15, 0.15, 0.18], null, Math.PI / 2); }); E('cyl', x, y + 2, z - 0.2, 1, 1.2, 1, 0, [0.92, 0.2, 0.25]); E('sph', x, y + 2.7, z - 0.2, 1.2, 0.7, 1.2, 0, [1, 0.97, 0.82]); }
+  }
   var AREA_FLOOR = [[0.9, 0.86, 0.8], [0.84, 0.8, 0.74]];
   var STAND_COL = { juice: [1, 0.6, 0.1], taco: [0.95, 0.75, 0.2], ice: [1, 0.55, 0.75], pop: [0.92, 0.2, 0.25] };
   var FLAG_COL = { french: [[0.1, 0.25, 0.65], [1, 1, 1], [0.9, 0.15, 0.2]], spanish: [[0.78, 0.1, 0.12], [1, 0.78, 0.1], [0.78, 0.1, 0.12]], german: [[0.08, 0.08, 0.08], [0.85, 0.1, 0.12], [1, 0.8, 0.1]] };
@@ -186,19 +274,35 @@
       return (Math.abs(z) < 2 && Math.abs(x) < 22) || (Math.abs(x) < 2 && z > -8 && z < 10) || (x > 34 && ((Math.abs(z) < 2 && x < 42) || (x > 40 && x < 42 && z < 0 && z > -10))) || (x < -36 && Math.abs(z) < 2 && x > -44);
     }
     function at(a, b){ return (a < 0 || b < 0 || a >= GW || b >= GH) ? -3 : H[b * GW + a]; }
-    for (j = 0; j < GH; j++) for (i = 0; i < GW; i++){
-      h = H[j * GW + i]; if (h < 0) continue;
-      x0 = ISLE.X0 + i * 2; z0 = ISLE.Z0 + j * 2; cx = x0 + 1; cz = z0 + 1;
-      c = (cx * cx + cz * cz < 44 && h === 1) ? P.square : isPath(cx, cz) ? P.path : (h === 1 && ISLE.inArea(cx, cz, -1)) ? AREA_FLOOR[((i >> 1) + (j >> 1)) & 1] : h < 0.5 ? P.shore : (h > 0.8 && h < 0.95) ? P.rock : h >= 2 ? mul(P.hill, h >= 4 ? 1.04 : h >= 3 ? 0.985 : 0.93) : P.top;
-      c = mul(c, (((i + j) & 1) ? 1 : 0.972) * (0.985 + rnd() * 0.03));
-      quad([x0, h, z0 + 2, x0 + 2, h, z0 + 2, x0 + 2, h, z0, x0, h, z0], [0, 1, 0], c, c);
-      nb = [[0, 1, [x0, 0, z0 + 2, x0 + 2, 0, z0 + 2], [0, 0, 1]], [0, -1, [x0 + 2, 0, z0, x0, 0, z0], [0, 0, -1]], [1, 0, [x0 + 2, 0, z0 + 2, x0 + 2, 0, z0], [1, 0, 0]], [-1, 0, [x0, 0, z0, x0, 0, z0 + 2], [-1, 0, 0]]];
-      for (k = 0; k < 4; k++){
-        lo = at(i + nb[k][0], j + nb[k][1]); if (lo >= h) continue; if (lo < 0) lo = -0.8;
-        c = nb[k][2];
-        quad([c[0], lo, c[2], c[3], lo, c[5], c[3], h, c[5], c[0], h, c[2]], nb[k][3], mul(P.sideB, h - lo > 1.2 ? 0.9 : 1), h >= 2 ? mul(P.sideA, 1.02) : P.sideA);
-      }
+    /* Smooth ground: every corner takes the average height and colour of the squares round it, with a gentle wobble,
+       so hills roll, shores slope into the water and nothing looks like blocks. */
+    var CW = GW + 1, CH2 = new Float32Array(CW * (GH + 1)), CC = new Float32Array(CW * (GH + 1) * 3), cellCol = [], ci, cj, sum, cnt, hh2, nn, cc2, wob;
+    function cellColour(i2, j2){
+      var h2 = H[j2 * GW + i2], cx2 = ISLE.X0 + i2 * 2 + 1, cz2 = ISLE.Z0 + j2 * 2 + 1, c3;
+      if (h2 < 0) return h2 > -1 ? mul(P.shore, 0.82) : mul(P.shore, 0.7);
+      cx = cx2; cz = cz2; h = h2;
+      c3 = (cx * cx + cz * cz < 44 && h === 1) ? P.square : isPath(cx, cz) ? P.path : (h === 1 && ISLE.inArea(cx, cz, -1)) ? AREA_FLOOR[((i >> 1) + (j >> 1)) & 1] : h < 0.5 ? P.shore : (h > 0.8 && h < 0.95) ? P.rock : h >= 2 ? mul(P.hill, h >= 4 ? 1.04 : h >= 3 ? 0.985 : 0.93) : P.top;
+      return c3;
     }
+    for (j = 0; j < GH; j++) for (i = 0; i < GW; i++) cellCol.push(cellColour(i, j));
+    for (cj = 0; cj <= GH; cj++) for (ci = 0; ci <= GW; ci++){
+      sum = 0; cnt = 0; cc2 = [0, 0, 0]; var mn = 99, mx = -99;
+      [[ci - 1, cj - 1], [ci, cj - 1], [ci - 1, cj], [ci, cj]].forEach(function(q){ var hq = at(q[0], q[1]); if (hq < 0) hq = hq > -1 ? hq : -0.9; sum += hq; cnt++; mn = Math.min(mn, hq); mx = Math.max(mx, hq); if (q[0] >= 0 && q[1] >= 0 && q[0] < GW && q[1] < GH){ var c4 = cellCol[q[1] * GW + q[0]]; cc2[0] += c4[0]; cc2[1] += c4[1]; cc2[2] += c4[2]; } else { cc2[0] += P.shore[0] * 0.7; cc2[1] += P.shore[1] * 0.7; cc2[2] += P.shore[2] * 0.7; } });
+      hh2 = sum / cnt; x0 = ISLE.X0 + ci * 2; z0 = ISLE.Z0 + cj * 2;
+      wob = Math.sin(x0 * 0.37 + z0 * 0.21) * Math.sin(z0 * 0.29 - x0 * 0.13);
+      if (mn === mx && mn >= 1 && !isPath(x0, z0) && !ISLE.inArea(x0, z0, 1) && x0 * x0 + z0 * z0 > 80) hh2 += wob * 0.14;     /* gentle bumps on open ground */
+      CH2[cj * CW + ci] = hh2;
+      nn = 0.93 + wob * 0.05 + rnd() * 0.03;
+      CC[(cj * CW + ci) * 3] = cc2[0] / 4 * nn; CC[(cj * CW + ci) * 3 + 1] = cc2[1] / 4 * nn; CC[(cj * CW + ci) * 3 + 2] = cc2[2] / 4 * nn;
+    }
+    IS.surf = { CH: CH2, CW: CW };
+    function cnorm(ci2, cj2){ var l = CH2[cj2 * CW + Math.max(0, ci2 - 1)], r = CH2[cj2 * CW + Math.min(GW, ci2 + 1)], u = CH2[Math.max(0, cj2 - 1) * CW + ci2], d2 = CH2[Math.min(GH, cj2 + 1) * CW + ci2], nx = l - r, nz = u - d2, ny = 4, L = Math.sqrt(nx * nx + ny * ny + nz * nz); return [nx / L, ny / L, nz / L]; }
+    function vtx(ci2, cj2){ var k2 = cj2 * CW + ci2, n2 = cnorm(ci2, cj2); v.push(ISLE.X0 + ci2 * 2, CH2[k2], ISLE.Z0 + cj2 * 2, n2[0], n2[1], n2[2], CC[k2 * 3], CC[k2 * 3 + 1], CC[k2 * 3 + 2]); }
+    for (j = 0; j < GH; j++) for (i = 0; i < GW; i++){
+      if (CH2[j * CW + i] < -0.6 && CH2[j * CW + i + 1] < -0.6 && CH2[(j + 1) * CW + i] < -0.6 && CH2[(j + 1) * CW + i + 1] < -0.6) continue;      /* open water: the sea covers it */
+      vtx(i, j + 1); vtx(i + 1, j + 1); vtx(i + 1, j); vtx(i, j + 1); vtx(i + 1, j); vtx(i, j);
+    }
+    void k; void lo; void nb;
     /* little things on the ground: pebbles, grass tufts or snow lumps, and puddles */
     (function(){ var r2 = ISLE.lcg(77), ii, jj, hh, gx, gz, kk;
       for (jj = 0; jj < GH; jj++) for (ii = 0; ii < GW; ii++){
@@ -212,13 +316,15 @@
     })();
     ISLE.decor().forEach(function(o){
       var y = ISLE.groundAt(o.x, o.z), s = o.s, yaw = rnd() * 1.5, col;
-      if (o.t === 'rock'){ box(o.x, y + s * 0.55, o.z, s * 2, s * 1.15, s * 1.7, P.rock, P.snow ? P.cap : mul(P.rock, 1.1), yaw); box(o.x + s * 0.9, y + s * 0.3, o.z + s * 0.5, s, s * 0.6, s * 0.9, mul(P.rock, 0.92), P.snow ? P.cap : P.rock, yaw + 0.7); }
-      else if (o.t === 'bush'){ box(o.x, y + 0.36 * s, o.z, 1.1 * s, 0.72 * s, 1.05 * s, mul(P.pine, 1.12), P.cap, yaw); box(o.x + 0.5 * s, y + 0.24 * s, o.z + 0.3 * s, 0.7 * s, 0.48 * s, 0.7 * s, P.pine, P.cap, yaw + 0.6); }
-      else if (o.t === 'lamp'){ box(o.x, y + 1.4, o.z, 0.18, 2.8, 0.18, [0.1, 0.13, 0.36]); box(o.x, y + 0.12, o.z, 0.5, 0.24, 0.5, [0.1, 0.13, 0.36]); box(o.x, y + 3.25, o.z, 0.62, 0.1, 0.62, [0.1, 0.13, 0.36], P.cap); }
+      if (o.t === 'rock'){ meshPut(v, 'rock', o.x, y + s * 0.4, o.z, s * 2.2, s * 1.5, s * 1.9, yaw, mul(P.rock, 0.82), P.snow ? P.cap : null); meshPut(v, 'rock', o.x + s * 0.9, y + s * 0.2, o.z + s * 0.5, s * 1.1, s * 0.8, s, yaw + 0.7, mul(P.rock, 0.75), P.snow ? P.cap : null); }
+      else if (o.t === 'bush'){ meshPut(v, 'sph', o.x, y + 0.36 * s, o.z, 1.3 * s, 0.95 * s, 1.25 * s, yaw, mul(P.pine, 1.2), P.snow ? P.cap : null); meshPut(v, 'sph', o.x + 0.55 * s, y + 0.26 * s, o.z + 0.3 * s, 0.85 * s, 0.65 * s, 0.85 * s, yaw, mul(P.pine, 1.05), P.snow ? P.cap : null); }
+      else if (o.t === 'lamp'){ meshPut(v, 'cyl', o.x, y + 1.4, o.z, 0.16, 2.8, 0.16, 0, [0.1, 0.13, 0.36]); meshPut(v, 'cyl', o.x, y + 0.12, o.z, 0.5, 0.24, 0.5, 0, [0.1, 0.13, 0.36]); meshPut(v, 'cone', o.x, y + 3.35, o.z, 0.8, 0.35, 0.8, 0, [0.1, 0.13, 0.36]); }
       else if (o.t === 'gift'){
         col = [[0.9, 0.28, 0.3], [0.14, 0.28, 1], [1, 0.78, 0.24], [0.05, 0.65, 0.63]][o.c || 0];
         box(o.x, y + 0.3 * s, o.z, 0.92 * s, 0.6 * s, 0.92 * s, col, null, yaw * 0.3); box(o.x, y + 0.31 * s, o.z, 0.96 * s, 0.62 * s, 0.2 * s, [1, 1, 1], null, yaw * 0.3); box(o.x, y + 0.31 * s, o.z, 0.2 * s, 0.62 * s, 0.96 * s, [1, 1, 1], null, yaw * 0.3);
       } else if (o.t === 'house'){
+        houseShape(function(k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10){ meshPut(v, k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10); }, (Math.abs(Math.round(o.x * 7 + o.z * 3))) % 9, o.x, y, o.z, null, 0);
+      } else if (o.t === 'house_old'){
         box(o.x, y + 1.2, o.z, 3, 2.4, 2.8, [0.98, 0.93, 0.82]); box(o.x, y + 2.75, o.z, 3.5, 0.7, 3.3, [0.86, 0.3, 0.3], P.cap); box(o.x, y + 3.4, o.z, 2.3, 0.6, 2.2, [0.86, 0.3, 0.3], P.cap); box(o.x, y + 4, o.z, 1.1, 0.6, 1.1, [0.86, 0.3, 0.3], P.cap);
         box(o.x - 0.2, y + 0.75, o.z + 1.42, 0.8, 1.5, 0.1, [0.14, 0.28, 1]); box(o.x + 0.95, y + 1.5, o.z + 1.42, 0.6, 0.6, 0.1, [1, 0.86, 0.4]);
       } else if (o.t === 'library'){
@@ -230,6 +336,8 @@
         box(o.x, y + 2, o.z, 16, 4, 0.6, [0.78, 0.42, 0.34], P.snow ? P.cap : null); box(o.x, y + 2.1, o.z + 0.31, 15, 3.4, 0.04, [1, 1, 0.97]);
         for (col = 0; col < 8; col++) box(o.x - 7.5 + col * 2.14, y + 4.1, o.z, 1.9, 0.25, 0.7, [0.7, 0.36, 0.3]);
       } else if (o.t === 'stand'){
+        standShape(function(k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10){ meshPut(v, k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10); }, o.k, o.x, y, o.z);
+      } else if (o.t === 'stand_old'){
         col = STAND_COL[o.k] || [0.9, 0.3, 0.3];
         box(o.x, y + 0.55, o.z, 3.2, 1.1, 1.4, [0.98, 0.95, 0.9]); box(o.x, y + 1.12, o.z, 3.4, 0.08, 1.6, col);
         [-1.5, 1.5].forEach(function(dx){ box(o.x + dx, y + 1.9, o.z - 0.6, 0.12, 1.6, 0.12, [0.85, 0.85, 0.9]); });
@@ -288,7 +396,7 @@
   /* One animal, drawn in the character's own space (feet at 0, facing +z). Gives back the height of the top of the head, for hats. */
   function isleAnimal(id, a, aL, aR, blink, t, sp){
     var A = ANIMALS[id], f = A.fur, b = A.belly, lg = A.leg, hd = A.head, dark = [0.12, 0.1, 0.16], pink = [1, 0.62, 0.7], hy = 1.46, hz = 0.32, top = 1.78, i, wag = Math.sin(t * (sp > 0.5 ? 14 : 5)) * 0.5;
-    function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igS(sx, sy, sz); igBox(c); igPop(); }
+    function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igPush(); igS(sx * 1.05, sy, sz * 1.05); igPrim(2, c); igPop(); igT(0, -sy / 2, 0); igS(sx * 1.05, sx * 1.05, sz * 1.05); igPrim(1, c); igPop(); }
     function foot(x, rx, c, w, l){ igPush(); igT(x, 0.52, 0); igRX(rx); igCube(0, -0.48, 0.05, w || 0.24, 0.1, l || 0.32, c); igPop(); }
     function hand(x, rx, rz, c){ igPush(); igT(x, 1.08, 0); igRX(rx); igRZ(rz); igCube(0, -0.5, 0, 0.2, 0.14, 0.2, c); igPop(); }
     function ears(y, x, sx, sy, sz, c, inner, tilt){ [-1, 1].forEach(function(k){ igPush(); igT(k * x, y, -0.02); igRZ(-k * (tilt || 0)); igCube(0, sy / 2, 0, sx, sy, sz, c); if (inner) igCube(0, sy / 2, 0.03, sx * 0.55, sy * 0.7, sz * 0.6, inner); igPop(); }); }
@@ -376,7 +484,7 @@
   /* A block character: Harry's reindeer or Effie's fairy, in the colours and hat they chose on their chart. */
   var AV = 0.74;            /* the children are drawn a bit smaller than before, so the island feels bigger round them */
   /* A rounded block: a middle box with two slimmer ones across it, so the corners look softened. */
-  function igRound(x, y, z, sx, sy, sz, c, glow, alpha){ igCube(x, y, z, sx, sy * 0.8, sz * 0.8, c, glow, alpha); igCube(x, y, z, sx * 0.8, sy, sz * 0.8, c, glow, alpha); igCube(x, y, z, sx * 0.8, sy * 0.8, sz, c, glow, alpha); }
+  function igRound(x, y, z, sx, sy, sz, c, glow, alpha){ igSph(x, y, z, sx * 1.1, sy * 1.1, sz * 1.1, c, glow, alpha); }
   /* Eyes with a white, a coloured middle and a shine, on the front of a head (front face at z). */
   function igEyes(y, dx, z, blink, iris, big){
     var s2 = big || 1, b = Math.max(0.15, blink);
@@ -414,11 +522,21 @@
     else if (A.k === 'sad'){ out.l = out.r = 0.2; out.lean = 0.3; out.turn = Math.sin(u * 14) * 0.08; }
     return out;
   }
+  /* The height of the smooth ground drawn at x, z (the walking is worked out on the squares underneath). */
+  function surfY(x, z, y){
+    var S = IS.surf, fx, fz, i, j, a, b, c, d, h;
+    if (!S) return y;
+    fx = (x - ISLE.X0) / 2; fz = (z - ISLE.Z0) / 2; i = Math.floor(fx); j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= ISLE.GW || j >= ISLE.GH) return y;
+    fx -= i; fz -= j; a = S.CH[j * S.CW + i]; b = S.CH[j * S.CW + i + 1]; c = S.CH[(j + 1) * S.CW + i]; d = S.CH[(j + 1) * S.CW + i + 1];
+    h = (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+    return Math.abs(h - y) < 0.75 ? h : y;
+  }
   function isleAvatar(p){
     var t = IS.t, L = IS.look[p.kid], sw = Math.min(1, (p.speed || 0) / 4), a = Math.sin(p.walk) * 0.8 * sw, cheer = (IS.cheer[p.id] || 0) > t, up = cheer || (!p.ground && !p.trick), dark = [0.12, 0.1, 0.2], cream = [0.96, 0.87, 0.76];
-    var yy = p.y + (cheer ? Math.abs(Math.sin(t * 9)) * 0.45 : 0) + (p.ground ? Math.abs(Math.sin(p.walk)) * 0.07 * sw + Math.sin(t * 2.2 + p.slot * 2) * 0.012 : 0);
+    var yy = (p.ground && !(p.ride >= 0 && rideOf(p) === 'bike') ? surfY(p.x, p.z, p.y) : p.y) + (cheer ? Math.abs(Math.sin(t * 9)) * 0.45 : 0) + (p.ground ? Math.abs(Math.sin(p.walk)) * 0.07 * sw + Math.sin(t * 2.2 + p.slot * 2) * 0.012 : 0);
     var sq = 1 - 0.2 * Math.max(0, 1 - (t - (IS.land[p.id] || -9)) / 0.16), blink = ((t * 0.31 + p.slot * 0.37) % 1) > 0.965 ? 0.15 : 1, fur = L.a, skin = [0.95, 0.97, 1], arm = up ? -2.75 : 0, w = L.wear, top = 1.75;
-    function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igS(sx, sy, sz); igBox(c); igPop(); }
+    function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igPush(); igS(sx * 1.05, sy, sz * 1.05); igPrim(2, c); igPop(); igT(0, -sy / 2, 0); igS(sx * 1.05, sx * 1.05, sz * 1.05); igPrim(1, c); igPop(); }
     var P2 = actPose(p.act || (p.emo && EMO_POSE[p.emo.k] ? { k: EMO_POSE[p.emo.k], t: p.emo.t } : null), t, a, up, arm), aL = P2.l, aR = P2.r, hoof = [0.3, 0.19, 0.1], rk = rideOf(p);
     if (rk && !p.act){ aL = aR = rk === 'pram' ? -1.35 : -1.15; if (rk === 'bike'){ yy += 0.5; a = Math.sin(IS.wheelSpin[p.id] || 0) * 0.7; } else if (rk === 'scooter'){ yy += 0.26; a = 0.25; } }
     if (p.dead > 0) return;
@@ -473,7 +591,7 @@
   ];
   function isleNpc(n){
     var t = IS.t, K = NPC_LOOK[n.i], sw = Math.min(1, (n.speed || 0) / 2.5), a = Math.sin(n.walk) * 0.75 * sw, dark = [0.12, 0.1, 0.2], P2, blink, x = K.x, sleepy = x === 'sleepy', y, wob = 0;
-    function limb(lx, ly, lz, rx, rz, sx, sy, sz, c){ igPush(); igT(lx, ly, lz); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igS(sx, sy, sz); igBox(c); igPop(); }
+    function limb(lx, ly, lz, rx, rz, sx, sy, sz, c){ igPush(); igT(lx, ly, lz); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igPush(); igS(sx * 1.05, sy, sz * 1.05); igPrim(2, c); igPop(); igT(0, -sy / 2, 0); igS(sx * 1.05, sx * 1.05, sz * 1.05); igPrim(1, c); igPop(); }
     P2 = actPose(n.act, t, a, false, 0); if (n.st === 'meet' && !n.act){ P2.r = -2.6 + Math.sin(t * 9) * 0.35; }       /* waves hello */
     blink = sleepy ? 0.2 : ((t * 0.27 + n.i * 0.31) % 1) > 0.96 ? 0.15 : 1;
     if (x === 'owl') wob = Math.sin(t * 3 + n.i) * 0.12;
@@ -569,16 +687,11 @@
     [[5, 0], [3.9, 1.3], [2.8, 2.6], [1.7, 3.9]].forEach(function(q, n){ igCube(T.x, gy + 1.85 + q[1], T.z, q[0], 1.3, q[0], n % 2 ? [0.08, 0.42, 0.3] : P.pine, 0, u); igCube(T.x, gy + 2.54 + q[1], T.z, q[0], 0.09, q[0], P.cap, 0, u); });
     IS.treeA = u;
     ISLE.decor().forEach(function(o, n){
-      var y0, a, sc = o.s;
+      var y0, a, kind;
       if (o.t !== 'pine' || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > 1900) return;        /* about 44 blocks round the middle of the view */
-      y0 = ISLE.groundAt(o.x, o.z); a = ghost('p' + n, o.x, o.z, 1.2 * sc, 3.4 * sc);
-      igCube(o.x, y0 + 0.5 * sc, o.z, 0.5 * sc, sc, 0.5 * sc, [0.45, 0.3, 0.2], 0, a);
-      [[2.3, 0.9, 1.35], [1.65, 0.85, 2.2], [1, 0.8, 3]].forEach(function(q, k2){
-        igPush(); igT(o.x, y0 + q[2] * sc, o.z); igRY(n * 0.7 + k2 * 0.5);
-        igPush(); igS(q[0] * sc, q[1] * sc, q[0] * sc); igBox(k2 === 1 ? [P.pine[0] * 0.9, P.pine[1] * 0.9, P.pine[2] * 0.9] : P.pine, 0, a); igPop();
-        igT(0, q[1] * sc / 2 + 0.04, 0); igS(q[0] * sc, 0.08, q[0] * sc); igBox(P.cap, 0, a);
-        igPop();
-      });
+      y0 = ISLE.groundAt(o.x, o.z); a = ghost('p' + n, o.x, o.z, 1.3 * o.s, 3.6 * o.s);
+      kind = IS.island === 'jungle' ? [6, 2, 6, 7, 3, 6, 2, 4, 6][n % 9] : P.snow ? [0, 1, 8, 0, 3, 1, 0, 8, 2][n % 9] : (n * 7) % TREE_KINDS;
+      treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, P.snow, P, a < 1 ? a : null);
     });
     /* rings and their snowmen */
     for (i = 0; i < g.rings.length; i++){
@@ -598,11 +711,11 @@
       for (k = 0; k < c.cols; k++) for (j = 0; j < 3; j++){
         s = ISLE.stoneXZ(L, k, j); key = L.ci + '|' + L.li + '|' + k + '|' + j;
         if (Math.abs(s[0] - fx) > 46) continue;
-        if (L.st === 'idle'){ igCube(s[0], -0.18, s[1], 1.8, 0.5, 1.8, grey, 0, 1, true); continue; }
+        if (L.st === 'idle'){ igCyl(s[0], -0.18, s[1], 1.9, 0.5, 1.9, grey); continue; }
         u = isleEase((t - m - k * 0.06) / 0.4); y = -0.18 + u * 0.43;
-        if (L.gone[k][j]){ u = IS.sink[key] ? (t - IS.sink[key]) / 0.5 : 2; if (u >= 1) continue; igCube(s[0], 0.25 - u * 1.2, s[1], 1.8, 0.5, 1.8, [0.9, 0.3, 0.3]); continue; }
+        if (L.gone[k][j]){ u = IS.sink[key] ? (t - IS.sink[key]) / 0.5 : 2; if (u >= 1) continue; igCyl(s[0], 0.25 - u * 1.2, s[1], 1.9, 0.5, 1.9, [0.9, 0.3, 0.3]); continue; }
         lit = k < L.n && j === L.right[k] && (k <= L.at || L.st === 'done');
-        igCube(s[0], y, s[1], 1.84, 0.5, 1.84, lit ? gold : cream, lit ? 0.25 : 0);
+        igCyl(s[0], y, s[1], 1.95, 0.5, 1.95, lit ? gold : cream, lit ? 0.25 : 0);
         if (k < L.n && L.vals[k][j] !== '') igLabel(s[0], y + 0.262, s[1], 1.5, 'i:' + L.vals[k][j], 'i', true, 1);
       }
     }
@@ -611,8 +724,8 @@
     if (wants('hill') && !H.owner) beam(ISLE.HILL.x, 4, ISLE.HILL.z, blue);
     for (j = 0; j < 3; j++){
       s = ISLE.HILL.plats[j]; u = IS.plat[j] ? (t - IS.plat[j]) / 0.6 : 0;
-      if (H.gone[j]){ if (u >= 1 || !IS.plat[j]) continue; igCube(s[0], ISLE.HILL.py - 0.22 - u * u * 6, s[1], 2.4, 0.45, 2.4, [0.9, 0.3, 0.3]); continue; }
-      igCube(s[0], ISLE.HILL.py - 0.225, s[1], 2.4, 0.45, 2.4, H.gold === j ? gold : H.q ? cream : grey, H.gold === j ? 0.3 : 0);
+      if (H.gone[j]){ if (u >= 1 || !IS.plat[j]) continue; igCyl(s[0], ISLE.HILL.py - 0.22 - u * u * 6, s[1], 2.6, 0.45, 2.6, [0.9, 0.3, 0.3]); continue; }
+      igCyl(s[0], ISLE.HILL.py - 0.225, s[1], 2.6, 0.45, 2.6, H.gold === j ? gold : H.q ? cream : grey, H.gold === j ? 0.3 : 0);
       if (H.q && IS.platText) igLabel(s[0], ISLE.HILL.py + 0.012, s[1], 1.9, 'i:' + IS.platText[j], 'i', true, 1);
     }
     /* the two yellow squares, the bridge and the team star */
@@ -627,7 +740,7 @@
     }
     lit = g.team && t >= (IS.topOn || 0);
     isleStar(T.x, gy + 7.35, T.z, g.lit ? 1.5 + Math.sin(t * 6) * 0.15 : 1.1, g.lit ? t * 3 : t * 0.4, lit ? gold : [0.6, 0.6, 0.55], lit ? 0.95 : 0);
-    ISLE.decor().forEach(function(o){ if (o.t === 'lamp') igCube(o.x, ISLE.groundAt(o.x, o.z) + 2.95, o.z, 0.42, 0.5, 0.42, [1, 0.9, 0.55], 0.9, 1, true); });
+    ISLE.decor().forEach(function(o){ if (o.t === 'lamp' && Math.abs(o.x - fx) < 50 && Math.abs(o.z - fz) < 50) igSph(o.x, ISLE.groundAt(o.x, o.z) + 2.95, o.z, 0.5, 0.55, 0.5, [1, 0.9, 0.55], 0.9); });
     /* gems */
     for (j = 0; j < ISLE.GEMS.length; j++) if (!g.gems[j]){
       s = ISLE.GEMS[j]; if (Math.abs(s[0] - fx) > 44 || Math.abs(s[1] - fz) > 44) continue;
@@ -666,7 +779,7 @@
     var YW, PT, g = IS.g, C = IS.cam, n = 0, x = 0, y = 0, z = 0, sep = 0, a = null, i, p, d, asp = IG.w / IG.h, k = dt <= 0 ? 1 : Math.min(1, dt * 5), hs;
     for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (!p.local) continue; x += p.x; z += p.z; y += Math.max(0, p.dead > 0 ? p.safe.y : p.y); n++; if (a) sep = Math.sqrt((a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)); a = p; }
     x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch || IPITCH; x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6);      /* look a little ahead, the way the camera faces */
-    d = n > 1 ? Math.max(14.5, Math.min(40, 12.5 + sep * 0.95)) : 12.5;
+    d = (n > 1 ? Math.max(14.5, Math.min(40, 12.5 + sep * 0.95)) : 12.5) * (IS.zoom || 1);
     if (IS.fired){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
     if (asp < 1.15) d *= 1.15 / Math.max(0.5, asp);
     if (!C){ C = IS.cam = { x: x, y: y, z: z, d: d }; k = 1; }
@@ -684,7 +797,7 @@
     igMul(IG.LVP, IG.P, IG.V);
   }
   function isleDraw(){
-    var gl = IG.gl, cv = $('isle-cv'), U = IG.U3, P = IS.pal, sc, w, h2, i, o, sh, C;
+    var kd, gl = IG.gl, cv = $('isle-cv'), U = IG.U3, P = IS.pal, sc, w, h2, i, o, sh, C;
     if (!cv) return;
     IG.frame++;
     IG.cw = cv.clientWidth || 1; IG.ch = cv.clientHeight || 1;
@@ -703,8 +816,10 @@
       gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
       gl.bindBuffer(gl.ARRAY_BUFFER, IG.land); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
       gl.uniformMatrix4fv(IG.UD.uM, false, IG.ID); gl.drawArrays(gl.TRIANGLES, 0, IG.landN);
-      gl.bindBuffer(gl.ARRAY_BUFFER, IG.cube); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-      for (i = 0; i < IB.n; i++) if (IB.c[i * 6 + 5] > 0.5){ gl.uniformMatrix4fv(IG.UD.uM, false, IB.v[i]); gl.drawArrays(gl.TRIANGLES, 0, 36); }
+      for (kd = 0; kd < IG.prims.length; kd++){
+        gl.bindBuffer(gl.ARRAY_BUFFER, IG.prims[kd].buf); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+        for (i = 0; i < IB.n; i++) if (IB.k[i] === kd && IB.c[i * 6 + 5] > 0.5){ gl.uniformMatrix4fv(IG.UD.uM, false, IB.v[i]); gl.drawArrays(gl.TRIANGLES, 0, IG.prims[kd].n); }
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     gl.viewport(0, 0, w, h2); gl.clearColor(P.fog[0], P.fog[1], P.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -720,17 +835,22 @@
     gl.drawArrays(gl.TRIANGLES, 0, IG.landN);
     gl.bindBuffer(gl.ARRAY_BUFFER, IG.sea); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
     gl.uniform1f(U.uWater, 1); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.uniform1f(U.uWater, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, IG.cube); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
     gl.disableVertexAttribArray(2); gl.vertexAttrib3f(2, 1, 1, 1);
-    for (i = 0; i < IB.n; i++){
-      o = i * 6; if (IB.c[o + 4] < 0.99) continue;
-      gl.uniformMatrix4fv(U.uM, false, IB.v[i]); gl.uniform3f(U.uTint, IB.c[o], IB.c[o + 1], IB.c[o + 2]); gl.uniform1f(U.uGlow, IB.c[o + 3]); gl.drawArrays(gl.TRIANGLES, 0, 36);
+    for (kd = 0; kd < IG.prims.length; kd++){
+      gl.bindBuffer(gl.ARRAY_BUFFER, IG.prims[kd].buf); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+      for (i = 0; i < IB.n; i++){
+        o = i * 6; if (IB.k[i] !== kd || IB.c[o + 4] < 0.99) continue;
+        gl.uniformMatrix4fv(U.uM, false, IB.v[i]); gl.uniform3f(U.uTint, IB.c[o], IB.c[o + 1], IB.c[o + 2]); gl.uniform1f(U.uGlow, IB.c[o + 3]); gl.drawArrays(gl.TRIANGLES, 0, IG.prims[kd].n);
+      }
     }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    for (i = 0; i < IB.n; i++){
-      o = i * 6; if (IB.c[o + 4] >= 0.99) continue;
-      gl.depthMask(IB.c[o + 5] > 0.5);
-      gl.uniformMatrix4fv(U.uM, false, IB.v[i]); gl.uniform3f(U.uTint, IB.c[o], IB.c[o + 1], IB.c[o + 2]); gl.uniform1f(U.uGlow, IB.c[o + 3]); gl.uniform1f(U.uAlpha, IB.c[o + 4]); gl.drawArrays(gl.TRIANGLES, 0, 36);
+    for (kd = 0; kd < IG.prims.length; kd++){
+      gl.bindBuffer(gl.ARRAY_BUFFER, IG.prims[kd].buf); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+      for (i = 0; i < IB.n; i++){
+        o = i * 6; if (IB.k[i] !== kd || IB.c[o + 4] >= 0.99) continue;
+        gl.depthMask(IB.c[o + 5] > 0.5);
+        gl.uniformMatrix4fv(U.uM, false, IB.v[i]); gl.uniform3f(U.uTint, IB.c[o], IB.c[o + 1], IB.c[o + 2]); gl.uniform1f(U.uGlow, IB.c[o + 3]); gl.uniform1f(U.uAlpha, IB.c[o + 4]); gl.drawArrays(gl.TRIANGLES, 0, IG.prims[kd].n);
+      }
     }
     gl.depthMask(false);
     if (IL.n){
@@ -958,6 +1078,7 @@
       }
       else if (ev.k === 'race'){ L = NPC_NAMES[ev.n]; IS.flag = { x: ev.x, z: ev.z, t: t }; isleToast('Ready… steady… GO! 🏁 Race ' + L.name + ' to the flag!', 2.4); speakAs('Ready, steady, go!', BOTS[ev.n].id); }
       else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(KIDS[p.kid].name + ' won the race! 🏆', 3); speakAs('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakAs('I won! Want to race again?', BOTS[ev.n].id); } }
+      else if (ev.k === 'wheee'){ isleSfx('', [[500, 1400, 0.6, 'sine', 0.06]]); if (p.local) kidSay(p, pickNew(['Wheeeee!', 'Woohoo! So fast!', 'Zoooom!', 'Faster faster!'], 'whee'), false); }
       else if (ev.k === 'slip'){ IS.slips = (IS.slips || 0) + 1; isleSfx('', [[700, 300, 0.5, 'sine', 0.07], [300, 900, 0.3, 'sine', 0.05, 0.45]]); if (p.local) kidSay(p, pickNew(['Whoaaa!', 'Wheeee! Oops!', 'Slippy slidey!', 'Woah, it’s icy!', 'Uh-oh! Bump!'], 'slip'), false); islePuff(p.x, p.y + 0.2, p.z, 10, [0.9, 0.96, 1], 2, 0.3, 0.12); }
       else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ IS.rode = (IS.rode || 0) + 1; if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
       else if (ev.k === 'arm'){
@@ -1665,7 +1786,7 @@
   }
   function isleTeacher(key){
     var T = IS.teach[key], t = IS.t, talk = (T.talk || 0) > t, bob = talk ? Math.abs(Math.sin(t * 10)) * 0.06 : Math.sin(t * 2) * 0.02, dark = [0.1, 0.1, 0.14], shades = [0.06, 0.06, 0.1];
-    function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igS(sx, sy, sz); igBox(c); igPop(); }
+    function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igPush(); igS(sx * 1.05, sy, sz * 1.05); igPrim(2, c); igPop(); igT(0, -sy / 2, 0); igS(sx * 1.05, sx * 1.05, sz * 1.05); igPrim(1, c); igPop(); }
     igPush(); igT(T.x, T.y + bob, T.z); igRY(T.yaw); igS(0.95, 0.95, 0.95);
     if (key === 'fr'){
       var g2 = [0.3, 0.75, 0.3];
@@ -2003,10 +2124,9 @@
     }
     q = ISLE.TELE; y = Math.max(ISLE.groundAt(q.x, q.z), 0.4);
     if (Math.abs(fx - q.x) < 50 && Math.abs(fz - q.z) < 50){ igCube(q.x, y + 0.08, q.z, 3, 0.16, 3, [0.35, 0.3, 0.75]); igCube(q.x, y + 0.18, q.z, 2.4, 0.06, 2.4, [0.6, 0.85, 1], 0.9, 0.85 + Math.sin(t * 4) * 0.15, true); for (i = 0; i < 6; i++){ u = (t * 0.6 + i / 6) % 1; igCube(q.x + Math.cos(i + t) * 0.9, y + 0.3 + u * 3, q.z + Math.sin(i + t) * 0.9, 0.12, 0.12, 0.12, [0.7, 0.9, 1], 1, 1 - u, true); } }
-    (V.houses || []).forEach(function(hs, k){ var P3 = ISLE.PLOTS[k % ISLE.PLOTS.length], hy = ISLE.groundAt(P3[0], P3[1]), col = hs.kid === 'harry' ? [0.3, 0.75, 0.55] : [0.7, 0.55, 0.95];
+    (V.houses || []).forEach(function(hs, k){ var P3 = ISLE.PLOTS[k % ISLE.PLOTS.length], hy = ISLE.groundAt(P3[0], P3[1]);
       if (Math.abs(fx - P3[0]) > 50 || Math.abs(fz - P3[1]) > 50) return;
-      igCube(P3[0], hy + 1, P3[1], 3, 2, 3, [0.8, 0.6, 0.38]); for (var lg2 = 0; lg2 < 4; lg2++) igCube(P3[0], hy + 0.25 + lg2 * 0.5, P3[1] + 1.52, 3.02, 0.06, 0.04, [0.55, 0.36, 0.2]);
-      igCube(P3[0], hy + 2.3, P3[1], 3.4, 0.6, 3.4, col); igCube(P3[0], hy + 2.8, P3[1], 2.4, 0.5, 2.4, col); igCube(P3[0], hy + 0.6, P3[1] + 1.52, 0.7, 1.2, 0.06, [0.45, 0.28, 0.16]); igCube(P3[0] + 0.9, hy + 1.3, P3[1] + 1.52, 0.6, 0.5, 0.06, [1, 0.9, 0.5], 0.5); });
+      houseShape(drawPut, k % 9, P3[0], hy, P3[1], hs.kid === 'harry' ? [0.3, 0.75, 0.55] : [0.7, 0.55, 0.95], t); });
   }
   /* Rubber ring for anyone floating round the lazy river. */
   function isleRing(p){ var y = Math.max(p.y, -0.6) + 0.55; igPush(); igT(p.x, Math.max(-0.05, y - 0.55 + 0.55), p.z); for (var k = 0; k < 8; k++){ var a = k / 8 * 6.283; igCube(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55, 0.36, 0.28, 0.36, k % 2 ? [1, 1, 1] : [1, 0.45, 0.2]); } igPop(); }
@@ -2242,6 +2362,7 @@
         b = $('isle-stick0'); if (b){ b.style.left = (x - r.left - 68) + 'px'; b.style.top = (y - r.top - 68) + 'px'; b.setAttribute('data-on', '1'); }
         isleStick(0, x, y); ev.preventDefault(); return;
       }
+      if (IS.drag && IS.drag.pid !== (ev.pointerId == null ? 'm' : ev.pointerId)){ IS.pinch = { pid: ev.pointerId, x: x, y: y, d0: Math.hypot(x - IS.drag.x, y - IS.drag.y), z0: IS.zoom || 1 }; ev.preventDefault(); return; }      /* a second finger: pinch to zoom */
       if (!IS.drag){ IS.drag = { pid: ev.pointerId == null ? 'm' : ev.pointerId, x: x, y: y, x0: x, y0: y, t0: Date.now() }; ev.preventDefault(); }
       return;
     }
@@ -2259,6 +2380,10 @@
     var i, id = ev.pointerId == null ? 'm' : ev.pointerId, L = IS && IS.drag;
     if (!IS || IS.step !== 'play') return;
     if (IS.press && IS.press.pid === id && Math.abs(ev.clientX - IS.press.x) + Math.abs(ev.clientY - IS.press.y) > 14){ IS.press = null; IS.drag = { pid: id, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, t0: 0 }; L = IS.drag; }
+    if (IS.pinch && L && (id === IS.pinch.pid || id === L.pid)){
+      if (id === IS.pinch.pid){ IS.pinch.x = ev.clientX; IS.pinch.y = ev.clientY; } else { L.x = ev.clientX; L.y = ev.clientY; }
+      IS.zoom = Math.max(0.35, Math.min(2.4, IS.pinch.z0 * IS.pinch.d0 / Math.max(20, Math.hypot(IS.pinch.x - L.x, IS.pinch.y - L.y)))); ev.preventDefault(); return;
+    }
     if (L && L.pid === id){
       IS.yaw = (IS.yaw || 0) - (ev.clientX - L.x) * 0.009;
       IS.pitch = Math.max(0.3, Math.min(1.15, (IS.pitch || IPITCH) + (ev.clientY - L.y) * 0.005));
@@ -2270,6 +2395,7 @@
     var i, id = ev.pointerId == null ? 'm' : ev.pointerId, k, L, pd, b;
     if (!IS || IS.step !== 'play') return;
     if (IS.press && IS.press.pid === id){ IS.press = null; return; }
+    if (IS.pinch && (id === IS.pinch.pid || (IS.drag && IS.drag.pid === id))){ IS.pinch = null; if (IS.drag && IS.drag.pid === id) IS.drag = null; return; }
     if (IS.mv && IS.mv.pid === id){ L = IS.mv; IS.mv = null; b = IS.g.players[L.slot]; if (b){ k = ev.clientX - L.x; if (Math.abs(k) > 26) b.ctl.side = k > 0 ? 1 : -1; else b.ctl.roll = true; } return; }
     if (IS.drag && IS.drag.pid === id){ L = IS.drag; IS.drag = null; if (Math.abs(ev.clientX - L.x0) + Math.abs(ev.clientY - L.y0) < 12 && Date.now() - L.t0 < 400) isleTap(L.x0, L.y0); return; }
     for (i = 0; i < IS.pad.length; i++) if (IS.pad[i].pid === id){
@@ -2374,6 +2500,7 @@
       h('div', { class: 'itop' },
         h('button', { class: 'ibtn', type: 'button', id: 'isle-x', 'data-act': 'isle-quit', 'aria-label': 'Stop the game', text: '×' }),
         h('div', { class: 'istars', id: 'isle-stars', role: 'status' }),
+        h('div', { class: 'izoom' }, h('button', { class: 'ibtn sm', type: 'button', id: 'isle-zin', 'data-act': 'isle-zoom', 'data-v': 'in', 'aria-label': 'Zoom in', text: '＋' }), h('button', { class: 'ibtn sm', type: 'button', id: 'isle-zout', 'data-act': 'isle-zoom', 'data-v': 'out', 'aria-label': 'Zoom out', text: '－' })),
         h('button', { class: 'ibtn', type: 'button', id: 'isle-sound', 'data-act': 'isle-sound', 'aria-label': 'Sound', 'aria-pressed': String(!!V.sound) }, icon('say'))),
       who.map(function(k, i){ return h('div', { class: 'iq', id: 'isle-q' + i, 'data-kid': k, 'data-side': two ? (i ? 'r' : 'l') : 'c' }); }),
       h('p', { class: 'itoast', id: 'isle-toast', role: 'status', hidden: true }),
