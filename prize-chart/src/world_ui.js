@@ -73,7 +73,8 @@
       ' if (uWater > 0.5){ float k = sin(vW.x * 0.9 + uTime * 1.3) * sin(vW.z * 1.1 - uTime * 0.9); col += vec3(0.1, 0.12, 0.1) * smoothstep(0.55, 1.0, k); col -= 0.035 * smoothstep(0.5, 1.0, -k); }' +
       ' float d = max(dot(n, uSun), 0.0); float sh = 1.0;' +
       ' if (uShOn > 0.5){ vec3 s = vL.xyz / vL.w * 0.5 + 0.5; if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0){ float b = max(0.004 * (1.0 - d), 0.0014); float e = 1.0 / 1024.0; float a = 0.0; for (int i = -1; i <= 1; i++){ for (int j = -1; j <= 1; j++){ a += tap(s, vec2(float(i), float(j)) * e, b); } } sh = a / 9.0; } }' +
-      ' vec3 lit = col * (mix(uGndC, uSkyC, n.y * 0.5 + 0.5) + uSunC * d * sh); lit = mix(lit, col, uGlow);' +
+      ' float lum = dot(col, vec3(0.299, 0.587, 0.114)); col = mix(vec3(lum), col, 1.18);' +
+      ' vec3 lit = col * (mix(uGndC, uSkyC, n.y * 0.5 + 0.5) + uSunC * d * sh); vec3 vd = normalize(uCam - vW); float rim = pow(1.0 - max(dot(n, vd), 0.0), 3.0); lit += (uSkyC * 0.35 + 0.08) * rim * (0.4 + 0.6 * sh); lit = mix(lit, col, uGlow);' +
       ' float f = clamp((distance(vW, uCam) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0); gl_FragColor = vec4(mix(lit, uFogC, f * f), uAlpha); }',
       ['aPos', 'aNor', 'aCol']);
     o.PD = igProgram(gl, 'attribute vec3 aPos; uniform mat4 uVP; uniform mat4 uM; void main(){ gl_Position = uVP * (uM * vec4(aPos, 1.0)); }',
@@ -640,6 +641,8 @@
         return o;
       }
     }
+    c = ISLE.helpFor(g, p);
+    if (c){ o.big = c.show; o.sub = 'Help ' + KIDS[c.kid].name + ' with this one!'; o.say = 'Help ' + KIDS[c.kid].name + '. ' + c.say; return o; }
     o.arrow = isleNext(p); o.sub = o.arrow.text;
     if (g.lit) o.arrow = null;
     return o;
@@ -827,7 +830,7 @@
     [[5, 1.35, 6], [3.9, 2.65, 4], [2.8, 3.95, 3], [1.7, 5.25, 2]].forEach(function(t){ for (n = 0; n < t[2]; n++) bulbs.push([(n + 0.5) / t[2] * t[0] - t[0] / 2, t[1], t[0] / 2 + 0.12]); });
     root.textContent = '';
     cv = h('canvas', { id: 'isle-cv', role: 'img', 'aria-label': 'Star Island' });
-    add(root, [cv, h('div', { class: 'ihud', id: 'isle-hud', 'data-two': two ? '1' : '0' },
+    add(root, [cv, IS.pal.snow ? h('div', { class: 'isnow', 'aria-hidden': 'true' }, Array.apply(null, Array(36)).map(function(_, n){ var r = ISLE.lcg(n + 7); return h('i', { style: { left: (r() * 100).toFixed(1) + '%', animationDuration: (5 + r() * 6).toFixed(1) + 's', animationDelay: (-r() * 10).toFixed(1) + 's', width: (4 + r() * 6).toFixed(0) + 'px', height: (4 + r() * 6).toFixed(0) + 'px', opacity: (0.55 + r() * 0.45).toFixed(2) } }); })) : null, h('div', { class: 'ihud', id: 'isle-hud', 'data-two': two ? '1' : '0' },
       h('div', { class: 'itags', id: 'isle-tags', 'aria-hidden': 'true' }, who.map(function(k, i){ return h('span', { class: 'itag', id: 'isle-tag' + i, 'data-kid': k }, h('i'), KIDS[k].name); })),
       h('div', { class: 'itop' },
         h('button', { class: 'ibtn', type: 'button', id: 'isle-x', 'data-act': 'isle-quit', 'aria-label': 'Stop the game', text: '×' }),

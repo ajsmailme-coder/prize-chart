@@ -363,12 +363,27 @@
       return false;
     }
     /* What this iPad tells the other about its own child. */
+    /* A sum another child is working on, near enough for this child to help with. */
+    function helpFor(g, p){
+      var i, o, R, Q, rr;
+      for (i = 0; i < g.players.length; i++){
+        o = g.players[i]; if (o === p) continue;
+        Q = null;
+        if (o.local){ R = o.task ? g.rings.filter(function(x){ return x.id === o.task && x.owner === o.id; })[0] : null; if (R && R.q) Q = { st: R.id, show: R.q.show, say: R.q.say || R.q.show }; }
+        else Q = o.helpQ || null;
+        if (!Q) continue;
+        rr = RINGS.filter(function(r){ return r.id === Q.st; })[0];
+        if (rr && Math.sqrt((p.x - rr.x) * (p.x - rr.x) + (p.z - rr.z) * (p.z - rr.z)) < 9) return { kid: o.kid, show: Q.show, say: Q.say };
+      }
+      return null;
+    }
     function share(g, p){
       var st = [], gm = [], ln = [], k;
       for (k in g.stars) if (k.split('|')[1] === p.id) st.push(k.split('|')[0]);
       for (k in g.gems) gm.push(+k);
       g.lanes.forEach(function(L){ if (L.owner === p.id && L.st !== 'idle') ln.push({ ci: L.ci, li: L.li, st: L.st, n: L.n, seq: L.seq, vals: L.vals, right: L.right, gone: L.gone, at: L.at, word: L.word, step: L.step }); });
-      return { k: p.id, st: st, gm: gm, br: g.bridge, tm: g.team, n: p.answered, r: p.right, ln: ln };
+      var R = p.task ? g.rings.filter(function(x){ return x.id === p.task && x.owner === p.id; })[0] : null;
+      return { k: p.id, st: st, gm: gm, br: g.bridge, tm: g.team, n: p.answered, r: p.right, ln: ln, q: R && R.q ? { st: R.id, show: String(R.q.show), say: String(R.q.say || R.q.show) } : null };
     }
     /* What the other iPad says its child has won. Stars, gems, the bridge and the team star are only ever added, so the two iPads always end up agreeing. */
     function merge(g, kid, d){
@@ -380,6 +395,7 @@
       if (d.tm && !g.team){ g.team = true; g.ev.push({ k: 'team', p: kid }); }
       if (isNum(d.n)) p.answered = d.n;
       if (isNum(d.r)) p.right = d.r;
+      p.helpQ = d.q && typeof d.q === 'object' && RINGS.some(function(r){ return r.id === d.q.st; }) && typeof d.q.show === 'string' ? { st: d.q.st, show: d.q.show.slice(0, 30), say: String(d.q.say || '').slice(0, 80) } : null;      /* the sum the other child is doing, so this one can help */
       (Array.isArray(d.ln) ? d.ln : []).forEach(function(m){
         var L = m ? g.lanes.filter(function(x){ return x.ci === m.ci && x.li === m.li; })[0] : null, c = L ? CROSS[L.ci] : null;
         if (!L || (m.st !== 'live' && m.st !== 'done') || !Array.isArray(m.vals) || !Array.isArray(m.right) || !Array.isArray(m.gone) || m.vals.length !== c.cols || m.right.length !== c.cols || m.gone.length !== c.cols) return;
@@ -411,5 +427,5 @@
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
-      countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, merge: merge };
+      countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, merge: merge };
   })();
