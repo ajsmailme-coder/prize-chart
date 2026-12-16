@@ -81,7 +81,7 @@
       for (var w = 0; w < PONDS.length; w++){ var pd = PONDS[w], qx = (cx - pd[0]) / pd[2], qz = (cz - pd[1]) / pd[3]; if (qx * qx + qz * qz < 1) return qx * qx + qz * qz > 0.6 ? 0.4 : h; }
       if (cx > 30 && cx < 52 && cz > -24 && cz < -10) return h;                                 /* water round Star Rock */
       if (e > 0.86 || (az < 17 && ax > 21 && ax < 59)) return 0.4;
-      return 1 + hillAt(cx, cz);
+      return SPAIN ? spainLand(cx, cz, 1 + hillAt(cx, cz)) : 1 + hillAt(cx, cz);
     }
     /* ---------- each island has its own layout ----------
        The big places swap sides on the Ice Cave and the Volcano (a left-right mirror keeps every door facing the same way),
@@ -92,6 +92,8 @@
       star: { mx: 1, hills: [[44, -44, 22, 4], [-56, 46, 22, 4], [40, 62, 20, 3.5]], ponds: [[76, 92, 7, 4.5], [-100, 40, 6, 9], [30, 104, 9, 5]], ice: [], seed: 29, mark: null },
       ice: { mx: -1, hills: [[-86, -66, 18, 6], [24, 96, 16, 3.5], [-88, 10, 14, 3]], ponds: [[76, 92, 7, 4.5], [-100, 40, 6, 9]], ice: [[66, -74, 13], [-30, -92, 5], [60, 20, 5], [-50, 104, 4]], seed: 61, mark: { k: 'peak', x: -86, z: -66, name: 'Snowy Peak', icon: '🏔️' } },
       jungle: { mx: 1, hills: [[-84, -66, 18, 5], [80, -70, 15, 4], [40, 62, 20, 3.5]], ponds: [[76, 92, 7, 4.5], [24, 96, 13, 8], [-88, 12, 9, 7], [-100, 40, 6, 9]], ice: [], seed: 83, mark: { k: 'lagoon', x: 24, z: 96, name: 'Jungle Lagoon', icon: '🌴' } },
+      spain: { mx: 1, spain: true, hills: [[-100, -86, 22, 7], [-80, -112, 12, 3], [52, -58, 16, 4], [-60, 40, 16, 3.5]], ponds: [[76, 62, 9, 6]], ice: [], seed: 151, mark: { k: 'cathedral', x: 90, z: -64, name: 'La Catedral', icon: '⛪' },
+        groups: { mine: [0, -20], river: [-30, 58] } },
       volcano: { mx: -1, hills: [[78, -70, 18, 8], [-86, 12, 14, 3], [24, 96, 16, 3]], ponds: [[76, 92, 7, 4.5], [-100, 40, 6, 9]], ice: [], seed: 107, mark: { k: 'volcano', x: 78, z: -70, name: 'The Volcano', icon: '🌋' } }
     };
     var BASE = null;
@@ -103,19 +105,24 @@
     function setIsland(id){
       var L = LAYOUT[id] || LAYOUT.star, ice0;
       if (!BASE){ ice0 = ICE.map(function(q){ return q.slice(); });
-        BASE = { areas: AREAS.map(function(a){ return { x: a.x, z: a.z }; }), teach: TEACHERS.map(function(a){ return { x: a.x, z: a.z }; }), stands: STANDS.map(function(a){ return { x: a.x, z: a.z }; }),
+        BASE = { areas: AREAS.map(function(a){ return { x: a.x, z: a.z, name: a.name, icon: a.icon }; }), teach: TEACHERS.map(function(a){ return { id: a.id, x: a.x, z: a.z }; }), stands: STANDS.map(function(a){ return { x: a.x, z: a.z, name: a.name, icon: a.icon }; }),
           rides: RIDES.map(function(a){ return { x: a.x, z: a.z }; }), river: { x: RIVER.x, z: RIVER.z }, forest: { x: FOREST.x, z: FOREST.z }, yard: { x: YARD.x, z: YARD.z }, mine: { x: MINE.x, z: MINE.z }, forge: { x: FORGE.x, z: FORGE.z },
           oaks: OAKS.map(function(q){ return q.slice(); }), gold: GOLD.map(function(q){ return q.slice(); }), plots: PLOTS.map(function(q){ return q.slice(); }), homes: NPC_HOMES.map(function(q){ return q.slice(); }), gems: GEMS.map(function(q){ return q.slice(); }), ice: ice0 }; }
-      ISL = LAYOUT[id] ? id : 'star'; MX = L.mx; DSEED = L.seed;
+      ISL = LAYOUT[id] ? id : 'star'; MX = L.mx; DSEED = L.seed; SPAIN = !!L.spain;
       LANDMARK = L.mark ? { k: L.mark.k, x: mir(L.mark.x, L.mark.z), z: L.mark.z, name: L.mark.name, icon: L.mark.icon } : null;
-      AREAS.forEach(function(a, i){ moveObj(a, BASE.areas[i]); }); TEACHERS.forEach(function(a, i){ moveObj(a, BASE.teach[i]); }); STANDS.forEach(function(a, i){ moveObj(a, BASE.stands[i]); }); RIDES.forEach(function(a, i){ moveObj(a, BASE.rides[i]); });
+      AREAS.forEach(function(a, i){ moveObj(a, BASE.areas[i]); a.name = BASE.areas[i].name; a.icon = BASE.areas[i].icon; if (SPAIN && ES_PLACES[a.id]){ a.x = ES_PLACES[a.id][0]; a.z = ES_PLACES[a.id][1]; a.name = ES_PLACES[a.id][2]; a.icon = ES_PLACES[a.id][3]; } });
+      TEACHERS.length = 0; BASE.teach.forEach(function(b){ if (SPAIN && b.id !== 'es') return; var o = { id: b.id, x: b.x, z: b.z }; moveObj(o, b); if (SPAIN){ o.x = ES_PLACES.spanish[0] + 6; o.z = ES_PLACES.spanish[1] + 2; } TEACHERS.push(o); });
+      STANDS.forEach(function(a, i){ moveObj(a, BASE.stands[i]); a.name = SPAIN ? ES_STANDS[a.k][0] : BASE.stands[i].name; a.icon = SPAIN ? ES_STANDS[a.k][1] : BASE.stands[i].icon; }); RIDES.forEach(function(a, i){ moveObj(a, BASE.rides[i]); });
       moveObj(RIVER, BASE.river); moveObj(FOREST, BASE.forest); moveObj(YARD, BASE.yard); moveObj(MINE, BASE.mine); moveObj(FORGE, BASE.forge);
       moveAll(OAKS, BASE.oaks); moveAll(GOLD, BASE.gold); moveAll(PLOTS, BASE.plots); moveAll(NPC_HOMES, BASE.homes); moveAll(GEMS, BASE.gems);
       moveAll(HILLS, L.hills); moveAll(PONDS, L.ponds); moveAll(ICE, BASE.ice.concat(L.ice));
+      if (SPAIN && L.groups){ var gm = L.groups.mine; MINE.z += gm[1]; FORGE.z += gm[1]; GOLD.forEach(function(q){ q[1] += gm[1]; }); RIVER.x = L.groups.river[0]; RIVER.z = L.groups.river[1]; }
       HGT = null; DECOR = null; SOLID = null;
+      if (SPAIN){ GEMS.forEach(nudge); NPC_HOMES.forEach(nudge); RIDES.forEach(function(rd){ var q = nudge([rd.x, rd.z]); rd.x = q[0]; rd.z = q[1]; }); }
       return ISL;
     }
     function areaOf(id){ return AREAS.filter(function(a){ return a.id === id; })[0]; }
+  /*__SPAIN_LOGIC__*/
     function heights(){
       var i, j;
       if (!HGT){ HGT = []; for (j = 0; j < GH; j++) for (i = 0; i < GW; i++) HGT.push(cellH(X0 + CELL * i + 1, Z0 + CELL * j + 1)); }
@@ -153,7 +160,7 @@
         { t: 'lamp', x: -5.6, z: 5.4, s: 1 }, { t: 'lamp', x: 5.6, z: 5.4, s: 1 }, { t: 'lamp', x: -5.6, z: -6.4, s: 1 }, { t: 'lamp', x: 5.6, z: -6.4, s: 1 },
         { t: 'lamp', x: 18.4, z: -7.6, s: 1 }, { t: 'lamp', x: -18.4, z: -7.6, s: 1 }, { t: 'lamp', x: 37, z: -3.4, s: 1 },
         { t: 'gift', x: -2.5, z: 0.3, s: 1, c: 0 }, { t: 'gift', x: 2.4, z: 0.1, s: 0.9, c: 1 }, { t: 'gift', x: -1.3, z: 1, s: 0.8, c: 2 }, { t: 'gift', x: 1.5, z: 1.1, s: 1.05, c: 3 });
-      bigDecor(out);
+      if (SPAIN) spainDecor(out); else bigDecor(out);
       return (DECOR = out);
     }
     function bigDecor(out){
@@ -212,6 +219,19 @@
         if (o.t === 'goldrock'){ SOLID.push([o.x - 0.8, o.x + 0.8, o.z - 0.8, o.z + 0.8, y, y + 1.2]); return; }
         if (o.t === 'forge'){ SOLID.push([o.x - 1.2, o.x + 1.2, o.z - 1, o.z + 1, y, y + 1.4]); return; }
         if (o.t === 'tele' || o.t === 'yardsign' || o.t === 'mineentry') return;
+        if (o.t === 'whouse'){ SOLID.push([o.x - 2.1, o.x + 2.1, o.z - 1.8, o.z + 1.8, y, y + 5]); return; }
+        if (o.t === 'fountain'){ SOLID.push([o.x - 1.7 * o.s, o.x + 1.7 * o.s, o.z - 1.7 * o.s, o.z + 1.7 * o.s, y, y + 0.7]); return; }
+        if (o.t === 'stage'){ SOLID.push([o.x - 5, o.x + 5, o.z - 3, o.z + 2, y, y + 0.6]); return; }
+        if (o.t === 'station'){ SOLID.push([o.x - 9, o.x + 9, o.z - 8.5, o.z - 4.5, y, y + 6]); SOLID.push([o.x - 12, o.x + 12, o.z - 4.5, o.z - 2.6, y, y + 0.5]); return; }
+        if (o.t === 'tunnel'){ SOLID.push([o.x - 2, o.x + 2, o.z - 4, o.z - 2, y, y + 6]); SOLID.push([o.x - 2, o.x + 2, o.z + 2, o.z + 4, y, y + 6]); return; }
+        if (o.t === 'cathedral'){ SOLID.push([o.x - 8, o.x + 8, o.z - 6, o.z + 5, y, y + 22]); return; }
+        if (o.t === 'windmill'){ SOLID.push([o.x - 1.3, o.x + 1.3, o.z - 1.3, o.z + 1.3, y, y + 6]); return; }
+        if (o.t === 'bullsign'){ SOLID.push([o.x - 4, o.x + 4, o.z - 0.3, o.z + 0.3, y, y + 9]); return; }
+        if (o.t === 'bar'){ SOLID.push([o.x - 3, o.x + 3, o.z - 1.6, o.z + 0.4, y, y + 1.2]); return; }
+        if (o.t === 'lifeguard'){ SOLID.push([o.x - 0.7, o.x + 0.7, o.z - 0.7, o.z + 0.7, y, y + 3]); return; }
+        if (o.t === 'pier'){ SOLID.push([o.x - 1.6, o.x + 1.6, o.z, ES.pier.z1, DEEP, 0.9]); return; }
+        if (o.t === 'paella'){ SOLID.push([o.x - 1.3, o.x + 1.3, o.z - 1.3, o.z + 1.3, y, y + 0.9]); return; }
+        if (o.t === 'sunshade' || o.t === 'net' || o.t === 'pitch' || o.t === 'bench') return;
         if (o.t === 'flag'){ SOLID.push([o.x - 0.2, o.x + 0.2, o.z - 0.2, o.z + 0.2, y, y + 7]); return; }
         var w = o.t === 'pine' ? 0.5 * o.s : o.t === 'bush' ? 0.5 * o.s : o.t === 'rock' ? o.s : o.t === 'lamp' ? 0.22 : o.t === 'house' ? 1.6 : o.t === 'chest' ? 0.8 : 0.46 * o.s;
         var top = o.t === 'pine' ? 4 : o.t === 'bush' ? 0.75 * o.s : o.t === 'rock' ? o.s * 1.15 : o.t === 'lamp' ? 3 : o.t === 'house' ? 5 : o.t === 'chest' ? 0.9 : 0.6 * o.s;
@@ -707,7 +727,7 @@
       startRace: startRace, RACE_SPEED: RACE_SPEED,
       RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
-      AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
+      AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };

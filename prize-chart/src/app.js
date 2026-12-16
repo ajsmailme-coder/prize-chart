@@ -230,7 +230,7 @@ function APP(boot){
     var cost = Math.round(+p.cost);
     if (!isFinite(cost) || cost < 1) return null;
     var icon = Array.from(String(p.icon == null ? '' : p.icon).trim()).slice(0, 8).join('') || '🎁';
-    return { id: String(p.id || ('p' + i)), kid: p.kid, name: String(p.name == null ? '' : p.name).trim().slice(0, 60) || 'Prize', cost: Math.min(cost, 5000), icon: icon };
+    return { id: String(p.id || ('p' + i)), kid: p.kid, name: String(p.name == null ? '' : p.name).trim().slice(0, 60) || 'Prize', cost: Math.min(cost, 10000), icon: icon };
   }
   function parseState(text){
     var raw = JSON.parse(text);
@@ -4092,7 +4092,7 @@ function APP(boot){
       G.rows.forEach(function(r, i){
         var name = String(r.name || '').trim(), cost = Math.round(+String(r.cost).trim());
         if (!name) bad = 'Give every prize a name, or remove the empty one.';
-        else if (!isFinite(cost) || cost < 1 || cost > 5000) bad = 'Each prize needs a number of points from 1 to 5000.';
+        else if (!isFinite(cost) || cost < 1 || cost > 10000) bad = 'Each prize needs a number of points from 1 to 10000.';
         else out.push(normPrize({ id: r.id || ('p' + newId(Date.now() + i)), kid: kid, name: name, cost: cost, icon: r.icon }, i));
       });
       if (bad){ G.msg = bad; renderSheet(); return; }
