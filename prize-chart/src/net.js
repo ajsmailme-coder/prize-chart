@@ -31,8 +31,10 @@
     NET.rev = +r.rev || 0; NET.pinSet = !!r.pin; NET.last = Date.now(); NET.down = false;
     lsSet(CACHEK, { rev: NET.rev, pin: NET.pinSet, settings: r.settings, entries: r.entries });
     STATE = netState(r);
+    NET.cheers = Array.isArray(r.settings.cheers) ? r.settings.cheers : [];
     netReplay();
     tidyWaiting();
+    setTimeout(cheerCheck, 1200);
   }
   /* What changed between two charts, as steps for the database: lines added, changed or taken out, and settings. */
   function netDiff(a, b){
@@ -107,7 +109,7 @@
     NET.queue = lsGet(QUEUEK); if (!Array.isArray(NET.queue)) NET.queue = [];
     c = lsGet(CACHEK);
     try {
-      if (NET.code && c && typeof c === 'object' && c.settings){ STATE = netState(c); NET.rev = +c.rev || 0; NET.pinSet = !!c.pin; netReplay(); }
+      if (NET.code && c && typeof c === 'object' && c.settings){ STATE = netState(c); NET.cheers = Array.isArray(c.settings.cheers) ? c.settings.cheers : []; NET.rev = +c.rev || 0; NET.pinSet = !!c.pin; netReplay(); }
       else STATE = netState({ rev: 0, pin: false, settings: {}, entries: [] });
       BAD = false;
     } catch (e) { STATE = parseState('{}'); }

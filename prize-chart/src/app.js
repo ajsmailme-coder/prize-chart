@@ -1401,7 +1401,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -1485,6 +1485,26 @@ function APP(boot){
       else { try { window.open('sheets/' + id + '.pdf', '_blank'); } catch (e) {} }
     });
     sheetFetch(id);
+  }
+  /* A "look what you did!" card: a photo a grown-up sent (a page of handwriting, a drawing) shown once to that child
+     on this iPad, the next time they open their chart. The photos are kept with the chart, so only the family sees them. */
+  function cheerCheck(){
+    var kid = KIDS[V.me] ? V.me : (V.view !== 'both' && KIDS[V.kid] ? V.kid : null), list = (typeof NET !== 'undefined' && NET.cheers) || [], c, seen;
+    if (!kid || IS || G || V.party || $('cheerov') || ($('party') && !$('party').hidden)){ if (kid && !$('cheerov')) setTimeout(cheerCheck, 4000); return; }
+    V.seenCheer = V.seenCheer || {}; seen = V.seenCheer;
+    c = list.filter(function(x){ return x && x.kid === kid && typeof x.id === 'string' && !seen[x.id] && typeof x.img === 'string' && /^data:image\/jpeg;base64,/.test(x.img); })[0];
+    if (!c) return;
+    var ov = h('div', { class: 'sheetov cheerov', id: 'cheerov', role: 'dialog', 'aria-label': 'Well done' },
+      h('p', { class: 'cheer-star', 'aria-hidden': 'true', text: '🌟' }),
+      h('h2', { id: 'cheer-title', text: String(c.title || 'Look what you did, ' + KIDS[kid].name + '!').slice(0, 80) }),
+      h('img', { class: 'cheer-img', id: 'cheer-img', src: c.img, alt: 'Your work' }),
+      h('p', { class: 'cheer-text', id: 'cheer-text', text: String(c.text || '').slice(0, 200) }),
+      c.points ? h('p', { class: 'cheer-pts', id: 'cheer-pts', text: '+' + (+c.points) + ' points on your chart!' }) : null,
+      h('button', { type: 'button', class: 'btn go big', id: 'cheer-ok', text: 'Yay! 🎉' }));
+    document.body.appendChild(ov);
+    try { burst(120); jingle(true); } catch (e) {}
+    if (V.sound && c.say) say(String(c.say).slice(0, 200), 'guide');
+    $('cheer-ok').addEventListener('click', function(){ seen[c.id] = Date.now(); savePrefs(); if (ov.parentNode) ov.parentNode.removeChild(ov); setTimeout(cheerCheck, 600); });
   }
   function toast(text, ms){
     var el = $('toast');
@@ -4264,6 +4284,7 @@ function APP(boot){
     if (p.missions && typeof p.missions === 'object' && !Array.isArray(p.missions)) V.missions = p.missions;
     if (p.sheetOk && typeof p.sheetOk === 'object' && !Array.isArray(p.sheetOk)) V.sheetOk = p.sheetOk;
     if (p.worlds && typeof p.worlds === 'object' && !Array.isArray(p.worlds)) V.worlds = { spain: p.worlds.spain === true };
+    if (p.seenCheer && typeof p.seenCheer === 'object' && !Array.isArray(p.seenCheer)) V.seenCheer = p.seenCheer;
     if (p.isleSkin && typeof p.isleSkin === 'object'){ V.isleSkin = {}; ['harry', 'effie'].forEach(function(k){ var v = p.isleSkin[k]; if (typeof v === 'string' && /^[a-z]{0,10}$/.test(v)) V.isleSkin[k] = v; }); }
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();
