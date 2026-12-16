@@ -883,6 +883,21 @@ button.sball0{padding:0;box-shadow:0 6px 0 var(--ink)}
 @keyframes iwbIn{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
 .ibub{pointer-events:auto;position:absolute;left:0;top:0;z-index:4;width:max-content;max-width:min(400px,78vw);padding:0;background:none;color:#0A1A5C;will-change:transform;display:flex;flex-direction:column;align-items:center;gap:5px}
 .ibub[hidden]{display:none}
+.sheetov{position:fixed;inset:0;z-index:9999;background:#EEF2FB;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 10px) 14px 30px;box-sizing:border-box;text-align:center;color:#0A1A5C}
+.sheetov-bar{display:flex;align-items:center;justify-content:space-between;max-width:720px;margin:0 auto 10px;font-size:20px}
+.sheetov-x{border:0;background:#fff;color:#0A1A5C;width:44px;height:44px;border-radius:50%;font-size:26px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
+.sheetov-btns{display:flex;gap:12px;justify-content:center;max-width:720px;margin:0 auto}
+.sheetov-btns .btn{flex:1;max-width:260px}
+.sheetov-tip{font-size:14px;color:#4A5A8A;margin:8px 0 12px}
+.sheetov-img{display:block;margin:0 auto;width:100%;max-width:720px;background:#fff;box-shadow:0 4px 18px rgba(10,26,92,.2);border-radius:6px}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body.sheet-printing > *:not(.sheetov){display:none !important}
+  body.sheet-printing{background:#fff !important}
+  body.sheet-printing .sheetov{position:static;padding:0;background:#fff;overflow:visible}
+  body.sheet-printing .sheetov-bar,body.sheet-printing .sheetov-btns,body.sheet-printing .sheetov-tip{display:none !important}
+  body.sheet-printing .sheetov-img{max-width:none;width:100%;box-shadow:none;border-radius:0;margin:0}
+}
 .igate{margin:14px 0 6px;padding:12px 14px;border-radius:18px;background:#FFF6DA;border:2px solid #FFC83D;color:#0A1A5C}
 .igate .gh{margin:0 0 4px;font-weight:800;font-size:17px}.igate .gs{margin:0 0 8px;font-size:14px;color:#4A5A8A}
 .igate .grow{margin-top:8px}.igate .grow b{display:block;margin-bottom:6px}

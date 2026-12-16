@@ -1456,18 +1456,35 @@ function APP(boot){
   }
   function sheetsAhead(){ var ids = []; ['H', 'E', 'HW', 'EW'].forEach(function(k){ for (var n = 1; n <= 6; n++) ids.push(k + n); }); ids.reduce(function(pr, id){ return pr.then(function(){ return sheetFetch(id); }); }, Promise.resolve()); }
   function sheetOpen(id){ try { window.open('sheets/' + id + '.pdf', '_blank'); } catch (e) {} toast('Opening ' + id + '. Tap Share, then Print.', 5000); }
+  /* The sheet screen: a picture of the sheet with two big buttons. Print uses the iPad's own print menu (the picture is
+     made for an A4 page). Share opens the share menu with the PDF, for printing from there, AirDrop or saving. */
   function sheetShare(id){
-    var f = SHEET_FILES[id];
-    function go(file){
-      if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })){
-        navigator.share({ files: [file], title: 'Sheet ' + id }).catch(function(e){ if (e && e.name === 'NotAllowedError') toast(id + ' is ready. Tap Print again to share or print it.', 5000); });
-        return true;
-      }
-      return false;
-    }
-    if (f){ if (!go(f)) sheetOpen(id); return; }
-    toast('Getting ' + id + ' ready…', 2500);
-    sheetFetch(id).then(function(file){ if (!file){ sheetOpen(id); return; } if (!go(file)) sheetOpen(id); });
+    var old = $('sheetov'), ov, img, shareBtn, printBtn;
+    if (old) old.parentNode.removeChild(old);
+    ov = h('div', { class: 'sheetov', id: 'sheetov', role: 'dialog', 'aria-label': 'Sheet ' + id },
+      h('div', { class: 'sheetov-bar' },
+        h('b', { text: '📄 Sheet ' + id }),
+        h('button', { type: 'button', class: 'sheetov-x', id: 'sheetov-x', 'aria-label': 'Close', text: '×' })),
+      h('div', { class: 'sheetov-btns' },
+        printBtn = h('button', { type: 'button', class: 'btn go big', id: 'sheetov-print', text: '🖨 Print' }),
+        shareBtn = h('button', { type: 'button', class: 'btn big', id: 'sheetov-share', text: '📤 Share' })),
+      h('p', { class: 'sheetov-tip', text: 'Print opens the iPad’s print menu. Share lets you print, AirDrop or save it.' }),
+      img = h('img', { class: 'sheetov-img', id: 'sheetov-img', src: 'sheets/' + id + '.jpg', alt: 'Sheet ' + id }));
+    document.body.appendChild(ov); document.body.classList.add('sheet-printing');
+    function close(){ document.body.classList.remove('sheet-printing'); if (ov.parentNode) ov.parentNode.removeChild(ov); }
+    $('sheetov-x').addEventListener('click', close);
+    img.addEventListener('error', function(){ img.hidden = true; });
+    printBtn.addEventListener('click', function(){
+      if (!img.complete || img.hidden){ toast('One moment, the sheet is still loading…', 2500); return; }
+      try { window.print(); } catch (e) { toast('Printing didn’t open. Try Share, then Print.', 5000); }
+    });
+    shareBtn.addEventListener('click', function(){
+      var f = SHEET_FILES[id];
+      if (!f){ toast('Getting ' + id + ' ready… tap Share again in a moment.', 3000); sheetFetch(id); return; }
+      if (navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'Sheet ' + id }).catch(function(){});
+      else { try { window.open('sheets/' + id + '.pdf', '_blank'); } catch (e) {} }
+    });
+    sheetFetch(id);
   }
   function toast(text, ms){
     var el = $('toast');
