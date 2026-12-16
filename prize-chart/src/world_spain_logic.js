@@ -123,9 +123,15 @@
       [[ES.coast.x0, ES.coast.z], [ES.coast.x1, ES.coast.z], [ES.north.x0, ES.north.z], [ES.north.x1, ES.north.z]].forEach(function(q){ out.push({ t: 'pine', k: 'palm', x: q[0], z: q[1], s: 1.2 }); });
     }
     /* Anything left in a bad spot when the places move (in the sea, on a road or the railway) goes to the nearest good spot. */
+    function esBuilt(x, z){
+      function box(cx, cz, hw, hd){ return Math.abs(x - cx) < hw && Math.abs(z - cz) < hd; }
+      return box(ES.cathedral.x, ES.cathedral.z, 10, 8) || box(ES.windmills.x, ES.windmills.z, 10, 10) || box(ES.station.x, ES.station.z - 1, 12, 6) || box(ES.pitch.x, ES.pitch.z, ES.pitch.w / 2 + 1, ES.pitch.d / 2 + 1) ||
+        box(ES.bull.x, ES.bull.z, 5, 2) || box(ES.bar.x, ES.bar.z, 4, 3) || box(ES.stage.x, ES.stage.z - 2, 6, 4) || ES.town.some(function(q){ return box(q[0], q[1], 3, 3); }) ||
+        [[-14, -48], [-6, -50], [6, -50], [14, -48], [-16, -40], [16, -40]].some(function(q){ return box(q[0], q[1], 3, 3); });
+    }
     function nudge(q){
       var x = q[0], z = q[1], a, d, nx, nz;
-      function ok(x2, z2){ return groundAt(x2, z2) >= 0.4 && (!SPAIN || (!onRoad(x2, z2, 1) && !onRail(x2, z2, 2) && !inArea(x2, z2, 1))); }
+      function ok(x2, z2){ return groundAt(x2, z2) >= 0.4 && (!SPAIN || (!onRoad(x2, z2, 1) && !onRail(x2, z2, 2) && !inArea(x2, z2, 1) && !esBuilt(x2, z2))); }
       if (core(x, z) || ok(x, z)) return q;
       for (d = 2; d < 40; d += 2) for (a = 0; a < 12; a++){ nx = Math.round(x + Math.cos(a / 12 * 6.283) * d); nz = Math.round(z + Math.sin(a / 12 * 6.283) * d); if (ok(nx, nz)){ q[0] = nx; q[1] = nz; return q; } }
       return q;

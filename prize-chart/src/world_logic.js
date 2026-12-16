@@ -222,7 +222,7 @@
         if (o.t === 'whouse'){ SOLID.push([o.x - 2.1, o.x + 2.1, o.z - 1.8, o.z + 1.8, y, y + 5]); return; }
         if (o.t === 'fountain'){ SOLID.push([o.x - 1.7 * o.s, o.x + 1.7 * o.s, o.z - 1.7 * o.s, o.z + 1.7 * o.s, y, y + 0.7]); return; }
         if (o.t === 'stage'){ SOLID.push([o.x - 5, o.x + 5, o.z - 3, o.z + 2, y, y + 0.6]); return; }
-        if (o.t === 'station'){ SOLID.push([o.x - 9, o.x + 9, o.z - 8.5, o.z - 4.5, y, y + 6]); SOLID.push([o.x - 12, o.x + 12, o.z - 4.5, o.z - 2.6, y, y + 0.5]); return; }
+        if (o.t === 'station'){ SOLID.push([o.x - 9, o.x + 9, o.z + 0.5, o.z + 4.5, y, y + 6]); SOLID.push([o.x - 12, o.x + 12, o.z - 6.3, o.z - 3.7, y, y + 0.5]); return; }
         if (o.t === 'tunnel'){ SOLID.push([o.x - 2, o.x + 2, o.z - 4, o.z - 2, y, y + 6]); SOLID.push([o.x - 2, o.x + 2, o.z + 2, o.z + 4, y, y + 6]); return; }
         if (o.t === 'cathedral'){ SOLID.push([o.x - 8, o.x + 8, o.z - 6, o.z + 5, y, y + 22]); return; }
         if (o.t === 'windmill'){ SOLID.push([o.x - 1.3, o.x + 1.3, o.z - 1.3, o.z + 1.3, y, y + 6]); return; }

@@ -185,6 +185,7 @@
     var isl = (IS && IS.island) || 'star', b, k;
     if (isl !== 'star'){
       b = islePalBase(); 
+      if (isl === 'spain') return spainPal(b);
       if (isl === 'ice'){ b.snow = true; b.top = [0.86, 0.94, 1]; b.hill = [0.78, 0.9, 1]; b.shore = [0.7, 0.85, 0.98]; b.pine = [0.36, 0.72, 0.95]; b.cap = [0.92, 0.98, 1]; b.sea = [0.12, 0.36, 0.7]; b.rock = [0.62, 0.78, 0.95]; }
       if (isl === 'jungle'){ b.snow = false; b.top = [0.3, 0.68, 0.28]; b.hill = [0.24, 0.6, 0.24]; b.shore = [0.95, 0.85, 0.55]; b.pine = [0.06, 0.42, 0.2]; b.cap = [0.4, 0.78, 0.2]; b.sea = [0.05, 0.6, 0.62]; b.rock = [0.5, 0.46, 0.4]; }
       if (isl === 'volcano'){ b.snow = false; b.top = [0.42, 0.34, 0.32]; b.hill = [0.36, 0.28, 0.26]; b.shore = [0.3, 0.24, 0.24]; b.pine = [0.32, 0.18, 0.14]; b.cap = [1, 0.46, 0.12]; b.sea = [0.95, 0.36, 0.08]; b.rock = [0.3, 0.26, 0.26]; }
@@ -254,6 +255,7 @@
   var AREA_FLOOR = [[0.9, 0.86, 0.8], [0.84, 0.8, 0.74]];
   var STAND_COL = { juice: [1, 0.6, 0.1], taco: [0.95, 0.75, 0.2], ice: [1, 0.55, 0.75], pop: [0.92, 0.2, 0.25] };
   var FLAG_COL = { french: [[0.1, 0.25, 0.65], [1, 1, 1], [0.9, 0.15, 0.2]], spanish: [[0.78, 0.1, 0.12], [1, 0.78, 0.1], [0.78, 0.1, 0.12]], german: [[0.08, 0.08, 0.08], [0.85, 0.1, 0.12], [1, 0.8, 0.1]] };
+  /*__SPAIN_UI__*/
   function isleMesh(){
     var v = [], P = IS.pal, H = ISLE.heights(), GW = ISLE.GW, GH = ISLE.GH, rnd = ISLE.lcg(5), i, j, h, x0, z0, cx, cz, c, k, lo, nb;
     function mul(c, m){ return [c[0] * m, c[1] * m, c[2] * m]; }
@@ -281,6 +283,7 @@
       var h2 = H[j2 * GW + i2], cx2 = ISLE.X0 + i2 * 2 + 1, cz2 = ISLE.Z0 + j2 * 2 + 1, c3;
       if (h2 < 0) return h2 > -1 ? mul(P.shore, 0.82) : mul(P.shore, 0.7);
       cx = cx2; cz = cz2; h = h2;
+      if (ISLE.spain()){ c3 = spainCellColour(cx2, cz2, h2); if (c3) return c3; }
       c3 = (cx * cx + cz * cz < 44 && h === 1) ? P.square : isPath(cx, cz) ? P.path : (h === 1 && ISLE.inArea(cx, cz, -1)) ? AREA_FLOOR[((i >> 1) + (j >> 1)) & 1] : h < 0.5 ? P.shore : (h > 0.8 && h < 0.95) ? P.rock : h >= 2 ? mul(P.hill, h >= 4 ? 1.04 : h >= 3 ? 0.985 : 0.93) : P.top;
       return c3;
     }
@@ -314,8 +317,11 @@
       }
       if (P.snow) ISLE.ICE.forEach(function(c2){ var a2; for (a2 = 0; a2 < 8; a2++) box(c2[0] + Math.cos(a2) * c2[2] * 0.35, 1.012, c2[1] + Math.sin(a2 * 1.3) * c2[2] * 0.35, c2[2] * 1.15, 0.02, c2[2] * 1.05, [0.72, 0.88, 1], [0.86, 0.95, 1], a2 * 0.4); });
     })();
+    var ESP = ISLE.spain(), EM = function(k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10){ meshPut(v, k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10); };
+    if (ESP){ spainMeshRoads(EM); esInfoPosts(EM); }
     ISLE.decor().forEach(function(o){
       var y = ISLE.groundAt(o.x, o.z), s = o.s, yaw = rnd() * 1.5, col;
+      if (ESP && spainMeshPart(EM, box, o, y, P)) return;
       if (o.t === 'rock'){ meshPut(v, 'rock', o.x, y + s * 0.4, o.z, s * 2.2, s * 1.5, s * 1.9, yaw, mul(P.rock, 0.82), P.snow ? P.cap : null); meshPut(v, 'rock', o.x + s * 0.9, y + s * 0.2, o.z + s * 0.5, s * 1.1, s * 0.8, s, yaw + 0.7, mul(P.rock, 0.75), P.snow ? P.cap : null); }
       else if (o.t === 'bush'){ meshPut(v, 'sph', o.x, y + 0.36 * s, o.z, 1.3 * s, 0.95 * s, 1.25 * s, yaw, mul(P.pine, 1.2), P.snow ? P.cap : null); meshPut(v, 'sph', o.x + 0.55 * s, y + 0.26 * s, o.z + 0.3 * s, 0.85 * s, 0.65 * s, 0.85 * s, yaw, mul(P.pine, 1.05), P.snow ? P.cap : null); }
       else if (o.t === 'lamp'){ meshPut(v, 'cyl', o.x, y + 1.4, o.z, 0.16, 2.8, 0.16, 0, [0.1, 0.13, 0.36]); meshPut(v, 'cyl', o.x, y + 0.12, o.z, 0.5, 0.24, 0.5, 0, [0.1, 0.13, 0.36]); meshPut(v, 'cone', o.x, y + 3.35, o.z, 0.8, 0.35, 0.8, 0, [0.1, 0.13, 0.36]); }
@@ -569,11 +575,11 @@
       [-1, 1].forEach(function(s){ igPush(); igT(s * 0.1, 1.08, -0.24); igRY(s * (0.5 + Math.sin(t * (p.ground ? 16 : 26)) * 0.35)); igT(s * 0.3, 0.1, 0); igS(0.56, 0.7, 0.04); igBox([0.84, 0.93, 1], 0.5, 0.72, true); igPop(); igPush(); igT(s * 0.1, 0.86, -0.24); igRY(s * (0.7 + Math.sin(t * 16 + 1) * 0.3)); igT(s * 0.22, -0.05, 0); igS(0.36, 0.4, 0.04); igBox([0.9, 0.84, 1], 0.5, 0.6, true); igPop(); });
       top = 1.84;
     }
-    if (rk && rk !== 'pram') isleHelmet(top, p.kid === 'harry' ? [0.15, 0.55, 1] : [0.75, 0.4, 1]); else if (w.hat) isleHat(w.hat, top);
+    if (rk && rk !== 'pram') isleHelmet(top, p.kid === 'harry' ? [0.15, 0.55, 1] : [0.75, 0.4, 1]); else if (IS.island === 'spain') spainOutfit(p, top, L.skin); else if (w.hat) isleHat(w.hat, top);
     if (w.neck === 'scarf'){ igCube(0, 1.14, 0, 0.56, 0.12, 0.5, [0.86, 0.2, 0.22]); igCube(0.16, 0.96, 0.24, 0.14, 0.3, 0.06, [0.86, 0.2, 0.22]); }
     else if (w.neck === 'bow') igCube(0, 1.12, 0.23, 0.3, 0.12, 0.06, [0.14, 0.28, 1]);
     else if (w.neck === 'medal') igCube(0, 0.98, 0.225, 0.16, 0.16, 0.04, [1, 0.78, 0.24], 0.4);
-    if (L.skin){}       /* an animal keeps its own face */
+    if (L.skin || IS.island === 'spain'){}       /* an animal keeps its own face; in Spain the sunglasses are on already */
     else if (w.face === 'shades') igCube(0, p.kid === 'harry' ? 1.56 : 1.5, 0.33, 0.56, 0.13, 0.03, [0.08, 0.08, 0.14]);
     else if (w.face === 'specs') igCube(0, p.kid === 'harry' ? 1.56 : 1.5, 0.33, 0.56, 0.05, 0.03, [1, 0.45, 0.7]);
     igPop();
@@ -676,6 +682,7 @@
     (IS.pets || []).forEach(function(P2){ if (Math.abs(P2.x - fx) < 30 && Math.abs(P2.z - fz) < 30) islePet(P2); });
     if (Math.abs(fx - WALL().x) < 32 && Math.abs(fz - WALL().z) < 32 && (V.wall || []).length) isleWallNames();
     isleLandmark(fx, fz);
+    if (IS.island === 'spain') spainDraw(fx, fz);
     Object.keys(IS.teach).forEach(function(k){ var T = IS.teach[k]; if (Math.abs(T.x - fx) < 34 && Math.abs(T.z - fz) < 34) isleTeacher(k); });
     g.players.forEach(function(p){ isleHeld(p); if (p.medal && p.dead <= 0) isleMedal(p.x, p.y, p.z, p.yaw, AV, 0.95); });
     (g.npcs || []).forEach(function(n){ if (n.medal && Math.abs(n.x - fx) < 34 && Math.abs(n.z - fz) < 34) isleMedal(n.x, n.y, n.z, n.yaw, 0.82, 0.95); });
@@ -691,6 +698,7 @@
       var y0, a, kind;
       if (o.t !== 'pine' || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > 1900) return;        /* about 44 blocks round the middle of the view */
       y0 = ISLE.groundAt(o.x, o.z); a = ghost('p' + n, o.x, o.z, 1.3 * o.s, 3.6 * o.s);
+      if (IS.island === 'spain'){ kind = spainTreeKind(o); if (kind >= 9) spainTree(drawPut, kind, o.x, y0, o.z, o.s * 0.95, a < 1 ? a : null); else treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, false, P, a < 1 ? a : null); return; }
       kind = IS.island === 'jungle' ? [6, 2, 6, 7, 3, 6, 2, 4, 6][n % 9] : P.snow ? [0, 1, 8, 0, 3, 1, 0, 8, 2][n % 9] : (n * 7) % TREE_KINDS;
       treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, P.snow, P, a < 1 ? a : null);
     });
@@ -960,7 +968,16 @@
   function musPad(ch, at, len){ var g = AC.createGain(); g.connect(MUS.bus); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.018, at + 0.4); g.gain.setTargetAtTime(0.0001, at + len - 0.2, 0.25); ch.forEach(function(m){ osc('sine', hz(m + 12), at, at + len + 1, g, -5); osc('sine', hz(m + 12), at, at + len + 1, g, 5); }); }
   function musKick(at){ var g = AC.createGain(), o = AC.createOscillator(); o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(45, at + 0.14); env(g, at, 0.004, 0.16, 0.06); o.connect(g); g.connect(MUS.dry); o.start(at); o.stop(at + 0.4); }
   function musShake(at, v){ var s2 = AC.createBufferSource(), g = AC.createGain(), hp = AC.createBiquadFilter(); s2.buffer = MUS.noise; hp.type = 'highpass'; hp.frequency.value = 7000; s2.connect(hp); hp.connect(g); g.connect(MUS.dry); env(g, at, 0.003, v, 0.025); s2.start(at); s2.stop(at + 0.12); }
-  function tuneOf(k){ var T = TUNES[k % TUNES.length]; if (!T.notes) T.notes = T.mel.replace(/\|/g, ' ').trim().split(/\s+/); return T; }
+  /* Spain has its own tunes: Spanish guitar on the Andalusian chords, and a sunny plaza waltz. */
+  var TUNES_ES = [
+    { name: 'Costa del Sol', bpm: 104, inst: 'pluck', chords: ['Am', 'G', 'F', 'E', 'Am', 'G', 'F', 'E'],
+      mel: 'E5 - D5 C5 B4 - A4 -|D5 - C5 B4 A4 - G4 -|C5 - B4 A4 G4 - F4 -|E4 - F4 G#4 B4 - - -|A4 C5 E5 - D5 C5 B4 -|B4 D5 G5 - F5 E5 D5 -|C5 - A4 - F5 - E5 D5|E5 - - - G#4 - - -' },
+    { name: 'Plaza Mayor', bpm: 92, inst: 'marimba', chords: ['Dm', 'C', 'Bb', 'A', 'Dm', 'C', 'Bb', 'A'],
+      mel: 'A4 - D5 - F5 - E5 D5|E5 - C5 - G4 - - -|F4 - Bb4 - D5 - C5 Bb4|A4 - C#5 - E5 - - -|D5 F5 A5 - G5 F5 E5 -|E5 G5 C5 - E5 D5 C5 -|Bb4 - D5 - G5 F5 E5 D5|C#5 - - - A4 - - -' },
+    { name: 'Siesta', bpm: 70, inst: 'flute', chords: ['C', 'Am', 'Dm', 'G', 'C', 'Am', 'F', 'G'],
+      mel: 'E5 - - D5 C5 - - -|A4 - - C5 E5 - - -|F5 - - E5 D5 - - -|B4 - - - G4 - - -|C5 - E5 - G5 - - E5|A4 - C5 - E5 - - -|F5 - E5 - D5 - C5 -|D5 - - - - - - -' }
+  ];
+  function tuneOf(k){ var LIST = (IS && IS.island === 'spain') ? TUNES_ES : TUNES, T = LIST[k % LIST.length]; if (!T.notes) T.notes = T.mel.replace(/\|/g, ' ').trim().split(/\s+/); return T; }
   function musicStep(){
     var T = tuneOf(MUS.k), step = 60 / T.bpm / 2, steps = T.notes.length, i, at, n, ch, b, len, k, root;
     while (MUS.next < AC.currentTime + 0.5){
@@ -1242,6 +1259,7 @@
       if (IS.prints.length > 70) IS.prints.shift();
     });
     g.players.forEach(function(q){ if (q.emo){ q.emo.t += dt; if (q.emo.t > 2.4) q.emo = null; } IS.wheelSpin[q.id] = (IS.wheelSpin[q.id] || 0) + (q.speed || 0) * dt * 2.6; });
+    if (IS.island === 'spain') spainStep(dt);
     frogStep(dt); wizStep(dt); teachStep(dt); treatStep(dt); petStep(dt); npcChatter();
     if (IS.saveAt && t >= IS.saveAt){ IS.saveAt = 0; savePrefs(); }
     IS.hi5 = IS.hi5.filter(function(f){ if (t < f.at) return true; isleSfx('clap'); islePuff(f.x, f.y, f.z, 16, [1, 0.86, 0.3], 3, 1, 0.14); isleConfetti(f.x, f.y, f.z, 10); return false; });
@@ -1480,6 +1498,7 @@
     if (key === 'yard') return { name: 'Builder’s Yard', icon: '🏠', voice: 'seller', x: ISLE.YARD.x, y: ISLE.groundAt(ISLE.YARD.x, ISLE.YARD.z + 6) + 2.4, z: ISLE.YARD.z + 6, ent: null };
     if (key === 'tele') return { name: 'Transporter', icon: '✨', voice: 'wizard', x: ISLE.TELE.x, y: 3, z: ISLE.TELE.z, ent: null };
     if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; return { name: n.name + ' the ' + n.k, icon: PET_ICON[n.k], voice: 'guide', x: n.x, y: n.y + 1.2, z: n.z, ent: null }; }
+    if (key.indexOf('inf:') === 0){ A = ES_INFO[+key.slice(4)]; return { name: A.name, icon: A.icon, voice: 'lola', x: A.x, y: ISLE.groundAt(A.x, A.z) + 3.3, z: A.z, ent: null }; }
     if (key === 'lib') return { name: 'Library', icon: '📚', voice: 'guide', x: LIB().x, y: ISLE.groundAt(LIB().x, LIB().z) + 7.2, z: LIB().z - 1.4, ent: null };
     return { name: 'Writing Wall', icon: '✏️', voice: 'guide', x: WALL().x, y: ISLE.groundAt(WALL().x, WALL().z - 2) + 4.6, z: WALL().z - 3.4, ent: null };
   }
@@ -1503,6 +1522,7 @@
     else if (key === 'forge'){ n = stashOf(p.kid); line(key, fill('Hello {name}! I make gold medals. You have ' + n.gold + (n.gold === 1 ? ' nugget.' : ' nuggets.'), p)); }
     else if (key === 'yard'){ n = stashOf(p.kid); line(key, fill('Hello {name}! Welcome to the Builder’s Yard! You have ' + n.logs + (n.logs === 1 ? ' log.' : ' logs.') + ' A house needs 10.', p)); }
     else if (key === 'tele') line(key, fill('The transporter! Where would you like to go, {name}?', p));
+    else if (key.indexOf('inf:') === 0) line(key, ES_INFO[+key.slice(4)].fact);
     else if (key === 'lib') line(key, 'Shh! This is the library. Would you like a story, or some typing practice?');
     else line(key, fill('Hello {name}! Would you like to write your name on the wall?', p));
     void n;
@@ -1558,6 +1578,8 @@
     else if (v === 'silly') kidSay(p, 'Do something silly!', false, function(){ wizSilly(); });
     else if (v === 'go'){ C.step = 'go'; C.busy = false; C.line = 'Where shall we go? Follow me!'; }
     else if (/^go:/.test(v)){ C.step = 'menu'; C.busy = false; wizTake(p, v.slice(3)); }
+    else if (v === 'inft' && key.indexOf('inf:') === 0) line(key, ES_INFO[+key.slice(4)].fact);
+    else if (v === 'infq' && key.indexOf('inf:') === 0){ o = +key.slice(4); kidSay(p, 'Ask me a question!', false, function(){ C.q = esInfoQ(o, p.kid); C.opts = C.q.opts || chatOpts(C.q); C.step = 'quiz'; C.round = null; C.after = function(ok){ if (ok){ earn(p, 1, 6); mission(p, typeof C.q.num === 'string' ? 'lang' : 'sums'); } line(key, ok ? pickNew(['¡Muy bien! That’s right!', '¡Perfecto! Well done!', '¡Olé! Correct!'], 'esyes') : 'Not quite. It’s ' + C.q.num + '. ¡No pasa nada! Never mind!'); }; line(key, C.q.say); }); }
     /* the language teachers */
     else if (v === 'count'){ L = LANG[key]; C.count = 0; kidSay(p, 'Can we count to ten?', false, function(){ line(key, 'Of course! Count with me in ' + L.lang + '!', function(){ countOn(key, L); }); }); }
     else if (v === 'word'){ L = LANG[key]; o = L.words[rint(0, L.words.length - 1)]; kidSay(p, 'Teach me a word!', false, function(){ earn(p, 1, 4); mission(p, 'lang'); line(key, 'In ' + L.lang + ', ' + o[0] + ' is... ' + o[1] + '! Say it with me: ' + o[1] + '!'); }); }
@@ -1570,7 +1592,7 @@
       C.buy = { item: item, qty: j };
       kidSay(p, 'Please can I have ' + (j === 1 ? 'a' : j) + ' ' + item[2] + (j > 1 && !/s$/.test(item[2]) ? 's' : '') + '?', false, function(){
         C.q = { show: j + ' × ' + o + ' coins', num: j * o }; C.opts = chatOpts(C.q); C.step = 'quiz'; C.round = null; C.pay = true;
-        line(key, 'Yes! One ' + item[2] + ' costs ' + o + (o === 1 ? ' coin' : ' coins') + '. You want ' + j + '. How many coins is that altogether?');
+        line(key, IS.island === 'spain' ? '¡Hola! ¡Claro! One ' + item[2] + ' cuesta ' + o + ' euros. That’s ' + o + ' coins. You want ' + j + '. How many coins altogether?' : 'Yes! One ' + item[2] + ' costs ' + o + (o === 1 ? ' coin' : ' coins') + '. You want ' + j + '. How many coins is that altogether?');
       });
     }
     else if (v === 'cuddle'){ o = IS.pets[+key.slice(4)]; o.love++; petNoise(o); islePuff(o.x, o.y + 1, o.z, 10, [1, 0.3, 0.45], 3, 0.8, 0.16); p.emo = { k: 'love', t: 0, icon: '❤️' }; line(key, o.name + pickNew([' loves cuddles!', ' is wagging with happiness!', ' wants to be your friend!', ' gives you a big lick!'], 'cud')); }
@@ -1734,6 +1756,7 @@
       if (!key && Math.abs(p.x - ISLE.FORGE.x) < 2.6 && Math.abs(p.z - ISLE.FORGE.z) < 2.6) key = 'forge';
       if (!key && Math.abs(p.x - ISLE.YARD.x) < 4 && Math.abs(p.z - ISLE.YARD.z - 6) < 2.5) key = 'yard';
       if (!key && Math.abs(p.x - ISLE.TELE.x) < 1.6 && Math.abs(p.z - ISLE.TELE.z) < 1.6) key = 'tele';
+      if (!key && IS.island === 'spain') key = esInfoNear(p);
       if (!key) ISLE.STANDS.forEach(function(s2){ if (Math.abs(s2.x - p.x) < 2.2 && p.z > s2.z - 0.6 && p.z < s2.z + 3) key = 'st:' + s2.k; });
       if (!key) (IS.pets || []).forEach(function(P2){ if (!key && !P2.owner && Math.abs(P2.x - p.x) < 2.8 && Math.abs(P2.z - p.z) < 2.8) key = 'pet:' + P2.i; });
       if (!key && Math.abs(p.x - LIB().x) < 4 && p.z > LIB().z - 2 && p.z < LIB().z + 4) key = 'lib';
@@ -1784,6 +1807,7 @@
       if (/^n\d$/.test(tgt.key)) return top.concat([h('div', { class: 'ibr' }, [['sum', '🔢 Ask me a sum'], ['ten', '🔟 Ten sums!'], ['words', tgt.p.kid === 'effie' ? '🔤 Read a word' : '🔤 Word game'], ['hello', '👋 Hello!'], ['joke', '😂 Joke'], ['like', '❓ What do you like?'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : [])),
         h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['race', '🏁 Race'], ['dance', '💃 Dance']].map(function(q){ return act(q[0], q[1]); }))]);
       if (tgt.key === 'wiz') return top.concat([h('div', { class: 'ibr' }, [['lead', '⭐ Help me find a star'], ['hard', '🧙 A harder one!'], ['hardten', '🔟 Ten wizard sums'], ['words', '🔤 Word game'], ['go', '🗺 Take me somewhere'], ['silly', '😂 Be silly!'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], q[0] === 'lead' || q[0] === 'hard' ? 'act' : '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : []))]);
+      if (tgt.key.indexOf('inf:') === 0) return top.concat([h('div', { class: 'ibr' }, [['infq', '❓ Ask me a question'], ['inft', '🔁 Tell me again'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], q[0] === 'infq' ? 'act' : '', C.busy); }))]);
       if (LANG[tgt.key]) return top.concat([h('div', { class: 'ibr' }, [['count', '🔢 Count to 10'], ['word', '👋 Teach me a word'], ['lq', '❓ Quiz me'], ['cool', '😎 Say something cool'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], '', C.busy); }))]);
       if (tgt.key.indexOf('st:') === 0) return top.concat([h('div', { class: 'ibr' }, MENU[tgt.key.slice(3)].map(function(m){ return b('buy:' + m[0], m[1] + ' ' + m[2] + ' · ' + m[3] + ' 🪙', 'act', C.busy); }))]);
       if (C.step === 'tap') return top.concat([h('div', { class: 'ibr' }, b('tap', C.tapLabel + ' ' + C.taps + '/3', 'ans'))]);
@@ -1791,7 +1815,7 @@
       if (tgt.key.indexOf('gold:') === 0) return top.concat([h('div', { class: 'ibr' }, b('mine', '⛏️ Dig for gold', 'act', C.busy))]);
       if (tgt.key === 'forge') return top.concat([h('div', { class: 'ibr' }, b('medal', '🥇 Make a gold medal (5 🟡)', 'act', C.busy))]);
       if (tgt.key === 'yard') return top.concat([h('div', { class: 'ibr' }, b('build', '🏠 Build a house (10 🪵)', 'act', C.busy))]);
-      if (tgt.key === 'tele') return top.concat([h('div', { class: 'ibr' }, ISLE_ORDER.map(function(id){ var need = TELE_LV[id], lk = lvOf(xpOf(tgt.p.kid)) < need; return b('warp:' + id, ISLANDS[id].icon + ' ' + ISLANDS[id].name + (lk ? ' 🔒 Level ' + need : ''), lk ? '' : 'act', C.busy); }))]);
+      if (tgt.key === 'tele') return top.concat([h('div', { class: 'ibr' }, isleOrder().map(function(id){ var need = TELE_LV[id], lk = lvOf(xpOf(tgt.p.kid)) < need; return b('warp:' + id, ISLANDS[id].icon + ' ' + ISLANDS[id].name + (lk ? ' 🔒 Level ' + need : ''), lk ? '' : 'act', C.busy); }))]);
       if (tgt.key.indexOf('pet:') === 0){ var P3 = IS.pets[+tgt.key.slice(4)]; return top.concat([h('div', { class: 'ibr' }, b('cuddle', '❤️ Give ' + P3.name + ' a cuddle', 'act', C.busy), P3.love ? b('adopt', '🐾 Be my companion!', 'act', C.busy) : null)]); }
       if (tgt.key === 'lib') return top.concat([h('div', { class: 'ibr' }, h('button', { type: 'button', class: 'ibb act', id: 'isle-lib-open', 'data-act': 'isle-lib', 'data-slot': sl, text: '📖 Read a story' }), h('button', { type: 'button', class: 'ibb act', id: 'isle-type-open', 'data-act': 'isle-type', 'data-slot': sl, text: '⌨️ Typing practice' }))]);
       return top.concat([h('div', { class: 'ibr' }, h('button', { type: 'button', class: 'ibb act', id: 'isle-wall-open', 'data-act': 'isle-wall', 'data-slot': sl, text: '✏️ Write my name' }))]);
@@ -1833,6 +1857,7 @@
     if (sleep && !still()){ var zz = (t % 1.6) / 1.6; igLabel(W.x + 0.5, W.y + 3 + zz * 1.4, W.z, 0.5 + zz * 0.4, 'p:z', 'p', false, 1 - zz); }
   }
   function isleTeacher(key){
+    if (key === 'es' && IS.island === 'spain'){ var TL = IS.teach.es; esPerson(TL.x, TL.y, TL.z, TL.yaw, LOLA_LOOK, IS.t * 3, (TL.talk || 0) > IS.t ? 'wave' : null); igSph(TL.x + Math.sin(TL.yaw) * 0.1, TL.y + 1.92, TL.z, 0.18, 0.18, 0.18, [1, 0.4, 0.5]); return; }
     var T = IS.teach[key], t = IS.t, talk = (T.talk || 0) > t, bob = talk ? Math.abs(Math.sin(t * 10)) * 0.06 : Math.sin(t * 2) * 0.02, dark = [0.1, 0.1, 0.14], shades = [0.06, 0.06, 0.1];
     function limb(x, y, z, rx, rz, sx, sy, sz, c){ igPush(); igT(x, y, z); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igPush(); igS(sx * 1.05, sy, sz * 1.05); igPrim(2, c); igPop(); igT(0, -sy / 2, 0); igS(sx * 1.05, sx * 1.05, sz * 1.05); igPrim(1, c); igPop(); }
     igPush(); igT(T.x, T.y + bob, T.z); igRY(T.yaw); igS(0.95, 0.95, 0.95);
@@ -2228,7 +2253,7 @@
     }
     return false;
   }
-  var TELE_LV = { star: 1, ice: 2, jungle: 3, volcano: 4 };
+  var TELE_LV = { star: 1, ice: 2, jungle: 3, volcano: 4, spain: 1 };
   /* Off to another island without leaving the game: same map, new colours, new questions, new friends nearby. */
   function isleWarp(id){
     var gl = IG.gl, n, q;
@@ -2236,7 +2261,7 @@
     ISLE.setIsland(id); IS.chat = null; IS.team = null; IS.treats = [];
     IS.g.rides.forEach(function(r){ if (!r.by){ r.x = ISLE.RIDES[r.i].x; r.z = ISLE.RIDES[r.i].z; } });
     IS.g.npcs.forEach(function(q){ var hm = ISLE.NPC_HOMES[q.i]; q.act = null; q.x = hm[0]; q.z = hm[1]; q.tx = hm[0]; q.tz = hm[1]; q.y = ISLE.groundAt(hm[0], hm[1]); q.st = 'idle'; q.wait = 1; });
-    IS.frogs = isleFrogs(); teachInit(); petsInit(); wizInit(); IS.chop = {}; IS.dug = {};
+    IS.frogs = isleFrogs(); teachInit(); petsInit(); wizInit(); IS.chop = {}; IS.dug = {}; ES_LIVE = null; spainWords(id === 'spain'); if (id === 'spain') spainInit();
     n = isleMesh(); gl.bindBuffer(gl.ARRAY_BUFFER, IG.land); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW); IG.landN = n.length / 9;
     q = IS.pal.sea; gl.bindBuffer(gl.ARRAY_BUFFER, IG.sea);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, -260, 0, 1, 0, q[0], q[1], q[2]]), gl.STATIC_DRAW);
@@ -2593,19 +2618,35 @@
     star: { name: 'Star Island', icon: '🏝️', what: 'Sums, counting and spelling', how: 'Walk about the island. Win a star at every blue light. Then light the Star Tree!' },
     ice: { name: 'Ice Cave', icon: '🧊', what: 'Times tables', how: 'Times tables on the ice! Win a star at every blue light. Then light the Star Tree!' },
     jungle: { name: 'Jungle', icon: '🌴', what: 'Reading and spelling', how: 'Find the missing letters! Win a star at every blue light. Then light the Star Tree!' },
-    volcano: { name: 'Volcano', icon: '🌋', what: 'Dividing and sharing', how: 'Share it out! Win a star at every blue light. Then light the Star Tree!' }
+    volcano: { name: 'Volcano', icon: '🌋', what: 'Dividing and sharing', how: 'Share it out! Win a star at every blue light. Then light the Star Tree!' },
+    spain: { name: 'España', icon: '🇪🇸', what: 'Spanish, euros and bigger sums', how: '¡Hola! Explore Spain: the beach, the market, the cathedral and the trains. Talk to Lola in the Plaza to learn Spanish.' }
   };
   var ISLE_ORDER = ['star', 'ice', 'jungle', 'volcano'];
+  /* Spain is hidden until it is unlocked with the secret key. The key works from Christmas Day; before that it opens
+     Spain for this visit only, so a grown-up can look round it. Only a scrambled check of the key is kept here. */
+  var SPAIN_KEY = '2frem3cur38', SPAIN_DAY = '2026-12-25';
+  function spainOpen(){ return !!((V.worlds || {}).spain || V.spainPreview); }
+  function isleOrder(){ return spainOpen() ? ISLE_ORDER.concat(['spain']) : ISLE_ORDER; }
+  function spainKey(){
+    var typed = window.prompt('Secret key?'), k;
+    if (typed == null) return;
+    k = String(typed).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (hash('spain|' + k) !== SPAIN_KEY){ toast('That isn’t the secret key.', 3000); return; }
+    if (today() >= SPAIN_DAY){ V.worlds = V.worlds || {}; V.worlds.spain = true; savePrefs(); toast('🇪🇸 ¡Feliz Navidad! España is open!', 6000); }
+    else { V.spainPreview = true; toast('🇪🇸 Grown-up preview of España (just for this visit).', 5000); }
+    if (IS && IS.step === 'setup'){ IS.island = 'spain'; isleBuild(); }
+  }
   var TABLES_LV = [[2, 5, 10], [3, 4, 2, 5], [6, 8, 3, 4], [7, 9, 6, 8], [11, 12, 7, 9]];
   var EFFIE_LV = { ice: [['c2', 'c10'], ['c5', 'dbl'], ['grp', 'dbl', 'c5'], ['grp', 'c2', 'c5', 'c10']], volcano: [['hlf'], ['shr'], ['hlf', 'shr'], ['shr', 'grp', 'hlf']] };
   var JWORDS = {
     effie: [['cat', 'dog', 'sun', 'pig', 'hat', 'bed', 'cup', 'fox', 'hen', 'bus', 'red', 'map'], ['ship', 'chip', 'frog', 'duck', 'fish', 'moon', 'star', 'tree', 'snow', 'king'], ['the', 'was', 'you', 'they', 'said', 'come', 'some', 'here', 'there', 'house']],
     harry: [['frog', 'snow', 'train', 'sleep', 'night', 'light', 'cake', 'boat'], ['jumper', 'winter', 'candle', 'rocket', 'garden', 'monkey'], ['floor', 'climb', 'great', 'could', 'water', 'people', 'pretty', 'money']]
   };
-  function lvMax(island, kid){ return island === 'jungle' ? JWORDS[kid].length : island === 'star' ? 1 : kid === 'harry' ? TABLES_LV.length : EFFIE_LV[island].length; }
+  function lvMax(island, kid){ return island === 'jungle' ? JWORDS[kid].length : (island === 'star' || island === 'spain') ? 1 : kid === 'harry' ? TABLES_LV.length : EFFIE_LV[island].length; }
   function isleLvOf(kid, island){ var n = (V.isleLv || {})[kid + '|' + island] || 1; return Math.max(1, Math.min(lvMax(island, kid), n)); }
   function isleLevel(kid){
     var isl = (IS && IS.island) || 'star', lv = isleLvOf(kid, isl);
+    if (isl === 'spain') return kid === 'harry' ? { tables: [6, 7, 8, 9, 12], op: 'both', steps: [6, 7] } : { skills: ['dbl', 'grp', 'hlf'], steps: [2, 5, 10] };
     if (isl === 'jungle') return { spell: true, words: JWORDS[kid][lv - 1], tables: [2, 5, 10], steps: kid === 'harry' ? [2, 5] : [10, 2], skills: [] };
     if (isl === 'ice' || isl === 'volcano'){
       if (kid === 'harry') return { tables: TABLES_LV[lv - 1], op: isl === 'ice' ? 'times' : 'divide', steps: TABLES_LV[lv - 1].slice(0, 2) };
@@ -2656,7 +2697,7 @@
       net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, warp: function(id){ isleWarp(id); } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
-    wizInit(); teachInit(); petsInit(); IS.g.icy = !!IS.pal.snow; IS.qq = null; IS.ticket = {}; IS.missOpen = false;
+    wizInit(); teachInit(); petsInit(); IS.g.icy = !!IS.pal.snow; IS.qq = null; ES_LIVE = null; spainWords(island === 'spain'); if (island === 'spain') spainInit(); IS.ticket = {}; IS.missOpen = false;
     /* where the lights sit on the Star Tree: along the front and round the sides of each layer */
     [[5, 1.35, 6], [3.9, 2.65, 4], [2.8, 3.95, 3], [1.7, 5.25, 2]].forEach(function(t){ for (n = 0; n < t[2]; n++) bulbs.push([(n + 0.5) / t[2] * t[0] - t[0] / 2, t[1], t[0] / 2 + 0.12]); });
     root.textContent = '';
@@ -2721,7 +2762,7 @@
     return m ? String(m.v) : (kid === 'harry' ? 'HW' : 'EW') + Math.min(6, w.n);
   }
   function sheetOk(kid){ var o = (V.sheetOk || {})[kid]; return !!o && o.day === today(); }
-  function sheetLocked(island, who){ return island !== 'star' && who.some(function(k){ return !sheetOk(k); }); }
+  function sheetLocked(island, who){ return island !== 'star' && !(island === 'spain' && V.spainPreview) && who.some(function(k){ return !sheetOk(k); }); }
   function sheetGate(){
     var who = IS.who.filter(function(k){ return !sheetOk(k); });
     return h('div', { class: 'igate', id: 'isle-gate' },
@@ -2756,14 +2797,14 @@
   }
   function isleBuild(){
     var root = $('isle'), how, any;
-    IS.island = IS.island || V.isleLast || 'star'; if (!ISLANDS[IS.island]) IS.island = 'star'; how = ISLANDS[IS.island].how;
+    IS.island = IS.island || V.isleLast || 'star'; if (!ISLANDS[IS.island] || (IS.island === 'spain' && !spainOpen())) IS.island = 'star'; how = ISLANDS[IS.island].how;
     root.textContent = ''; root._w = IS;
     if (IS.step === 'setup'){
       add(root, h('div', { class: 'icard', id: 'isle-setup' },
         h('div', { class: 'ihero', 'data-island': IS.island }, h('h2', { id: 'isle-title', text: ISLANDS[IS.island].name }), h('p', { id: 'isle-how', text: ISLANDS[IS.island].how }), hear('isle-hear', 4, ISLANDS[IS.island].how)),
         h('div', { class: 'ibody' },
           h('p', { class: 'ilab', text: 'Which island?' }),
-          h('div', { class: 'iisles', role: 'group', 'aria-label': 'Which island' }, ISLE_ORDER.map(function(id){
+          h('div', { class: 'iisles', role: 'group', 'aria-label': 'Which island' }, isleOrder().map(function(id){
             var I = ISLANDS[id];
             return h('button', { type: 'button', class: 'iisle', id: 'isle-pick-' + id, 'data-act': 'isle-pick', 'data-v': id, 'data-island': id, 'aria-pressed': String(IS.island === id) },
               h('span', { class: 'iic', 'aria-hidden': 'true', text: I.icon }), h('b', { text: I.name }), h('small', { text: I.what }),
@@ -2784,7 +2825,7 @@
           }),
           (API && NET.code) ? h('p', { class: 'ilab2', id: 'isle-two-ipads', text: 'Two iPads? Each pick your own name and tap Go. You will see each other on the island.' }) : null,
           h('ul', { class: 'ihow' }, h('li', { text: 'Push the round stick to walk.' }), h('li', { text: 'Tap Jump to jump. Tap it again in the air to flip!' }), h('li', { text: '⚡ is a super jump. 🌀 rolls. Swipe across 🌀 to side step.' }), h('li', { text: 'Find the friends from the league and say hello.' }), h('li', { text: 'Hold your character to shout, wave or whistle. Ride the bikes and scooters!' }), h('li', { text: 'Can you find all the red-eyed tree frogs? 🐸' })),
-          h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'isle-back', 'data-act': 'isle-close', text: 'Back' }), sheetLocked(IS.island, IS.who) ? h('button', { class: 'ibig', type: 'button', id: 'isle-go-star', 'data-act': 'isle-pick', 'data-v': 'star', text: '🏝️ Star Island' }) : h('button', { class: 'ibig', type: 'button', id: 'isle-go', 'data-act': 'isle-go', text: 'Go!' })))));
+          h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'isle-back', 'data-act': 'isle-close', text: 'Back' }), h('button', { class: 'ikey', type: 'button', id: 'isle-key', 'data-act': 'isle-key', 'aria-label': 'Secret key', text: '🔑' }), sheetLocked(IS.island, IS.who) ? h('button', { class: 'ibig', type: 'button', id: 'isle-go-star', 'data-act': 'isle-pick', 'data-v': 'star', text: '🏝️ Star Island' }) : h('button', { class: 'ibig', type: 'button', id: 'isle-go', 'data-act': 'isle-go', text: 'Go!' })))));
       IS.who.forEach(function(k){ var inp = $('isle-photo-' + k); if (inp) inp.addEventListener('change', function(){ if (inp.files && inp.files[0]) sheetPhotoIn(k, inp.files[0]); }); });
       return;
     }

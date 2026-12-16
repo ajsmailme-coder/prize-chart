@@ -13,8 +13,8 @@ app = app
   .replace('__HEAD__', () => lit(src('head.html')))
   .replace('__CSS__', () => lit(src('shared.css')))
   .replace('__BODY__', () => lit(src('body.html')))
-  .replace('  /*__ISLE_LOGIC__*/', () => src('world_logic.js').replace(/\n$/, ''))
-  .replace('  /*__ISLE_UI__*/', () => src('world_ui.js').replace(/\n$/, ''))
+  .replace('  /*__ISLE_LOGIC__*/', () => src('world_logic.js').replace(/\n$/, '').replace('  /*__SPAIN_LOGIC__*/', () => src('world_spain_logic.js').replace(/\n$/, '')))
+  .replace('  /*__ISLE_UI__*/', () => src('world_ui.js').replace(/\n$/, '').replace('  /*__SPAIN_UI__*/', () => src('world_spain_ui.js').replace(/\n$/, '')))
   .replace('  /*__NET__*/', () => src('net.js').replace(/\n$/, ''));
 
 const low = app.toLowerCase();
