@@ -129,7 +129,7 @@
     o.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0, 0, 1, 0.5, -0.5, 0, 1, 1, 0.5, 0.5, 0, 1, 0, -0.5, -0.5, 0, 0, 1, 0.5, 0.5, 0, 1, 0, -0.5, 0.5, 0, 0, 0]), gl.STATIC_DRAW);
     n = isleMesh();
-    o.land = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.land); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW); o.landN = n.length / 9;
+    o.land = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.land); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW); o.landN = n.length / 9; o.landArr = n;
     o.sea = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o.sea);
     q = IS.pal.sea;
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, -260, 0, 1, 0, q[0], q[1], q[2]]), gl.STATIC_DRAW);
@@ -175,6 +175,7 @@
     w = c.measureText(t).width; if (w > 104){ f = Math.floor(f * 104 / w); c.font = '900 ' + f + 'px ' + A.font; }
     c.fillStyle = kind === 'w' ? '#ffffff' : '#0A1A5C';
     c.fillText(t, 64, 64 + f * 0.35);
+    if (A.full){ var fc = A.full.getContext('2d'), cx0 = (best % 8) * 128, cy0 = Math.floor(best / 8) * 128; fc.clearRect(cx0, cy0, 128, 128); fc.drawImage(A.cv, cx0, cy0); IG.atlasDirty = true; }
     gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, (best % 8) * 128, Math.floor(best / 8) * 128, gl.RGBA, gl.UNSIGNED_BYTE, A.cv);
     return best;
@@ -256,6 +257,7 @@
   var STAND_COL = { juice: [1, 0.6, 0.1], taco: [0.95, 0.75, 0.2], ice: [1, 0.55, 0.75], pop: [0.92, 0.2, 0.25] };
   var FLAG_COL = { french: [[0.1, 0.25, 0.65], [1, 1, 1], [0.9, 0.15, 0.2]], spanish: [[0.78, 0.1, 0.12], [1, 0.78, 0.1], [0.78, 0.1, 0.12]], german: [[0.08, 0.08, 0.08], [0.85, 0.1, 0.12], [1, 0.8, 0.1]] };
   /*__SPAIN_UI__*/
+  /*__HD_UI__*/
   function isleMesh(){
     var v = [], P = IS.pal, H = ISLE.heights(), GW = ISLE.GW, GH = ISLE.GH, rnd = ISLE.lcg(5), i, j, h, x0, z0, cx, cz, c, k, lo, nb;
     function mul(c, m){ return [c[0] * m, c[1] * m, c[2] * m]; }
@@ -815,8 +817,9 @@
     if (cv.width !== w || cv.height !== h2){ cv.width = w; cv.height = h2; }
     IG.w = w; IG.h = h2;
     IS.ddt = IS.camDt || 0; isleCam(IS.ddt); IS.camDt = 0; C = IS.cam;
-    IB.n = 0; IL.n = 0; igIdent();
+    IB.n = 0; IL.n = 0; igIdent(); HDM.n = 0;
     isleScene(); IS.boxes = IB.n;
+    if (HD){ hdFrame(); isleTags(); isleNpcTags(); isleEmoTags(); isleSayTags(); isleBubPlace(); isleCoinPops(); isleNpcSays(); return; }
     sh = IS.q.sh && IG.shOk;
     gl.disable(gl.BLEND); gl.depthMask(true);
     if (sh){
@@ -2262,7 +2265,10 @@
     IS.g.rides.forEach(function(r){ if (!r.by){ r.x = ISLE.RIDES[r.i].x; r.z = ISLE.RIDES[r.i].z; } });
     IS.g.npcs.forEach(function(q){ var hm = ISLE.NPC_HOMES[q.i]; q.act = null; q.x = hm[0]; q.z = hm[1]; q.tx = hm[0]; q.tz = hm[1]; q.y = ISLE.groundAt(hm[0], hm[1]); q.st = 'idle'; q.wait = 1; });
     IS.frogs = isleFrogs(); teachInit(); petsInit(); wizInit(); IS.chop = {}; IS.dug = {}; ES_LIVE = null; spainWords(id === 'spain'); if (id === 'spain') spainInit();
-    n = isleMesh(); gl.bindBuffer(gl.ARRAY_BUFFER, IG.land); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW); IG.landN = n.length / 9;
+    n = isleMesh(); gl.bindBuffer(gl.ARRAY_BUFFER, IG.land); gl.bufferData(gl.ARRAY_BUFFER, n, gl.STATIC_DRAW); IG.landN = n.length / 9; IG.landArr = n;
+    if (HD && !hdWanted(id)) hdStop();
+    else if (HD){ hdLand(n); hdSea(); HD.sc.fog.color.setRGB(IS.pal.fog[0], IS.pal.fog[1], IS.pal.fog[2], HD.T.SRGBColorSpace); }
+    else hdTry();
     q = IS.pal.sea; gl.bindBuffer(gl.ARRAY_BUFFER, IG.sea);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, 260, 0, 1, 0, q[0], q[1], q[2], 260, 0, -260, 0, 1, 0, q[0], q[1], q[2], -260, 0, -260, 0, 1, 0, q[0], q[1], q[2]]), gl.STATIC_DRAW);
     IS.g.players.forEach(function(p){ var o; if (!p.local) return; o = isleLevel(p.kid) || {}; p.tables = o.tables && o.tables.length ? o.tables : p.tables; p.skills = o.skills || []; p.steps = o.steps || null; p.words = o.words || null; p.op = o.op || 'both'; p.spell = !!o.spell; p.qs = []; p.qi = 0; });
@@ -2677,7 +2683,7 @@
     var x;
     if (IS && IS.net && IS.net.on){ liveCast('bye', { k: IS.g.players[0].id }); liveClose(); IS.net.on = false; }
     if (IS && IS.raf) window.cancelAnimationFrame(IS.raf);
-    isleMusic(false);
+    isleMusic(false); hdStop();
     if (IG){ try { x = IG.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {} IG = null; }
   }
   function isleClose(){
@@ -2735,6 +2741,7 @@
     IS.net.on = !!(API && NET.code && who.length === 1 && liveOpen(isleHear));       /* in the app, one child on this iPad: look for the other iPad */
     isleHud(); missPaint();
     isleDraw();
+    hdTry();
     IS.raf = window.requestAnimationFrame(isleLoop);
     isleMusic(true);
   }
