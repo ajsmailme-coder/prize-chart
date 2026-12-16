@@ -2223,6 +2223,7 @@
       n = v.slice(5); P2 = TELE_LV[n] || 1;
       if (lvOf(xpOf(p.kid)) < P2){ C.busy = false; line(key, ISLANDS[n].name + ' opens at Level ' + P2 + '. You are Level ' + lvOf(xpOf(p.kid)) + '. Do more sums, reading and writing to grow your XP!'); return true; }
       if (n === IS.island){ C.busy = false; line(key, 'You’re already on ' + ISLANDS[n].name + '!'); return true; }
+      if (sheetLocked(n, [p.kid])){ C.busy = false; line(key, ISLANDS[n].name + ' opens when today’s sheet is done! Your sheet is ' + sheetToday(p.kid) + '. Print it, do it, take a photo and show a grown-up. Close the game and pick ' + ISLANDS[n].name + ' to start.'); return true; }
       C.busy = false; isleWarp(n); return true;
     }
     return false;
@@ -2713,6 +2714,46 @@
     isleBuild();
     if (res.some(function(r){ return r.code; })){ burst(160); jingle(true); }
   }
+  /* ---------- the sheet gate: the other islands open each day once that day's sheet is printed, done, photographed and checked by a grown-up ---------- */
+  function sheetToday(kid){
+    var pv = planView(kid, entriesFor(STATE, kid), Date.now()), i = pv.cur >= 0 ? pv.cur : pv.before ? 0 : pv.weeks.length - 1, w = pv.weeks[i],
+      m = w.missions.filter(function(x){ return x.kind === 'sheet' && !x.done && /^(H|E)[1-5]$/.test(String(x.v)); })[0];
+    return m ? String(m.v) : (kid === 'harry' ? 'HW' : 'EW') + Math.min(6, w.n);
+  }
+  function sheetOk(kid){ var o = (V.sheetOk || {})[kid]; return !!o && o.day === today(); }
+  function sheetLocked(island, who){ return island !== 'star' && who.some(function(k){ return !sheetOk(k); }); }
+  function sheetGate(){
+    var who = IS.who.filter(function(k){ return !sheetOk(k); });
+    return h('div', { class: 'igate', id: 'isle-gate' },
+      h('p', { class: 'gh', text: '🔒 ' + ISLANDS[IS.island].name + ' opens when today’s sheet is done' }),
+      h('p', { class: 'gs', text: '1. Print it  2. Do it  3. Take a photo  4. Show a grown-up. Star Island is always open.' }),
+      who.map(function(k){
+        var id = sheetToday(k), ph = (V.sheetPhoto || {})[k], have = ph && ph.day === today();
+        return h('div', { class: 'grow', id: 'isle-gate-' + k },
+          h('b', { text: KIDS[k].name + ' · sheet ' + id }),
+          h('div', { class: 'gbtns' },
+            h('button', { type: 'button', class: 'gbtn', id: 'isle-gate-print-' + k, 'data-act': 'print', 'data-v': id, text: '🖨 Print ' + id }),
+            h('label', { class: 'gbtn', id: 'isle-gate-snap-' + k }, have ? '📷 Take it again' : '📷 Photo of my sheet', h('input', { type: 'file', accept: 'image/*', capture: 'environment', id: 'isle-photo-' + k, 'data-k': k, class: 'gfile' })),
+            h('button', { type: 'button', class: 'gbtn go', id: 'isle-gate-ask-' + k, 'data-act': 'sheet-ask', 'data-k': k, 'data-v': id, disabled: !have, text: '✋ Ask a grown-up' })),
+          have ? h('img', { class: 'gimg', id: 'isle-gate-img-' + k, src: ph.img, alt: 'Photo of ' + KIDS[k].name + '’s sheet' }) : null);
+      }));
+  }
+  /* The photo stays on this iPad, made small, and is only kept for today. */
+  function sheetPhotoIn(k, file){
+    var rd = new FileReader();
+    rd.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var sc = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        V.sheetPhoto = V.sheetPhoto || {}; V.sheetPhoto[k] = { day: today(), id: sheetToday(k), img: c.toDataURL('image/jpeg', 0.75) };
+        if (IS && IS.step === 'setup') isleBuild();
+        toast('Photo taken! Now show a grown-up.', 3000);
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  }
   function isleBuild(){
     var root = $('isle'), how, any;
     IS.island = IS.island || V.isleLast || 'star'; if (!ISLANDS[IS.island]) IS.island = 'star'; how = ISLANDS[IS.island].how;
@@ -2728,6 +2769,7 @@
               h('span', { class: 'iic', 'aria-hidden': 'true', text: I.icon }), h('b', { text: I.name }), h('small', { text: I.what }),
               id === 'star' ? null : h('small', { class: 'ilv', id: 'isle-lv-' + id, text: IS.who.map(function(k){ return (IS.who.length > 1 ? KIDS[k].name + ' ' : '') + 'Level ' + isleLvOf(k, id); }).join(' · ') }));
           })),
+          sheetLocked(IS.island, IS.who) ? sheetGate() : null,
           h('p', { class: 'ilab', text: 'Who is playing?' }),
           h('div', { class: 'iwho', role: 'group', 'aria-label': 'Who is playing' }, [['harry'], ['effie'], ['harry', 'effie']].map(function(w){
             return h('button', { type: 'button', id: 'isle-who-' + (w.length > 1 ? 'both' : w[0]), 'data-act': 'isle-who', 'data-v': w.join(','), 'aria-pressed': String(w.join(',') === IS.who.join(',')) },
@@ -2742,7 +2784,8 @@
           }),
           (API && NET.code) ? h('p', { class: 'ilab2', id: 'isle-two-ipads', text: 'Two iPads? Each pick your own name and tap Go. You will see each other on the island.' }) : null,
           h('ul', { class: 'ihow' }, h('li', { text: 'Push the round stick to walk.' }), h('li', { text: 'Tap Jump to jump. Tap it again in the air to flip!' }), h('li', { text: '⚡ is a super jump. 🌀 rolls. Swipe across 🌀 to side step.' }), h('li', { text: 'Find the friends from the league and say hello.' }), h('li', { text: 'Hold your character to shout, wave or whistle. Ride the bikes and scooters!' }), h('li', { text: 'Can you find all the red-eyed tree frogs? 🐸' })),
-          h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'isle-back', 'data-act': 'isle-close', text: 'Back' }), h('button', { class: 'ibig', type: 'button', id: 'isle-go', 'data-act': 'isle-go', text: 'Go!' })))));
+          h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'isle-back', 'data-act': 'isle-close', text: 'Back' }), sheetLocked(IS.island, IS.who) ? h('button', { class: 'ibig', type: 'button', id: 'isle-go-star', 'data-act': 'isle-pick', 'data-v': 'star', text: '🏝️ Star Island' }) : h('button', { class: 'ibig', type: 'button', id: 'isle-go', 'data-act': 'isle-go', text: 'Go!' })))));
+      IS.who.forEach(function(k){ var inp = $('isle-photo-' + k); if (inp) inp.addEventListener('change', function(){ if (inp.files && inp.files[0]) sheetPhotoIn(k, inp.files[0]); }); });
       return;
     }
     any = IS.res.some(function(r){ return r.code; });

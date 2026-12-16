@@ -1401,7 +1401,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -3021,6 +3021,16 @@ function APP(boot){
     });
   }
   /* The child's sheet: big pictures to tap, one of each a day. */
+  function viewSheetOk(){
+    var A = V.sheetAsk, ph = A && (V.sheetPhoto || {})[A.kid];
+    if (!A || !ph) return [head('Check the sheet'), h('p', { class: 'sub', text: 'There is no photo to check.' })];
+    return [head('Check ' + KIDS[A.kid].name + '’s sheet'),
+      h('p', { class: 'sub', text: 'Sheet ' + A.id + '. Is it finished properly? Saying yes opens the other islands for today.' }),
+      h('img', { class: 'sheetimg', id: 'sheetok-img', src: ph.img, alt: 'Photo of the sheet' }),
+      h('div', { class: 'two' },
+        h('button', { class: 'btn big', type: 'button', id: 'sheetok-no', 'data-act': 'sheet-no', text: 'Not yet' }),
+        h('button', { class: 'btn go big', type: 'button', id: 'sheetok-yes', 'data-act': 'sheet-yes', disabled: V.busy, text: '✅ Yes, well done' }))];
+  }
   function viewTell(){
     var kid = V.kid, t = today();
     if (G.step === 'other') return [head('Something else'),
@@ -3188,7 +3198,7 @@ function APP(boot){
   function renderSheet(){
     if (!G) return;
     var body = $('sheet-body'), act = document.activeElement, fid = (act && body.contains(act)) ? act.id : '', el;
-    var view = G.view === 'tell' ? viewTell() : G.view === 'approve' ? viewApprove() : G.view === 'join' ? viewJoin() : G.view === 'family' ? viewFamily() : G.view === 'pin' ? viewPin() : G.view === 'add' ? viewAdd() : G.view === 'claim' ? viewClaim() : G.view === 'settings' ? viewSettings() : G.view === 'game' ? viewGame() : G.view === 'who' ? viewWho() : G.view === 'pics' ? viewPics() : G.view === 'dress' ? viewDress() : viewCard();
+    var view = G.view === 'sheetok' ? viewSheetOk() : G.view === 'tell' ? viewTell() : G.view === 'approve' ? viewApprove() : G.view === 'join' ? viewJoin() : G.view === 'family' ? viewFamily() : G.view === 'pin' ? viewPin() : G.view === 'add' ? viewAdd() : G.view === 'claim' ? viewClaim() : G.view === 'settings' ? viewSettings() : G.view === 'game' ? viewGame() : G.view === 'who' ? viewWho() : G.view === 'pics' ? viewPics() : G.view === 'dress' ? viewDress() : viewCard();
     body.textContent = '';
     add(body, view);
     if (fid){ el = $(fid); if (el && body.contains(el)){ try { el.focus({ preventScroll: true }); } catch (e) {} } }
@@ -3870,7 +3880,24 @@ function APP(boot){
     'isle-ans': function(b){ isleAns(+b.getAttribute('data-slot') || 0, +b.getAttribute('data-j') || 0); },
     'isle-who': function(b){ if (IS && IS.step === 'setup'){ IS.who = String(b.getAttribute('data-v') || '').split(',').filter(function(k){ return !!KIDS[k]; }); if (!IS.who.length) IS.who = ['harry']; isleBuild(); } },
     'isle-pick': function(b){ var v = b.getAttribute('data-v'); if (IS && IS.step === 'setup' && ISLANDS[v]){ IS.island = v; V.isleLast = v; savePrefs(); isleBuild(); } },
-    'isle-go': function(){ if (IS && IS.step === 'setup'){ unlockAudio(); isleStart(); } },
+    'isle-go': function(){ if (IS && IS.step === 'setup' && !sheetLocked(IS.island, IS.who)){ unlockAudio(); isleStart(); } },
+    'sheet-ask': function(b){
+      var k = b.getAttribute('data-k'), ph = (V.sheetPhoto || {})[k], isl = IS && IS.island;
+      if (!KIDS[k] || !ph || ph.day !== today()) return;
+      V.sheetAsk = { kid: k, id: ph.id, island: isl || 'star' };
+      if (IS) isleClose();
+      if (isUnlocked()) openSheet({ view: 'sheetok' }); else openSheet({ view: 'pin', after: 'sheetok' });
+    },
+    'sheet-yes': function(){
+      var A = V.sheetAsk, isl;
+      if (!A || !G || !isUnlocked()) return;
+      V.sheetOk = V.sheetOk || {}; V.sheetOk[A.kid] = { day: today(), id: A.id }; savePrefs();
+      if (/^(HW|EW)/.test(A.id) && V.writer && !V.busy) commitMany(A.kid, [{ day: today(), fields: { kind: 'bonus', points: 1, label: 'Handwriting', req: 'write' } }]);
+      isl = A.island; V.sheetAsk = null; closeSheet();
+      toast('✅ Well done, ' + KIDS[A.kid].name + '! The islands are open today.' + (/^(H|E)\d/.test(A.id) && !/^(HW|EW)/.test(A.id) ? ' Put the code from the sheet in Add points for its 3 points.' : ''), 7000);
+      isleOpen(); if (IS && IS.step === 'setup'){ if (IS.who.length > 1 && !IS.who.every(sheetOk)) IS.who = [A.kid]; if (ISLANDS[isl]) IS.island = isl; isleBuild(); }
+    },
+    'sheet-no': function(){ var A = V.sheetAsk; if (A && V.sheetPhoto) delete V.sheetPhoto[A.kid]; V.sheetAsk = null; closeSheet(); if (A) toast('Not quite finished yet, ' + KIDS[A.kid].name + '. Finish it and take a new photo.', 6000); },
     'isle-new': function(){ if (IS){ isleStop(); IS = { step: 'setup', who: IS.who }; isleBuild(); } },
     'isle-close': function(){ if (IS) isleClose(); },
     'isle-quit': function(){ if (!IS) return; if (IS.step === 'play' && IS.g.got > 0) isleFinish(); else isleClose(); },
@@ -4217,6 +4244,7 @@ function APP(boot){
     if (p.stash && typeof p.stash === 'object') V.stash = p.stash;
     if (p.pet && typeof p.pet === 'object') V.pet = p.pet;
     if (p.missions && typeof p.missions === 'object' && !Array.isArray(p.missions)) V.missions = p.missions;
+    if (p.sheetOk && typeof p.sheetOk === 'object' && !Array.isArray(p.sheetOk)) V.sheetOk = p.sheetOk;
     if (p.isleSkin && typeof p.isleSkin === 'object'){ V.isleSkin = {}; ['harry', 'effie'].forEach(function(k){ var v = p.isleSkin[k]; if (typeof v === 'string' && /^[a-z]{0,10}$/.test(v)) V.isleSkin[k] = v; }); }
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();
