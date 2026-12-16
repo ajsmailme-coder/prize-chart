@@ -1401,7 +1401,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -1444,6 +1444,30 @@ function APP(boot){
       ss.cancel(); ss.speak(u);
       setTimeout(function(){ if (!began && !ss.speaking && !ss.pending){ sayOk = false; refresh(); } }, 1500);
     } catch (e) { sayOk = false; refresh(); }
+  }
+  /* Print sheets: open the iPad's share menu with the sheet itself, so it can be printed, AirDropped, saved or sent.
+     The sheets are fetched ahead of time, so the share menu opens straight from the tap (the iPad needs that). */
+  var SHEET_FILES = {};
+  function sheetFetch(id){
+    if (SHEET_FILES[id] || !window.fetch) return Promise.resolve(SHEET_FILES[id] || null);
+    return fetch('sheets/' + id + '.pdf').then(function(r){ if (!r.ok) throw new Error('no sheet'); return r.blob(); }).then(function(b){
+      SHEET_FILES[id] = new File([b], id + ' sheet.pdf', { type: 'application/pdf' }); return SHEET_FILES[id];
+    }).catch(function(){ return null; });
+  }
+  function sheetsAhead(){ var ids = []; ['H', 'E', 'HW', 'EW'].forEach(function(k){ for (var n = 1; n <= 6; n++) ids.push(k + n); }); ids.reduce(function(pr, id){ return pr.then(function(){ return sheetFetch(id); }); }, Promise.resolve()); }
+  function sheetOpen(id){ try { window.open('sheets/' + id + '.pdf', '_blank'); } catch (e) {} toast('Opening ' + id + '. Tap Share, then Print.', 5000); }
+  function sheetShare(id){
+    var f = SHEET_FILES[id];
+    function go(file){
+      if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })){
+        navigator.share({ files: [file], title: 'Sheet ' + id }).catch(function(e){ if (e && e.name === 'NotAllowedError') toast(id + ' is ready. Tap Print again to share or print it.', 5000); });
+        return true;
+      }
+      return false;
+    }
+    if (f){ if (!go(f)) sheetOpen(id); return; }
+    toast('Getting ' + id + ' ready…', 2500);
+    sheetFetch(id).then(function(file){ if (!file){ sheetOpen(id); return; } if (!go(file)) sheetOpen(id); });
   }
   function toast(text, ms){
     var el = $('toast');
@@ -3769,8 +3793,7 @@ function APP(boot){
     print: function(b){
       var id = String(b.getAttribute('data-v') || '');
       if (!/^(H|E|HW|EW)[1-6]$/.test(id)) return;
-      try { window.open('sheets/' + id + '.pdf', '_blank'); } catch (e) {}
-      toast('Opening ' + id + '. Tap Share, then Print.', 5000);
+      sheetShare(id);
     },
     'plan-go': function(b){
       var k = b.getAttribute('data-k'), vs = String(b.getAttribute('data-v') || '').split(','), gm;
@@ -3859,7 +3882,7 @@ function APP(boot){
     'isle-wall': function(b){ isleWallOpen(+b.getAttribute('data-slot') || 0); },
     'isle-chat': function(b){ isleChat(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
     'isle-emo': function(b){ isleEmote(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
-    'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off') ISLE.getOff(g, p); else ISLE.getOn(g, p, ISLE.rideNear(g, p)); },
+    'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off') ISLE.getOff(g, p); else isleRideOn(g, p); },
     'trail-set': function(b){ if (T && T.step === 'setup'){ T.set = trailSet(b.getAttribute('data-v')).id; trailBuild(); } },
     'trail-go': function(){ if (T && T.step === 'setup'){ unlockAudio(); trailStart(); } },
     'trail-next': function(){ if (!T || T.step !== 'play' || !T.done) return; if (T.i < T.g.length - 1){ T.i++; trailGlyph(); } else trailFinish(); },
@@ -4168,7 +4191,7 @@ function APP(boot){
     if (started) return;
     started = true;
     var p = lsGet(PREFS) || ssGet(PREFS) || {}, st = ssGet(STASH), hk;
-    if (API) netBoot();
+    if (API){ netBoot(); setTimeout(sheetsAhead, 5000); }
     if (KIDS[p.me] || p.me === 'grown') V.me = p.me;
     if (p.keys && typeof p.keys === 'object') ['harry', 'effie'].forEach(function(k){ if (typeof p.keys[k] === 'string' && p.keys[k]) V.keys[k] = p.keys[k]; });
     var gr = ssGet(GROWN);
@@ -4193,6 +4216,7 @@ function APP(boot){
     if (Array.isArray(p.houses)) V.houses = p.houses.filter(function(x){ return x && KIDS[x.kid]; }).slice(-8);
     if (p.stash && typeof p.stash === 'object') V.stash = p.stash;
     if (p.pet && typeof p.pet === 'object') V.pet = p.pet;
+    if (p.missions && typeof p.missions === 'object' && !Array.isArray(p.missions)) V.missions = p.missions;
     if (p.isleSkin && typeof p.isleSkin === 'object'){ V.isleSkin = {}; ['harry', 'effie'].forEach(function(k){ var v = p.isleSkin[k]; if (typeof v === 'string' && /^[a-z]{0,10}$/.test(v)) V.isleSkin[k] = v; }); }
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();

@@ -1156,7 +1156,7 @@
       }
       else if (ev.k === 'step'){ isleSfx('step'); islePuff(p.x, 0.7, p.z, 7, [1, 0.78, 0.24], 3, 1, 0.13); }
       else if (ev.k === 'crack'){ isleSfx('crack'); IS.sink[ev.ci + '|' + ev.li + '|' + ev.col + '|' + ev.row] = t; }
-      else if (ev.k === 'gem'){ isleSfx('gem'); s = ISLE.GEMS[ev.i]; islePuff(s[0], p.y + 1, s[1], 8, [0.3, 0.9, 1], 3, 1, 0.12); }
+      else if (ev.k === 'gem'){ isleSfx('gem'); s = ISLE.GEMS[ev.i]; islePuff(s[0], p.y + 1, s[1], 8, [0.3, 0.9, 1], 3, 1, 0.12); if (p.local && !IS.qq && !IS.chat) qqStart(p, 'gem'); }
       else if (ev.k === 'bridge'){ IS.bridgeT = t; isleSfx('bridge'); isleToast(g.players.length > 1 ? 'Team work! A bridge!' : 'A bridge!'); }
       else if (ev.k === 'team'){ IS.topOn = t + 1.5; IS.fly.push({ x0: ISLE.TEAM.x, y0: 2.7, z0: ISLE.TEAM.z, x1: T.x, y1: gy + 7.35, z1: T.z, t0: t, dur: 1.5, col: [1, 0.78, 0.24] }); jingle(true); isleToast('You found the team star!', 3); g.players.forEach(function(q){ IS.cheer[q.id] = t + 2; }); }
       else if (ev.k === 'lit'){ IS.fire = t + 1.6; IS.endAt = t + 8.5; }
@@ -1473,7 +1473,7 @@
     if (/^n\d$/.test(key)){ i = +key.slice(1); n = IS.g.npcs[i]; return { name: NPC_NAMES[i].name, icon: NPC_NAMES[i].icon, voice: BOTS[i].id, x: n.x, y: n.y + 2.15, z: n.z, ent: n }; }
     if (key === 'wiz'){ n = IS.wiz; return { name: 'Wizard Whizzbang', icon: '🧙', voice: 'wizard', x: n.x, y: n.y + 3.3, z: n.z, ent: n }; }
     if (LANG[key]){ n = IS.teach[key]; return { name: LANG[key].who, icon: LANG[key].icon, voice: LANG[key].voice, x: n.x, y: n.y + 2.4, z: n.z, ent: n }; }
-    if (key.indexOf('st:') === 0){ A = ISLE.STANDS.filter(function(q){ return 'st:' + q.k === key; })[0]; y = ISLE.groundAt(A.x, A.z); return { name: A.name, icon: A.icon, voice: 'seller', x: A.x, y: y + 3.2, z: A.z - 1.2, ent: null }; }
+    if (key.indexOf('st:') === 0){ A = ISLE.STANDS.filter(function(q){ return 'st:' + q.k === key; })[0]; y = ISLE.groundAt(A.x, A.z); return { name: A.name, icon: A.icon, voice: { juice: 'juice', taco: 'taco', ice: 'icecream', pop: 'popcorn' }[A.k] || 'seller', x: A.x, y: y + 3.2, z: A.z - 1.2, ent: null }; }
     if (key.indexOf('oak:') === 0){ A = ISLE.OAKS[+key.slice(4)]; return { name: 'Big Oak Tree', icon: '🌳', voice: 'guide', x: A[0], y: ISLE.groundAt(A[0], A[1]) + 5.2, z: A[1], ent: null }; }
     if (key.indexOf('gold:') === 0){ A = ISLE.GOLD[+key.slice(5)]; return { name: 'Gold Mine', icon: '⛏️', voice: 'wizard', x: A[0], y: ISLE.groundAt(A[0], A[1]) + 2, z: A[1], ent: null }; }
     if (key === 'forge') return { name: 'Medal Maker', icon: '🥇', voice: 'seller', x: ISLE.FORGE.x, y: ISLE.groundAt(ISLE.FORGE.x, ISLE.FORGE.z) + 2.6, z: ISLE.FORGE.z, ent: null };
@@ -1516,6 +1516,9 @@
   function isleChat(slot, v){
     var C = IS && IS.chat, g = IS && IS.g, p = g && g.players[slot], key, T, j, o, L, item;
     if (!p || !p.local) return;
+    if (/^qq\d$/.test(v)){ qqAnswer(p, +v.slice(2)); return; }
+    if (v === 'qqskip'){ IS.qq = null; qqPaint(); return; }
+    if (v === 'missions'){ IS.missOpen = !IS.missOpen; missPaint(); return; }
     if (/^say\d$/.test(v)){ kidSay(p, KID_SAY[+v.slice(3)], true); return; }
     if (/^team:/.test(v)){ teamStart(p, v.slice(5), Math.floor(Math.random() * 1e9), true); return; }
     if (/^ta\d$/.test(v)){ teamAnswer(p, +v.slice(2), true); return; }
@@ -1526,7 +1529,7 @@
     if (!C || C.busy) return;
     if (/^pay\d$/.test(v) && C.pay){ payAnswer(p, C.opts[+v.slice(3)]); return; }
     if (v === 'tap' && C.step === 'tap'){ C.taps++; isleSfx('', [[220, 120, 0.1, 'square', 0.06]]); if (/^oak:/.test(C.key)) IS.shake[+C.key.slice(4)] = IS.t; else islePuff(p.x, p.y + 1, p.z, 5, [0.6, 0.55, 0.5], 2, 0, 0.1); if (C.taps >= 3){ C.step = 'menu'; C.onTaps(); } return; }
-    if (/^a\d$/.test(v) && C.step === 'quiz' && C.after){ j = C.opts[+v.slice(1)]; C.busy = true; C.step = 'menu'; kidSay(p, String(j), false, function(){ var fn = C.after, ok = String(j) === String(C.q.num); C.after = null; if (ok){ isleSfx('yes'); earn(p, 1); isleConfetti(p.x, p.y + 2, p.z, 12); } else isleSfx('no'); fn(ok); }); return; }
+    if (/^a\d$/.test(v) && C.step === 'quiz' && C.after){ j = C.opts[+v.slice(1)]; C.busy = true; C.step = 'menu'; kidSay(p, String(j), false, function(){ var fn = C.after, ok = String(j) === String(C.q.num); C.after = null; if (ok){ isleSfx('yes'); earn(p, 1); mission(p, 'sums'); isleConfetti(p.x, p.y + 2, p.z, 12); } else isleSfx('no'); fn(ok); }); return; }
     if (placeChat(C.key, p, v)) return;
     key = C.key; C.busy = true; if (C.step !== 'quiz') C.line = '';
     if (v === 'hello') kidSay(p, 'Hello!', false, function(){ line(key, fill(pickNew(HELLO_BACK, 'hello'), p)); });
@@ -1542,7 +1545,7 @@
         var ok = String(j) === String(C.q.num), R = C.round, more, T2 = talker(key);
         if (R){ R.n++; if (ok) R.right++; }
         more = R && R.n < 10;
-        if (ok){ isleSfx('yes'); isleConfetti(p.x, p.y + 2, p.z, 14); IS.cheer[p.id] = IS.t + 0.8; earn(p, C.hard || LANG[key] ? 2 : 1); } else isleSfx('no');
+        if (ok){ isleSfx('yes'); isleConfetti(p.x, p.y + 2, p.z, 14); IS.cheer[p.id] = IS.t + 0.8; earn(p, C.hard || LANG[key] ? 2 : 1); mission(p, LANG[key] ? 'lang' : 'sums'); } else isleSfx('no');
         if (R && !more) earn(p, 3, 10);
         if (more) line(key, (ok ? pickNew(['Yes! ', 'Correct! ', 'Brilliant! ', 'Spot on! '], 'yes') : 'Not quite, it’s ' + C.q.num + '. ') + 'Number ' + (R.n + 1) + '. ', function(){ askSum(key, p, '', C.hard); });
         else if (R){ C.round = null; isleConfetti(p.x, p.y + 2, p.z, 40); line(key, 'That’s ten! You got ' + R.right + ' right. ' + (R.right >= 8 ? 'Amazing! High five!' : R.right >= 5 ? 'Well done! High five!' : 'Good trying! High five!'), function(){ if (/^n\d$/.test(key)) ISLE.startAct(g, p, g.npcs[+key.slice(1)], 'hi5'); else { IS.hi5.push({ x: (p.x + T2.x) / 2, y: p.y + 1.8, z: (p.z + T2.z) / 2, at: IS.t + 0.2 }); p.act = { k: 'hi5', t: 0, n: -2, pos: 0 }; } }); }
@@ -1557,7 +1560,7 @@
     else if (/^go:/.test(v)){ C.step = 'menu'; C.busy = false; wizTake(p, v.slice(3)); }
     /* the language teachers */
     else if (v === 'count'){ L = LANG[key]; C.count = 0; kidSay(p, 'Can we count to ten?', false, function(){ line(key, 'Of course! Count with me in ' + L.lang + '!', function(){ countOn(key, L); }); }); }
-    else if (v === 'word'){ L = LANG[key]; o = L.words[rint(0, L.words.length - 1)]; kidSay(p, 'Teach me a word!', false, function(){ earn(p, 1, 4); line(key, 'In ' + L.lang + ', ' + o[0] + ' is... ' + o[1] + '! Say it with me: ' + o[1] + '!'); }); }
+    else if (v === 'word'){ L = LANG[key]; o = L.words[rint(0, L.words.length - 1)]; kidSay(p, 'Teach me a word!', false, function(){ earn(p, 1, 4); mission(p, 'lang'); line(key, 'In ' + L.lang + ', ' + o[0] + ' is... ' + o[1] + '! Say it with me: ' + o[1] + '!'); }); }
     else if (v === 'lq'){ L = LANG[key]; o = rint(0, 1) ? L.words[rint(0, L.words.length - 1)] : (function(k){ return [String(k + 1), L.nums[k]]; })(rint(0, 9)); kidSay(p, 'Quiz me!', false, function(){ var wrong = L.words.concat(L.nums.map(function(w, k){ return [String(k + 1), w]; })).filter(function(w){ return w[1] !== o[1]; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2).map(function(w){ return w[1]; }); C.q = { show: '“' + o[0] + '” in ' + L.lang + '?', num: o[1] }; C.opts = wrong.concat([o[1]]).sort(function(){ return Math.random() - 0.5; }); C.step = 'quiz'; C.round = null; line(key, 'How do you say ' + o[0] + ' in ' + L.lang + '?'); }); }
     else if (v === 'cool'){ L = LANG[key]; kidSay(p, 'Say something cool!', false, function(){ line(key, L.cool); }); }
     /* the snack stands: a sum to pay */
@@ -1913,6 +1916,74 @@
   function lvOf(xp){ var n = 1; while (n < XP_LV.length && xp >= XP_LV[n]) n++; return n; }
   function coinsOf(kid){ return (V.coins || {})[kid] || 0; }
   function xpOf(kid){ return (V.xp || {})[kid] || 0; }
+  /* ---------- learning while running about: today's missions, gem questions and ride tickets ---------- */
+  var MISS = {
+    harry: [['sums', '🔢', 'Get 10 sums right', 10], ['gems', '💎', 'Answer 3 gem questions', 3], ['read', '📖', 'Answer 3 story questions', 3], ['write', '✏️', 'Write or type 3 words', 3], ['lang', '🌍', 'Learn 2 language words', 2]],
+    effie: [['sums', '🔢', 'Get 8 sums right', 8], ['gems', '💎', 'Answer 3 gem questions', 3], ['read', '📖', 'Answer 3 story questions', 3], ['write', '✏️', 'Write or type 2 words', 2], ['lang', '🌍', 'Learn 2 language words', 2]]
+  };
+  function missOf(kid){ var d = today(), m; V.missions = V.missions || {}; m = V.missions[kid]; if (!m || m.day !== d || typeof m.c !== 'object') m = V.missions[kid] = { day: d, c: {}, done: false }; return m; }
+  function missDone(kid){ var m = missOf(kid); return MISS[kid].filter(function(q){ return (m.c[q[0]] || 0) >= q[3]; }).length; }
+  function mission(p, k, n){
+    var m, L, before;
+    if (!p || !p.local || !MISS[p.kid]) return;
+    m = missOf(p.kid); L = MISS[p.kid]; before = m.c[k] || 0; m.c[k] = before + (n || 1);
+    L.forEach(function(q){ if (q[0] === k && m.c[k] >= q[3] && before < q[3]) isleToast('🎯 Mission done: ' + q[2] + '! ' + q[1], 2.8); });
+    if (!m.done && L.every(function(q){ return (m.c[q[0]] || 0) >= q[3]; })){
+      m.done = true; earn(p, 15, 40); jingle(true); isleConfetti(p.x, p.y + 2, p.z, 80);
+      isleToast('🏆 ' + KIDS[p.kid].name + ' finished all of today’s missions! +15 🪙', 4.5);
+      speakAs('Amazing, ' + KIDS[p.kid].name + '! You finished all of today’s missions!', 'wizard');
+    }
+    IS.saveAt = IS.t + 2; missPaint();
+  }
+  function missPaint(){
+    var el = $('isle-miss'), box = $('isle-misslist'), p = IS && IS.g && IS.g.players.filter(function(q){ return q.local; })[0], m, L;
+    if (!el || !p || !MISS[p.kid]) return;
+    m = missOf(p.kid); L = MISS[p.kid];
+    el.textContent = (m.done ? '🏆 Missions done!' : '🎯 Missions ' + missDone(p.kid) + ' of ' + L.length);
+    el.setAttribute('data-done', m.done ? '1' : '0');
+    if (!box) return;
+    box.hidden = !IS.missOpen;
+    if (IS.missOpen){ box.textContent = ''; add(box, [h('p', { class: 'mh', text: 'Today’s missions · finish them all for 15 🪙' })].concat(L.map(function(q){ var have = Math.min(q[3], m.c[q[0]] || 0); return h('p', { class: have >= q[3] ? 'ok' : '' , text: (have >= q[3] ? '✅ ' : q[1] + ' ') + q[2] + '  ' + have + '/' + q[3] }); }))); }
+  }
+  /* A quick question in the middle of play: a gem to open, or a ticket for a bike, scooter or pram. */
+  function qqStart(p, why, then){
+    var q = chatQ(p, false);
+    IS.qq = { pid: p.id, slot: IS.g.players.indexOf(p), why: why, q: q, opts: chatOpts(q), then: then || null, right: 0, msg: '', wait: false };
+    qqPaint(); speakAs(why === 'ride' ? 'Ride ticket! ' + (q.say || q.show) : 'Gem question! ' + (q.say || q.show), 'guide');
+  }
+  function qqPaint(){
+    var el = $('isle-qq'), Q = IS.qq, p, sl;
+    if (!el) return;
+    if (!Q){ el.hidden = true; el.textContent = ''; return; }
+    p = ISLE.byId(IS.g, Q.pid); sl = String(Q.slot);
+    el.textContent = ''; el.hidden = false;
+    add(el, [h('h4', { text: Q.why === 'ride' ? '🎟 Ride ticket · ' + (Q.right + 1) + ' of 2' : '💎 Gem question!' }),
+      Q.q.pic ? h('p', { class: 'qpic', text: Q.q.pic }) : null,
+      h('p', { class: 'q', text: p && p.kid === 'effie' && Q.q.pic ? (Q.q.say || Q.q.show) : Q.q.show }),
+      Q.msg ? h('p', { class: 'msg', text: Q.msg }) : h('div', { class: 'row' }, Q.opts.map(function(v, k){ return h('button', { type: 'button', id: 'isle-qq' + k, 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'qq' + k, disabled: Q.wait, text: String(v) }); })),
+      Q.why === 'gem' && !Q.msg ? h('button', { type: 'button', class: 'skip', id: 'isle-qq-skip', 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'qqskip', text: 'Not now' }) : null]);
+  }
+  function qqAnswer(p, k){
+    var Q = IS.qq, ok, v;
+    if (!Q || Q.wait || Q.msg || p.id !== Q.pid) return;
+    v = Q.opts[k]; ok = String(v) === String(Q.q.num); Q.wait = true; qqPaint();
+    kidSay(p, String(v), false);
+    if (ok){ isleSfx('yes'); isleConfetti(p.x, p.y + 2, p.z, 14); Q.right++; Q.msg = pickNew(['Yes! ', 'Correct! ', 'Brilliant! '], 'qqyes') + (Q.why === 'gem' ? '+1 🪙' : ''); if (Q.why === 'gem'){ earn(p, 1, 4); mission(p, 'gems'); } else mission(p, 'sums'); }
+    else { isleSfx('no'); Q.msg = 'Not quite. It’s ' + Q.q.num + '.'; }
+    qqPaint();
+    setTimeout(function(){
+      if (!IS || IS.qq !== Q) return;
+      if (Q.why === 'ride' && Q.right < 2){ var q = chatQ(p, false); Q.q = q; Q.opts = chatOpts(q); Q.msg = ''; Q.wait = false; qqPaint(); speakAs(q.say || q.show, 'guide'); return; }
+      IS.qq = null; qqPaint(); if (Q.then) Q.then();
+    }, 1500);
+  }
+  /* Bikes, scooters and prams need a ride ticket: two sums right, then it lasts five minutes. */
+  function isleRideOn(g, p){
+    var r = ISLE.rideNear(g, p);
+    if (!r || IS.qq) return;
+    if ((IS.ticket || {})[p.kid] > IS.t){ ISLE.getOn(g, p, r); return; }
+    qqStart(p, 'ride', function(){ IS.ticket = IS.ticket || {}; IS.ticket[p.kid] = IS.t + 300; isleToast('🎟 Ride ticket for 5 minutes! Off you go!', 2.4); var r2 = ISLE.rideNear(g, p); if (r2) ISLE.getOn(g, p, r2); });
+  }
   function earn(p, coins, xp, why){
     var was;
     if (!p || !p.local) return;
@@ -1991,7 +2062,7 @@
     if (v === 'next' && S){ B.page++; if (B.page < S.pages.length) speakAs(S.pages[B.page], 'guide'); else { B.opts = null; speakAs(S.qs[0][0], 'guide'); } bookPaint(); return; }
     if (/^a\d$/.test(v) && S && !B.wait){
       Q = S.qs[B.qi]; ok = B.opts[+v.slice(1)] === Q[1];
-      if (ok){ B.right++; isleSfx('yes'); earn(p, 2, 6); B.msg = 'Yes! ' + Q[1] + '.'; } else { isleSfx('no'); B.msg = 'Not quite. It was ' + Q[1] + '.'; }
+      if (ok){ B.right++; isleSfx('yes'); earn(p, 2, 6); mission(p, 'read'); B.msg = 'Yes! ' + Q[1] + '.'; } else { isleSfx('no'); B.msg = 'Not quite. It was ' + Q[1] + '.'; }
       B.wait = true; bookPaint(); speakAs(B.msg, 'guide');
       setTimeout(function(){ if (IS.book !== B) return; B.wait = false; B.msg = ''; B.qi++; B.opts = null; if (B.qi < S.qs.length) speakAs(S.qs[B.qi][0], 'guide'); else { earn(p, 3, 10); speakAs('Well done! You read the whole story!', 'guide'); isleConfetti(p.x, p.y + 2, p.z, 30); } bookPaint(); }, 1600);
     }
@@ -2216,7 +2287,7 @@
       if (!ch || !T.word) return;
       if (ch.toLowerCase() === T.word.charAt(T.at).toLowerCase()){
         T.at++; isleSfx('', [[600 + T.at * 90, 700 + T.at * 90, 0.09, 'triangle', 0.06]]); paintWord();
-        if (T.at >= T.word.length){ T.done++; earn(p, 2, 6); isleSfx('yes'); speakAs(T.word + '! ' + pickNew(['Well done!', 'Brilliant typing!', 'Super speedy fingers!', 'You spelled it!'], 'type'), 'guide', function(){ if (IS && IS.typing === T) next(); }); }
+        if (T.at >= T.word.length){ T.done++; earn(p, 2, 6); mission(p, 'write'); isleSfx('yes'); speakAs(T.word + '! ' + pickNew(['Well done!', 'Brilliant typing!', 'Super speedy fingers!', 'You spelled it!'], 'type'), 'guide', function(){ if (IS && IS.typing === T) next(); }); }
       } else { isleSfx('no'); var box = $('isle-type-word'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
     });
     el.addEventListener('click', function(ev){ if (ev.target.tagName !== 'BUTTON') inp.focus(); });
@@ -2269,7 +2340,7 @@
       keep = strokes.filter(function(s2){ return s2.length > 1; }).map(function(s2){ var out = [], i, sp = Math.max(1, Math.floor(s2.length / 14)); for (i = 0; i < s2.length; i += sp) out.push([Math.round(s2[i][0] * 100) / 100, Math.round(s2[i][1] * 100) / 100]); out.push([Math.round(s2[s2.length - 1][0] * 100) / 100, Math.round(s2[s2.length - 1][1] * 100) / 100]); return out; });
       demo++; el.remove();
       V.wall = (V.wall || []).concat([{ kid: p.kid, s: keep.slice(0, 30), at: Date.now() }]).slice(-8); savePrefs();
-      earn(p, 5, 15); isleConfetti(WALL().x, ISLE.groundAt(WALL().x, WALL().z - 2) + 3, WALL().z - 3.4, 40); isleSfx('yes');
+      earn(p, 5, 15); mission(p, 'write', 3); isleConfetti(WALL().x, ISLE.groundAt(WALL().x, WALL().z - 2) + 3, WALL().z - 3.4, 40); isleSfx('yes');
       speakAs(ins / all.length > 0.9 ? 'Wow! Perfect writing! You stayed inside the lines! It’s on the wall now!' : 'Lovely writing! It’s on the wall now!', 'guide');
     });
   }
@@ -2584,7 +2655,7 @@
       net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, warp: function(id){ isleWarp(id); } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
-    wizInit(); teachInit(); petsInit(); IS.g.icy = !!IS.pal.snow;
+    wizInit(); teachInit(); petsInit(); IS.g.icy = !!IS.pal.snow; IS.qq = null; IS.ticket = {}; IS.missOpen = false;
     /* where the lights sit on the Star Tree: along the front and round the sides of each layer */
     [[5, 1.35, 6], [3.9, 2.65, 4], [2.8, 3.95, 3], [1.7, 5.25, 2]].forEach(function(t){ for (n = 0; n < t[2]; n++) bulbs.push([(n + 0.5) / t[2] * t[0] - t[0] / 2, t[1], t[0] / 2 + 0.12]); });
     root.textContent = '';
@@ -2604,6 +2675,9 @@
       h('div', { class: 'itags', id: 'isle-emos', 'aria-hidden': 'true' }, who.concat(['x']).map(function(k, i){ return h('span', { class: 'iemo', id: 'isle-emo' + i, hidden: true }); })),
       h('div', { class: 'iwheel', id: 'isle-wheel', role: 'group', 'aria-label': 'Do something', hidden: true }, EMOTES.map(function(e, i){ var a = i / EMOTES.length * 6.2832 - Math.PI / 2; return h('button', { type: 'button', class: 'iwb', id: 'isle-emo-b' + i, 'data-act': 'isle-emo', 'data-v': e[0], 'data-slot': '0', style: { transform: 'translate(' + Math.round(Math.cos(a) * 108) + 'px,' + Math.round(Math.sin(a) * 108) + 'px)' } }, h('span', { text: e[1] }), h('small', { text: e[2] })); })),
       h('div', { class: 'itags', id: 'isle-saids', 'aria-hidden': 'true' }, who.concat(['x']).map(function(k, i){ return h('span', { class: 'isaid', id: 'isle-said' + i, hidden: true }); }), NPC_NAMES.map(function(x, i){ return h('span', { class: 'isaid', id: 'isle-nsay' + i, hidden: true }); })),
+      h('button', { class: 'imiss', type: 'button', id: 'isle-miss', 'data-act': 'isle-chat', 'data-slot': '0', 'data-v': 'missions', text: '🎯 Missions' }),
+      h('div', { class: 'imisslist', id: 'isle-misslist', hidden: true }),
+      h('div', { class: 'iqq', id: 'isle-qq', role: 'group', 'aria-label': 'Quick question', hidden: true }),
       h('div', { class: 'ibub', id: 'isle-bub', role: 'group', 'aria-label': 'Talk', hidden: true }),
       h('div', { class: 'imeet', id: 'isle-meet', role: 'group', 'aria-label': 'Say hello', hidden: true }),
       who.map(function(k, i){
@@ -2617,7 +2691,7 @@
     if (!IG){ isleClose(); toast('This screen cannot show Star Island. Try a newer iPad or browser.'); return; }
     root._w = IS;
     IS.net.on = !!(API && NET.code && who.length === 1 && liveOpen(isleHear));       /* in the app, one child on this iPad: look for the other iPad */
-    isleHud();
+    isleHud(); missPaint();
     isleDraw();
     IS.raf = window.requestAnimationFrame(isleLoop);
     isleMusic(true);
