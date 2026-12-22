@@ -50,8 +50,15 @@
       [-7, 42, 1.2, 2.4], [-3, 44, 2.4, 2.4], [1, 46, 3.6, 2.4], [5, 44, 4.8, 2.4], [9, 42, 6, 2.6], [12.6, 39, 4.6, 2.4], [-11, 38, 2, 2.4]];
     /* Bikes, scooters and prams left about: walk up to one to ride it (or push it). */
     var RIDES = [{ k: 'bike', x: 5, z: 12 }, { k: 'scooter', x: -5, z: 12 }, { k: 'pram', x: -8, z: -40 }, { k: 'bike', x: -12, z: -38.5 }, { k: 'bike', x: 12, z: -38.5 }, { k: 'scooter', x: 8, z: -40 },
-      { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }, { k: 'plane', x: 30, z: 36 }, { k: 'plane', x: -30, z: 36 }];
-    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5 };
+      { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }, { k: 'plane', x: 30, z: 36 }, { k: 'plane', x: -30, z: 36 }, { k: 'boat', x: 0, z: 120 }, { k: 'boat', x: 110, z: 0 }, { k: 'boat', x: -110, z: -20 }];
+    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5, boat: 2.3 };
+    /* A boat starts on the water just off the nearest beach to where it is listed. */
+    function toWater(rd){
+      var best = null, bd = 1e9, x, z, a, d;
+      for (d = 0; d < 90 && !best; d += 3) for (a = 0; a < 24; a++){ x = Math.round(rd.x * (1 - d / 140) + Math.sin(a / 24 * 6.283) * d); z = Math.round(rd.z * (1 - d / 140) + Math.cos(a / 24 * 6.283) * d);
+        if (groundAt(x, z) < -0.6 && (groundAt(x + 2.5, z) >= 0.3 || groundAt(x - 2.5, z) >= 0.3 || groundAt(x, z + 2.5) >= 0.3 || groundAt(x, z - 2.5) >= 0.3)){ var dd = (x - rd.x) * (x - rd.x) + (z - rd.z) * (z - rd.z); if (dd < bd){ bd = dd; best = [x, z]; } } }
+      if (best){ rd.x = best[0]; rd.z = best[1]; }
+    }
     var NPC_HOMES = [[-30, -30], [26, -34], [-36, 18], [34, 22], [-10, -44], [12, -50], [-18, 40], [20, 44]];
     var LOOKALIKE = { a: 'eo', b: 'dp', c: 'eo', d: 'bp', e: 'ai', f: 'tl', g: 'qy', h: 'nk', i: 'lj', j: 'iy', k: 'hx', l: 'it', m: 'nw', n: 'mu', o: 'ac', p: 'qb', q: 'pg', r: 'nv', s: 'zc', t: 'fl', u: 'nv', v: 'uw', w: 'vm', x: 'kz', y: 'gv', z: 'sx' };
     var HGT = null, DECOR = null, SOLID = null, PF = 0, PW = false, PS = false;
@@ -120,6 +127,7 @@
       moveAll(HILLS, L.hills); moveAll(PONDS, L.ponds); moveAll(ICE, BASE.ice.concat(L.ice));
       if (SPAIN && L.groups){ var gm = L.groups.mine; MINE.z += gm[1]; FORGE.z += gm[1]; GOLD.forEach(function(q){ q[1] += gm[1]; }); RIVER.x = L.groups.river[0]; RIVER.z = L.groups.river[1]; }
       HGT = null; DECOR = null; SOLID = null;
+      RIDES.forEach(function(rd, i){ if (rd.k === 'boat'){ rd.x = BASE.rides[i].x; rd.z = BASE.rides[i].z; toWater(rd); } });
       if (SPAIN){ GEMS.forEach(nudge); NPC_HOMES.forEach(nudge); RIDES.forEach(function(rd){ var q = nudge([rd.x, rd.z]); rd.x = q[0]; rd.z = q[1]; }); }
       return ISL;
     }
@@ -312,10 +320,17 @@
       if (p.ice){ k = Math.min(1, dt * 1.3); if (!(p.slip > 0) && Math.sqrt(p.vx * p.vx + p.vz * p.vz) > 3.5 && g.rnd() < dt * 0.6){ p.slip = 1.1; g.ev.push({ k: 'slip', p: p.id }); } }
       if (p.slip > 0){ p.slip -= dt; tx = p.vx * 0.97; tz = p.vz * 0.97; k = 1; }
       p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k;
+      var BT = p.ride >= 0 && g.rides[p.ride].k === 'boat', ox = p.x, oz = p.z;
       nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else p.vx = 0;
       nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else p.vz = 0;
       var PL = p.ride >= 0 && g.rides[p.ride].k === 'plane';
-      if (PL){
+      if (BT){
+        /* the speed boat stays on the water: it stops at the shore */
+        if (groundAt(p.x, p.z) > -0.25){ p.x = ox; p.z = oz; p.vx *= -0.2; p.vz *= -0.2; }
+        if (Math.abs(p.x) > 132 || Math.abs(p.z) > 132){ p.x = Math.max(-132, Math.min(132, p.x)); p.z = Math.max(-132, Math.min(132, p.z)); }
+        if (c.jump){ c.jump = false; p.vx *= 1.3; p.vz *= 1.3; }
+        p.y = 0.05; p.vy = 0; p.ground = true; p.air = 0; p.jbuf = 0; p.coy = 0; PL = true;
+      } else if (PL){
         /* the little plane: speed up and it takes off, slow down and it lands; Jump climbs higher. Over the sea it never comes down. */
         var gh = groundAt(p.x, p.z), base = Math.max(gh, 0), sp0 = Math.sqrt(p.vx * p.vx + p.vz * p.vz), want = sp0 > 4 ? 9 : 0;
         if (c.jump){ c.jump = false; p.climb = 1.2; }
@@ -423,6 +438,7 @@
       kids.forEach(function(k, i){ g.players.push(newPlayer(k, i, opts[k])); });
       g.need = kids.length * STAR_IDS.length + 1;
       RINGS.forEach(function(r){ g.rings.push({ id: r.id, x: r.x, z: r.z, owner: '', q: null, opts: [], gone: [true, true, true], miss: 0, wait: 0, by: {} }); });
+      RIDES.forEach(function(rd){ if (rd.k === 'boat' && groundAt(rd.x, rd.z) >= -0.6) toWater(rd); });
       g.rides = RIDES.map(function(r, i){ return { i: i, k: r.k, x: r.x, z: r.z, yaw: i * 1.3, by: '' }; });
       g.npcs = NPC_HOMES.map(function(hm, i){ return { i: i, x: hm[0], y: groundAt(hm[0], hm[1]), z: hm[1], yaw: i, tx: hm[0], tz: hm[1], st: 'idle', wait: 1 + i * 0.4, walk: 0, speed: 0, act: null, wins: 0 }; });
       CROSS.forEach(function(c, ci){ c.lanes.forEach(function(lz, li){ g.lanes.push({ ci: ci, li: li, z: lz, st: 'idle', owner: '', n: 0, seq: [], vals: [], right: [], gone: [], miss: [], at: -1, word: '', step: 0 }); }); });
@@ -513,12 +529,14 @@
       }
     }
     /* The bike, scooter or pram near enough to get on, or null. */
-    function rideNear(g, p){ var best = null, bd = 2.2, i, r, d; if (!g.rides || p.ride >= 0 || p.dead > 0) return null; for (i = 0; i < g.rides.length; i++){ r = g.rides[i]; if (r.by) continue; d = Math.sqrt((p.x - r.x) * (p.x - r.x) + (p.z - r.z) * (p.z - r.z)); if (d < bd){ bd = d; best = r; } } return best; }
+    function rideNear(g, p){ var best = null, bd = 9, i, r, d; if (!g.rides || p.ride >= 0 || p.dead > 0) return null; for (i = 0; i < g.rides.length; i++){ r = g.rides[i]; if (r.by) continue; d = Math.sqrt((p.x - r.x) * (p.x - r.x) + (p.z - r.z) * (p.z - r.z)); if (d < bd && d < (r.k === 'boat' ? 3.8 : 2.2)){ bd = d; best = r; } } return best; }
     function getOn(g, p, r){ if (!r || r.by || p.ride >= 0 || p.act || !p.ground) return false; r.by = p.id; p.ride = r.i; p.x = r.x; p.z = r.z; p.yaw = r.yaw; p.trick = null; g.ev.push({ k: 'ride', p: p.id, on: true, r: r.k }); return true; }
     function getOff(g, p, quiet){
       var r = p.ride >= 0 ? g.rides[p.ride] : null, a, d, x, z;
       if (!r) return false;
       if (r.k === 'plane' && !quiet && (p.alt || 0) > 0.6) return false;      /* land first: slow down */
+      if (r.k === 'boat' && !quiet){ var land = null; for (d = 1; d < 5 && !land; d += 0.5) for (a = 0; a < 16 && !land; a++){ x = p.x + Math.sin(a / 16 * 6.283) * d; z = p.z + Math.cos(a / 16 * 6.283) * d; if (groundAt(x, z) >= 0.4 && !blockedAt(g, x, z, 1)) land = [x, z]; }
+        if (!land) return false; r.by = ''; p.ride = -1; p.alt = 0; r.x = p.x; r.z = p.z; p.x = land[0]; p.z = land[1]; p.y = groundAt(land[0], land[1]); g.ev.push({ k: 'ride', p: p.id, on: false, r: r.k }); return true; }
       r.by = ''; p.ride = -1; p.alt = 0;
       if (!quiet){ for (d = 0; d < 4; d++){ a = p.yaw + Math.PI / 2 + d * Math.PI / 2; x = p.x + Math.sin(a) * 1.1; z = p.z + Math.cos(a) * 1.1; if (groundAt(x, z) >= 0.3 && !blockedAt(g, x, z, p.y)){ p.x = x; p.z = z; break; } } g.ev.push({ k: 'ride', p: p.id, on: false, r: r.k }); }
       else { r.x = RIDES[r.i].x; r.z = RIDES[r.i].z; }        /* rode into the sea: the bike goes back where it was found */

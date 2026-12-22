@@ -3932,7 +3932,7 @@ function APP(boot){
     'isle-who': function(b){ if (IS && IS.step === 'setup'){ IS.who = String(b.getAttribute('data-v') || '').split(',').filter(function(k){ return !!KIDS[k]; }); if (!IS.who.length) IS.who = ['harry']; isleBuild(); } },
     'isle-pick': function(b){ var v = b.getAttribute('data-v'); if (IS && IS.step === 'setup' && ISLANDS[v] && (v !== 'spain' || spainOpen())){ IS.island = v; V.isleLast = v; savePrefs(); isleBuild(); } },
     'isle-key': function(){ spainKey(); },
-    'isle-go': function(){ if (IS && IS.step === 'setup' && !sheetLocked(IS.island, IS.who)){ unlockAudio(); isleStart(); } },
+    'isle-go': function(b){ if (IS && IS.step === 'setup' && !sheetLocked(IS.island, IS.who)){ unlockAudio(); IS.free = !!b && b.getAttribute('data-v') === 'free'; isleStart(); } },
     'sheet-ask': function(b){
       var k = b.getAttribute('data-k'), ph = (V.sheetPhoto || {})[k], isl = IS && IS.island;
       if (!KIDS[k] || !ph || ph.day !== today()) return;
@@ -3951,6 +3951,7 @@ function APP(boot){
     },
     'sheet-no': function(){ var A = V.sheetAsk; if (A && V.sheetPhoto) delete V.sheetPhoto[A.kid]; V.sheetAsk = null; closeSheet(); if (A) toast('Not quite finished yet, ' + KIDS[A.kid].name + '. Finish it and take a new photo.', 6000); },
     'isle-new': function(){ if (IS){ isleStop(); IS = { step: 'setup', who: IS.who }; isleBuild(); } },
+    'isle-inv': function(b){ isleInvite(b.getAttribute('data-k') || '', b.getAttribute('data-v') === 'yes'); },
     'isle-close': function(){ if (IS) isleClose(); },
     'isle-quit': function(){ if (!IS) return; if (IS.step === 'play' && IS.g.got > 0) isleFinish(); else isleClose(); },
     'isle-sound': function(b){ V.sound = !V.sound; savePrefs(); b.setAttribute('aria-pressed', String(!!V.sound)); isleMusic(!!V.sound); },
@@ -3961,7 +3962,7 @@ function APP(boot){
     'isle-wall': function(b){ isleWallOpen(+b.getAttribute('data-slot') || 0); },
     'isle-chat': function(b){ isleChat(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
     'isle-emo': function(b){ isleEmote(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
-    'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off'){ if (!ISLE.getOff(g, p) && p.ride >= 0) isleToast('Slow down to land first! ✈️', 2); } else isleRideOn(g, p); },
+    'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off'){ if (!ISLE.getOff(g, p) && p.ride >= 0) isleToast(g.rides[p.ride].k === 'boat' ? 'Drive to the beach to get off! 🚤' : 'Slow down to land first! ✈️', 2.4); } else isleRideOn(g, p); },
     'trail-set': function(b){ if (T && T.step === 'setup'){ T.set = trailSet(b.getAttribute('data-v')).id; trailBuild(); } },
     'trail-go': function(){ if (T && T.step === 'setup'){ unlockAudio(); trailStart(); } },
     'trail-next': function(){ if (!T || T.step !== 'play' || !T.done) return; if (T.i < T.g.length - 1){ T.i++; trailGlyph(); } else trailFinish(); },
