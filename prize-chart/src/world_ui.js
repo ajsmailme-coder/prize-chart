@@ -262,6 +262,7 @@
   /*__HD_UI__*/
   /*__FRIEND_UI__*/
   /*__ROOMS_UI__*/
+  /*__BOARD_UI__*/
   function isleMesh(){
     var v = [], P = IS.pal, H = ISLE.heights(), GW = ISLE.GW, GH = ISLE.GH, rnd = ISLE.lcg(5), i, j, h, x0, z0, cx, cz, c, k, lo, nb;
     function mul(c, m){ return [c[0] * m, c[1] * m, c[2] * m]; }
@@ -1198,6 +1199,7 @@
         else { R = g.rings.filter(function(x){ return x.id === ev.st; })[0]; IS.men[R.id] = R.opts.map(function(v){ return { up: t, out: 0, how: '', text: String(v), kid: p.kid }; }); }
       }
       else if (ev.k === 'right'){
+        if (p.local) stat(p, 'm');
         IS.streak[p.id] = (IS.streak[p.id] || 0) + 1; isleConfetti(p.x, p.y + 1.6, p.z, 18);
         if (IS.streak[p.id] === 3 || IS.streak[p.id] === 5 || IS.streak[p.id] === 10){ isleToast((g.players.length > 1 ? nameOf(p) + ': ' : '') + IS.streak[p.id] + ' in a row! 🔥', 2); isleConfetti(p.x, p.y + 2, p.z, 30); }
         isleSfx('yes'); IS.cheer[p.id] = t + 0.8; IS.said[p.id] = { t: t, text: ev.q.fix };
@@ -1306,6 +1308,7 @@
   function isleStep(dt){
     var g = IS.g, K = IS.keys, two = IS.who.length > 1, t, i, p, pd, mx, mz, b, q, T = ISLE.TREE;
     IS.t += dt; t = IS.t; IS.camDt = (IS.camDt || 0) + dt;
+    lbSync(false);
     if (t - (IS.lobT || -9) > 4){ IS.lobT = t; lobbyCast(g.players.filter(function(q){ return q.local; }).map(function(q){ return q.id; }), IS.island); }
     if (!IS.freeTold && t > 2){ IS.freeTold = 1; isleToast(IS.free ? '🏃 Free play! Say ✅ to win coins 🪙' : '🎉 Run, ride and explore for 3 minutes!', 4.5); }
     else if (IS.freeTold === 1 && !IS.free && t >= FREE_T){ IS.freeTold = 2; isleToast('⭐ Question time! Find blue rings and gems to win stars', 4); }
@@ -2056,6 +2059,7 @@
   function mission(p, k, n){
     var m, L, before;
     if (!p || !p.local || !MISS[p.kid]) return;
+    if (k === 'sums') stat(p, 'm', n || 1); else if (k === 'lang') stat(p, 'l', n || 1);
     m = missOf(p.kid); L = MISS[p.kid]; before = m.c[k] || 0; m.c[k] = before + (n || 1);
     L.forEach(function(q){ if (q[0] === k && m.c[k] >= q[3] && before < q[3]) isleToast('🎯 Mission done: ' + q[2] + '! ' + q[1], 2.8); });
     if (!m.done && L.every(function(q){ return (m.c[q[0]] || 0) >= q[3]; })){
@@ -2127,6 +2131,7 @@
     var was;
     if (!p || !p.local) return;
     V.coins = V.coins || {}; V.xp = V.xp || {};
+    if (coins > 0) stat(p, 'c', coins);
     was = lvOf(xpOf(p.kid));
     V.coins[p.kid] = Math.max(0, coinsOf(p.kid) + coins); V.xp[p.kid] = xpOf(p.kid) + (xp == null ? Math.max(1, coins) * 2 : xp);
     if (coins > 0){ IS.coinPop.push({ x: p.x, y: p.y + 2.4, z: p.z, t: IS.t, n: coins }); isleSfx('coin'); }
@@ -2930,6 +2935,7 @@
         h('div', { class: 'ihero', 'data-island': IS.island }, h('h2', { id: 'isle-title', text: ISLANDS[IS.island].name }), h('p', { id: 'isle-how', text: ISLANDS[IS.island].how }), hear('isle-hear', 4, ISLANDS[IS.island].how)),
         h('div', { class: 'ibody' },
           lobbyBox(),
+          API ? lbBox() : null,
           h('p', { class: 'ilab', text: 'Which island?' }),
           h('div', { class: 'iisles', role: 'group', 'aria-label': 'Which island' }, isleOrder().map(function(id){
             var I = ISLANDS[id];

@@ -63,6 +63,7 @@
       h('div', { class: 'ibody' },
         friendNote(),
         lobbyBox(),
+        API ? lbBox() : null,
         h('div', { class: 'fme' }, friendDoll()),
         h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'friend-make', 'data-act': 'friend-make', text: '🎨 My character' }), h('button', { class: 'ibig', type: 'button', id: 'friend-play', 'data-act': 'friend-play', text: '🏝️ Play!' })),
         h('ul', { class: 'ihow' }, h('li', { text: 'Do sums and words to win stars and coins.' }), h('li', { text: 'Hold your character to wave and say hello.' }), h('li', { text: 'Wave to Harry and Effie if they are there!' })),
@@ -94,7 +95,8 @@
         h('div', { class: 'irow' }, h('button', { class: 'ibig', type: 'button', id: 'friend-done', 'data-act': 'friend-home', text: '✅ Done' })))));
   }
   var FRIEND_ACTS = {
-    'friend-is': function(b){ var id = b.getAttribute('data-v'); if (!FRIENDS[id]) return; unlockAudio(); setFriend(id); savePrefs(); if (V.fLook && V.fLook.mine === id) friendHome(); else { V.fLook = { mine: id, base: FR.band, col: Math.floor(Math.random() * 4) }; savePrefs(); friendMake(); } },
+    'friend-is': function(b){ var id = b.getAttribute('data-v'); if (!FRIENDS[id]) return; unlockAudio(); ageCheck(id, function(ok){ if (ok) FRIEND_ACTS.friendIn(id); }); },
+    friendIn: function(id){ setFriend(id); savePrefs(); if (V.fLook && V.fLook.mine === id) friendHome(); else { V.fLook = { mine: id, base: FR.band, col: Math.floor(Math.random() * 4) }; savePrefs(); friendMake(); } },
     'friend-who': function(){ friendWho(); },
     'friend-home': function(){ friendHome(); },
     'friend-make': function(){ if (FR) friendMake(); },
@@ -145,6 +147,7 @@
     if (p.missions && typeof p.missions === 'object' && !Array.isArray(p.missions)) V.missions = p.missions;
     if (p.isleLv && typeof p.isleLv === 'object') Object.keys(p.isleLv).forEach(function(k){ if (/^(harry|effie)\|(ice|jungle|volcano)$/.test(k) && isNum(p.isleLv[k])) V.isleLv[k] = Math.max(1, Math.min(9, Math.round(p.isleLv[k]))); });
     if (p.worlds && typeof p.worlds === 'object' && !Array.isArray(p.worlds)) V.worlds = { spain: p.worlds.spain === true };
+    if (p.stats && typeof p.stats === 'object' && !Array.isArray(p.stats)) V.stats = p.stats;
     setFriend(p.fid);
     document.body.classList.add('friendmode');
     Object.keys(FRIEND_ACTS).forEach(function(k){ ACTS[k] = FRIEND_ACTS[k]; });

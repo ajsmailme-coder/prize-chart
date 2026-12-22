@@ -14,7 +14,7 @@ app = app
   .replace('__CSS__', () => lit(src('shared.css')))
   .replace('__BODY__', () => lit(src('body.html')))
   .replace('  /*__ISLE_LOGIC__*/', () => src('world_logic.js').replace(/\n$/, '').replace('  /*__SPAIN_LOGIC__*/', () => src('world_spain_logic.js').replace(/\n$/, '')))
-  .replace('  /*__ISLE_UI__*/', () => src('world_ui.js').replace(/\n$/, '').replace('  /*__SPAIN_UI__*/', () => src('world_spain_ui.js').replace(/\n$/, '')).replace('  /*__TEXAS_UI__*/', () => src('world_texas_ui.js').replace(/\n$/, '')).replace('  /*__HD_UI__*/', () => src('world_hd.js').replace(/\n$/, '')).replace('  /*__FRIEND_UI__*/', () => src('world_friend_ui.js').replace(/\n$/, '')).replace('  /*__ROOMS_UI__*/', () => src('world_rooms_ui.js').replace(/\n$/, '')))
+  .replace('  /*__ISLE_UI__*/', () => src('world_ui.js').replace(/\n$/, '').replace('  /*__SPAIN_UI__*/', () => src('world_spain_ui.js').replace(/\n$/, '')).replace('  /*__TEXAS_UI__*/', () => src('world_texas_ui.js').replace(/\n$/, '')).replace('  /*__HD_UI__*/', () => src('world_hd.js').replace(/\n$/, '')).replace('  /*__FRIEND_UI__*/', () => src('world_friend_ui.js').replace(/\n$/, '')).replace('  /*__ROOMS_UI__*/', () => src('world_rooms_ui.js').replace(/\n$/, '')).replace('  /*__BOARD_UI__*/', () => src('world_board_ui.js').replace(/\n$/, '')))
   .replace('  /*__NET__*/', () => src('net.js').replace(/\n$/, ''));
 
 const low = app.toLowerCase();
