@@ -1242,6 +1242,7 @@
     if (!el) return;
     el.textContent = '';
     add(el, IS.g.players.map(function(p, i){ return h('span', { class: 'itag', id: 'isle-tag' + i, 'data-kid': p.kid }, h('i'), nameOf(p)); }));
+    el.style.display = IS.g.players.length > 1 ? '' : 'none';      /* no name over your own head when you are on your own */
   }
   function isleHear(name, d){
     var g, p;
@@ -2604,6 +2605,7 @@
   }
   function isleTags(){
     var g = IS.g, i, p, s, el;
+    el = $('isle-tags'); if (el){ s = g.players.length > 1 ? '' : 'none'; if (el.style.display !== s) el.style.display = s; }
     for (i = 0; i < g.players.length; i++){
       p = g.players[i]; el = $('isle-tag' + i); if (!el) continue;
       s = p.dead > 0 ? null : isleProj(p.x, p.y + 2.3 * AV + 0.25, p.z);

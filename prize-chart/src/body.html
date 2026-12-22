@@ -88,6 +88,29 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 .aprow .step .btn{min-width:44px}
 .club[data-s="asked"]{border-style:dashed}
 .club[data-s="asked"] .cd{background:var(--gold);color:var(--ink)}
+
+/* tidy game screen (Dec 2026): fewer buttons, smaller banners, nothing covering the middle */
+#isle .izoom{display:none}
+#isle .istars{margin-right:auto}
+#isle .imove{display:none}
+#isle .itoast{top:calc(max(10px,env(safe-area-inset-top)) + 58px);padding:7px 16px 6px;font:800 clamp(14px,2.1vw,19px)/1.2 var(--display);max-width:min(78vw,560px);white-space:normal;text-align:center;box-shadow:0 3px 10px rgba(10,26,92,.18)}
+#isle .iq{top:calc(max(10px,env(safe-area-inset-top)) + 58px);min-width:0;max-width:min(40%,360px);padding:6px 12px 6px 10px;border-left-width:5px;border-radius:12px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
+#isle .iq .isub{font-size:15px;margin-top:0}
+#isle .iq .ibigq{font-size:clamp(24px,4.4vw,38px)}
+#isle .imiss{top:calc(max(10px,env(safe-area-inset-top)) + 112px);padding:5px 10px;font-size:13px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
+#isle .imisslist{top:calc(max(10px,env(safe-area-inset-top)) + 146px)}
+@media (max-height:520px){
+  #isle .ibtn{width:40px;height:40px;font-size:22px;border-radius:12px}
+  #isle .istars{min-height:40px;padding:4px 12px;font-size:13px;border-radius:14px}
+  #isle .itoast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px;padding:5px 12px 4px}
+  #isle .iq{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
+  #isle .imiss{top:calc(max(6px,env(safe-area-inset-top)) + 92px)}
+  #isle .imap{width:64px;height:66px}
+  #isle .ijump{width:76px;height:76px;font-size:17px;bottom:24px}
+  #isle .ijump[data-two="0"]{width:80px;height:80px;bottom:28px;font-size:18px}
+  #isle .iinvb{width:40px;height:40px;font-size:19px}
+  #isle .iinvn{font-size:13px}
+}
 </style>
 <div class="approvebar" id="approve-bar" hidden></div>
 <style>.advent{display:flex;align-items:center;gap:12px;padding:12px 16px;border:2.5px solid var(--ink);border-radius:18px;background:linear-gradient(135deg,#C8102E,#8B0A1F);color:#fff;box-shadow:4px 4px 0 var(--ink)}.advent p{flex:1;font:700 19px/1.3 var(--display)}.advent .ti{flex:none;font-size:38px;line-height:1}.advent .say.sm{background:#fff}</style>
