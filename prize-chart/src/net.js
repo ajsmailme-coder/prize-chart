@@ -29,7 +29,8 @@
   function netReplay(){ NET.queue.forEach(function(op){ if (op && op.t === 'add' && op.e && !STATE.log.some(function(e){ return e.id === op.e.id; })) STATE.log.push(op.e); }); }
   function netTake(r){
     NET.rev = +r.rev || 0; NET.pinSet = !!r.pin; NET.last = Date.now(); NET.down = false;
-    lsSet(CACHEK, { rev: NET.rev, pin: NET.pinSet, settings: r.settings, entries: r.entries });
+    if (typeof r.room === 'string') NET.room = r.room; NET.play = r.play && typeof r.play === 'object' ? r.play : null;
+    lsSet(CACHEK, { rev: NET.rev, pin: NET.pinSet, settings: r.settings, entries: r.entries, room: NET.room || '', play: NET.play });
     STATE = netState(r);
     NET.cheers = Array.isArray(r.settings.cheers) ? r.settings.cheers : [];
     netReplay();
@@ -88,7 +89,7 @@
     if (!NET.code || NET.polling || V.busy) return;
     if (!force && (document.hidden || G || S || T || IS || V.party)) return;
     NET.polling = true;
-    (sending ? netCall('chart_apply', { p_code: NET.code, p_ops: NET.queue.slice(0, 60), p_pin: null }) : netCall('chart_open', { p_code: NET.code, p_rev: NET.rev })).then(function(r){
+    (sending ? netCall('chart_apply', { p_code: NET.code, p_ops: NET.queue.slice(0, 60), p_pin: null }) : netCall('chart_open', { p_code: NET.code, p_rev: NET.room ? NET.rev : 0 })).then(function(r){
       NET.polling = false;
       if (r && r.error === 'bad_code'){ netLeave(); return; }
       if (sending && r && (r.ok || r.error)){ NET.queue = []; lsSet(QUEUEK, []); if (r.error) toast('Some games from earlier could not be saved.', 6000); }
@@ -106,10 +107,11 @@
       /* the code stays in the address, so an icon added to the home screen from here opens straight in */
     }
     NET.code = String(lsGet(CODEK) || (API && API.code) || '');      /* the app can carry the family code itself, so nobody has to type it */
+    if (NET.code && !lsGet(CODEK)) lsSet(CODEK, NET.code);      /* kept on the iPad, so the code can later come out of the public page and this iPad still opens */
     NET.queue = lsGet(QUEUEK); if (!Array.isArray(NET.queue)) NET.queue = [];
     c = lsGet(CACHEK);
     try {
-      if (NET.code && c && typeof c === 'object' && c.settings){ STATE = netState(c); NET.cheers = Array.isArray(c.settings.cheers) ? c.settings.cheers : []; NET.rev = +c.rev || 0; NET.pinSet = !!c.pin; netReplay(); }
+      if (NET.code && c && typeof c === 'object' && c.settings){ STATE = netState(c); if (typeof c.room === 'string') NET.room = c.room; NET.play = c.play || null; NET.cheers = Array.isArray(c.settings.cheers) ? c.settings.cheers : []; NET.rev = +c.rev || 0; NET.pinSet = !!c.pin; netReplay(); }
       else STATE = netState({ rev: 0, pin: false, settings: {}, entries: [] });
       BAD = false;
     } catch (e) { STATE = parseState('{}'); }
@@ -201,17 +203,19 @@
 
   /* ---------- a live line between the family's devices, for playing Star Island together on two iPads ---------- */
   /* One room for the family, named from the family code so nobody else can find it. Only places on the island and stars are sent: nothing from the chart. */
+  /* The room is named from a private key kept in the database (renewed with each friends' link), not from the family code. */
+  function liveKey(){ return String(NET.room || ''); }
   var LIVE = { ws: null, topic: '', ref: 0, joined: false, beat: 0, on: null, want: false, retry: 0 };
   function liveRaw(o){ try { if (LIVE.ws && LIVE.ws.readyState === 1) LIVE.ws.send(JSON.stringify(o)); } catch (e) {} }
   function liveSend(event, payload){ LIVE.ref++; liveRaw({ topic: LIVE.topic, event: event, payload: payload, ref: String(LIVE.ref), join_ref: '1' }); }
   function liveCast(name, data){ if (LIVE.joined) liveSend('broadcast', { type: 'broadcast', event: name, payload: data }); }
   function liveOpen(onMsg){
     var base;
-    if (!API || !NET.code || !window.WebSocket) return false;
+    if (!API || !liveKey() || !window.WebSocket) return false;
     LIVE.on = onMsg; LIVE.want = true;
     if (LIVE.ws) return true;
     base = String(API.live || API.url).replace(/\/+$/, '').replace(/^http/, 'ws');
-    LIVE.topic = 'realtime:isle-' + hash('isle|a|' + NET.code) + hash('isle|b|' + NET.code) + (IS && IS.island && IS.island !== 'star' ? '-' + IS.island : '');      /* each island is its own room */
+    LIVE.topic = 'realtime:isle-' + hash('isle|a|' + liveKey()) + hash('isle|b|' + liveKey()) + (IS && IS.island && IS.island !== 'star' ? '-' + IS.island : '');      /* each island is its own room */
     try { LIVE.ws = new window.WebSocket(base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(API.key) + '&vsn=1.0.0'); } catch (e) { LIVE.ws = null; return false; }
     LIVE.ws.onopen = function(){
       liveSend('phx_join', { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, private: false } });

@@ -12,7 +12,7 @@
     ];
     var HILL = { x: 0, z: -15, top: 4, py: 4.4, half: 1.2, plats: [[-4.3, -19.4], [0, -21.1], [4.3, -19.4]], steps: [[-7.5, 1], [-9.5, 2], [-11.5, 3]] };      /* steps: half-height blocks up the front, so the hill can be walked up */
     var PADS = [[37, -7], [45, -7]], BRIDGE = [[41, -11], [41, -13], [41, -15]], TEAM = { x: 41, z: -18 };
-    var SPAWN = [[-2, 8], [2, 8]], TREE = { x: 0, z: -2 };
+    var SPAWN = [[-2, 8], [2, 8], [-5, 9.5], [5, 9.5], [-8, 11], [8, 11]], TREE = { x: 0, z: -2 };
     var GEMS = [[-2, 5], [2, 5], [6, 0], [10, 0], [14, 0], [18, 0], [-6, 0], [-10, 0], [-14, 0], [-18, 0], [0, -6], [0, -8.6], [0, -10.6], [-6.5, 8.5], [6.5, 8.5], [-6.5, -4.2], [6.5, -4.2],
       [40, 3], [44, 2], [37, 0], [-41, 2.2], [-43, 2.2], [-41, -2.2], [-43, -2.2],
       [-24, -40], [-8, -46], [8, -46], [24, -40], [70, -10], [-70, -10], [100, 20], [-100, 0], [90, -70], [-90, -70], [0, -100], [20, 80], [-30, 112], [86, -86], [-88, 84], [104, 60], [60, 40], [-60, 40], [0, 110], [-40, -60], [-30, 30], [30, 30], [0, 48], [-44, -26], [44, -26], [-46, 28], [46, 28], [0, -56], [-14, 36], [14, 36]];
@@ -642,11 +642,12 @@
       for (i = 0; i < g.players.length; i++){ p = g.players[i]; p.stars = starsOf(g, p.id) + (g.team ? 1 : 0); g.got += starsOf(g, p.id); }
       if (!g.lit && allIn(g)){ g.lit = true; g.ev.push({ k: 'lit' }); }
     }
-    function addRemote(g, kid){
+    /* Another iPad's child: Harry, Effie, or one of their friends from far away. `band` is which age the questions suit (harry or effie). Up to six on an island. */
+    function addRemote(g, kid, band){
       var p = byId(g, kid);
       if (p) return p.local ? null : p;
-      if (g.players.length >= 2 || g.lit) return null;
-      p = newPlayer(kid, g.players.length, {}); p.local = false; p.tx = p.x; p.ty = p.y; p.tz = p.z; p.tyaw = 0; p.seen = g.t;
+      if (g.players.length >= 6 || g.lit) return null;
+      p = newPlayer(band || kid, g.players.length, {}); p.id = kid; p.local = false; p.tx = p.x; p.ty = p.y; p.tz = p.z; p.tyaw = 0; p.seen = g.t;
       g.players.push(p); recount(g); g.ev.push({ k: 'peer', p: kid, on: true });
       return p;
     }
@@ -671,7 +672,7 @@
         else Q = o.helpQ || null;
         if (!Q) continue;
         rr = RINGS.filter(function(r){ return r.id === Q.st; })[0];
-        if (rr && Math.sqrt((p.x - rr.x) * (p.x - rr.x) + (p.z - rr.z) * (p.z - rr.z)) < 9) return { kid: o.kid, show: Q.show, say: Q.say };
+        if (rr && Math.sqrt((p.x - rr.x) * (p.x - rr.x) + (p.z - rr.z) * (p.z - rr.z)) < 9) return { kid: o.kid, id: o.id, show: Q.show, say: Q.say };
       }
       return null;
     }

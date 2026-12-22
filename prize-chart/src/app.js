@@ -7,6 +7,8 @@ function APP(boot){
   var BODY = __BODY__;
   var DEF_STRONG = [2, 5, 10, 11, 20];
   var TAIL = '{"tail":"#LOG-' + 'TAIL#"}';
+  /* The friends' link (…/?friends): Star Island only, for Harry and Effie's friends far away. No chart, no points, nothing saved but on their own iPad. */
+  var FRIEND_MODE = !!boot && typeof window !== 'undefined' && !!window.location && (/(^|[?&#])friends\b/.test(String(window.location.search || '')) || /\/friends\/?$/.test(String(window.location.pathname || '')));
 
   /* ================= dates and small helpers ================= */
   function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -1309,7 +1311,7 @@ function APP(boot){
     harry: 'Like this: 20 questions on the 3s with division. 2 points, doubled is 4, plus 2 for a table you are learning. That makes 6 points! After Star Sprint, show a grown-up your code. The first 3 games each day win points.',
     effie: 'Like this: 5 Star Sprint questions with sharing in is 1 point, doubled to 2. After the game, show a grown-up your code. The first 3 games each day win points.'
   };
-  var PREFS = 'prizecharts.prefs', STASH = 'prizecharts.stash', ASKED = 'prizecharts.asked', GROWN = 'prizecharts.grown';
+  var PREFS = FRIEND_MODE ? 'prizecharts.friend.prefs' : 'prizecharts.prefs', STASH = 'prizecharts.stash', ASKED = 'prizecharts.asked', GROWN = 'prizecharts.grown';
   var READONLY = { not_writer: 1, not_granted: 1, not_declared: 1, consent_required: 1, capability_disabled: 1, capability_removed: 1 };
   var SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -1401,7 +1403,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet, fid: V.fid, fLook: V.fLook }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -3216,7 +3218,7 @@ function APP(boot){
   /* On a screen that can save, which means one signed in to Claude as the chart's owner, finished games bank themselves:
      no code to type and no PIN, because the game has already checked every answer. Three games a day still count, as ever. */
   function autoBank(){
-    if (!V.writer || V.busy || G || S || T || IS || BAD || V.party || (!V.waiting.length && !(V.coinBank || []).length)) return;
+    if (FR || !V.writer || V.busy || G || S || T || IS || BAD || V.party || (!V.waiting.length && !(V.coinBank || []).length)) return;
     var t = today(), tmp = clone(STATE), list = [], now = Date.now(), total = 0;
     (V.coinBank || []).forEach(function(c, i){ if (!c || !KIDS[c.kid] || !(c.pts >= 1)) return; var e = { id: newId(now + 50 + i), kid: c.kid, at: now + 50 + i, day: t, kind: 'game', place: 'coins', points: Math.min(8, Math.round(c.pts)), coins: Math.round(c.pts) * 25 }; list.push(e); total += e.points; });
     V.coinBank = []; savePrefs();
@@ -3497,12 +3499,24 @@ function APP(boot){
       kid === 'harry' ? [h('h3', { text: 'Tables Harry is strong at' }),
         h('p', { class: 'sub', text: 'Other tables win the 2 extra points. Tick one here once he has it.' }),
         h('div', { class: 'opts', role: 'group' }, TABLES.concat([20]).map(function(t){ return h('button', { class: 'chip', type: 'button', id: 'strong-' + t, 'data-act': 'strong', 'data-v': String(t), 'aria-pressed': String(G.strong.indexOf(t) >= 0), text: String(t) }); }))] : null,
+      API ? friendsLinkBox() : null,
       G.msg ? h('p', { class: 'warn', role: 'alert', text: G.msg }) : null,
       h('button', { class: 'btn go big', type: 'button', id: 'settings-save', 'data-act': 'settings-save', text: 'Save changes' }),
       h('div', { class: 'foot' },
         h('button', { class: 'btn sm', type: 'button', id: 'go-add', 'data-act': 'back', text: 'Back to adding points' }),
         h('button', { class: 'btn sm', type: 'button', id: 'pin-change', 'data-act': 'pin-change', text: 'Change the PIN' }),
         API ? h('button', { class: 'btn sm', type: 'button', id: 'go-family', 'data-act': 'family', text: 'Add another iPad or phone' }) : null)];
+  }
+  /* The friends' link: Marni, Josie, Alfie and Emily play on Star Island with it. It only opens the game room, never the chart.
+     It runs out after 2 weeks; making a new one stops the old one at once (and moves the game room), so a link that got passed on is no use. */
+  function friendsLinkBox(){
+    var exp = NET.play && NET.play.expires ? new Date(NET.play.expires) : null, ok = exp && exp.getTime() > Date.now();
+    return h('div', { class: 'flinkbox', id: 'friends-link' },
+      h('h3', { text: 'Friends’ link 🏝️' }),
+      h('p', { class: 'sub', id: 'friends-link-when', text: 'For Marni, Josie, Alfie and Emily to play on Star Island. It never shows the chart. ' + (exp ? (ok ? 'This link works until ' : 'The last link ran out on ') + exp.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '.' : 'No link made yet.') }),
+      G.flink ? h('p', { class: 'flinkurl', id: 'friends-link-url', text: G.flink }) : null,
+      G.flink ? h('button', { class: 'btn go', type: 'button', id: 'friends-share', 'data-act': 'friends-share', text: '📤 Send it to the friends' }) : null,
+      h('button', { class: 'btn sm', type: 'button', id: 'friends-new', 'data-act': 'friends-new', text: G.flink ? '🔄 Make another new one' : '🔄 Make a new link (the old one stops working)' }));
   }
   function viewCard(){
     var c = G.card, t, b, rows = [], s, max;
@@ -4104,6 +4118,24 @@ function APP(boot){
     },
     settings: function(){ G.view = 'settings'; G.rows = null; G.strong = null; G.cl = null; G.keyNew = null; G.keyDel = false; G.msg = ''; renderSheet(); $('sheet').scrollTop = 0; },
     back: function(){ G.view = 'add'; G.msg = ''; renderSheet(); $('sheet').scrollTop = 0; },
+    'friends-new': function(){
+      if (!G || !API || !NET.code) return;
+      if (!isUnlocked() || !NET.pin){ G.msg = 'Type the grown-up PIN first.'; renderSheet(); return; }
+      G.msg = 'Making a new link…'; renderSheet();
+      netCall('play_new', { p_code: NET.code, p_pin: NET.pin, p_days: 14 }).then(function(r){
+        if (!G) return;
+        if (r && r.ok && typeof r.token === 'string'){
+          G.flink = String(location.href).split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'friends/#play-' + r.token;
+          NET.play = { expires: r.expires, made: new Date().toISOString() }; NET.room = ''; G.msg = ''; renderSheet(); netPoll(true);
+          toast('New friends’ link made. The old one has stopped working.', 5000);
+        } else { G.msg = (r && r.error === 'pin') ? 'Type the grown-up PIN again, then try again.' : 'That didn’t work. Try again.'; renderSheet(); }
+      }, function(){ if (G){ G.msg = 'No internet. Try again in a moment.'; renderSheet(); } });
+    },
+    'friends-share': function(){
+      var u = G && G.flink; if (!u) return;
+      try { if (navigator.share){ navigator.share({ title: 'Star Island', text: 'Come and play on Star Island with Harry and Effie! 🏝️', url: u }).catch(function(){}); return; } } catch (e) {}
+      try { navigator.clipboard.writeText(u).then(function(){ toast('Link copied.'); }); } catch (e2) { toast('Copy the link above.'); }
+    },
     lock: function(){ NET.pin = ''; V.unlockedUntil = 0; V.grown = ''; ssSet(GROWN, ''); syncStash(); closeSheet(); render(); toast('Locked.'); },
     'prize-add': function(){ G.rows.push({ id: '', icon: '🎁', name: '', cost: '' }); renderSheet(); var el = $('pz-name-' + (G.rows.length - 1)); if (el) el.focus(); },
     'prize-del': function(b){ G.rows.splice(+b.getAttribute('data-i'), 1); renderSheet(); },
@@ -4255,6 +4287,7 @@ function APP(boot){
   function start(hotData){
     if (started) return;
     started = true;
+    if (FRIEND_MODE){ friendStart(); return; }      /* the friends' link: Star Island only, no chart */
     var p = lsGet(PREFS) || ssGet(PREFS) || {}, st = ssGet(STASH), hk;
     if (API){ netBoot(); setTimeout(sheetsAhead, 5000); }
     if (KIDS[p.me] || p.me === 'grown') V.me = p.me;
