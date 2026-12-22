@@ -50,8 +50,8 @@
       [-7, 42, 1.2, 2.4], [-3, 44, 2.4, 2.4], [1, 46, 3.6, 2.4], [5, 44, 4.8, 2.4], [9, 42, 6, 2.6], [12.6, 39, 4.6, 2.4], [-11, 38, 2, 2.4]];
     /* Bikes, scooters and prams left about: walk up to one to ride it (or push it). */
     var RIDES = [{ k: 'bike', x: 5, z: 12 }, { k: 'scooter', x: -5, z: 12 }, { k: 'pram', x: -8, z: -40 }, { k: 'bike', x: -12, z: -38.5 }, { k: 'bike', x: 12, z: -38.5 }, { k: 'scooter', x: 8, z: -40 },
-      { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }];
-    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85 };
+      { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }, { k: 'plane', x: 30, z: 36 }, { k: 'plane', x: -30, z: 36 }];
+    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5 };
     var NPC_HOMES = [[-30, -30], [26, -34], [-36, 18], [34, 22], [-10, -44], [12, -50], [-18, 40], [20, 44]];
     var LOOKALIKE = { a: 'eo', b: 'dp', c: 'eo', d: 'bp', e: 'ai', f: 'tl', g: 'qy', h: 'nk', i: 'lj', j: 'iy', k: 'hx', l: 'it', m: 'nw', n: 'mu', o: 'ac', p: 'qb', q: 'pg', r: 'nv', s: 'zc', t: 'fl', u: 'nv', v: 'uw', w: 'vm', x: 'kz', y: 'gv', z: 'sx' };
     var HGT = null, DECOR = null, SOLID = null, PF = 0, PW = false, PS = false;
@@ -94,6 +94,8 @@
       jungle: { mx: 1, hills: [[-84, -66, 18, 5], [80, -70, 15, 4], [40, 62, 20, 3.5]], ponds: [[76, 92, 7, 4.5], [24, 96, 13, 8], [-88, 12, 9, 7], [-100, 40, 6, 9]], ice: [], seed: 83, mark: { k: 'lagoon', x: 24, z: 96, name: 'Jungle Lagoon', icon: '🌴' } },
       spain: { mx: 1, spain: true, hills: [[-100, -86, 22, 7], [-80, -112, 12, 3], [52, -58, 16, 4], [-60, 40, 16, 3.5]], ponds: [[76, 62, 9, 6]], ice: [], seed: 151, mark: { k: 'cathedral', x: 90, z: -64, name: 'La Catedral', icon: '⛪' },
         groups: { mine: [0, -20], river: [-30, 58] } },
+      texas: { mx: 1, spain: true, texas: true, hills: [[-100, -86, 22, 6], [-80, -112, 12, 3], [52, -58, 16, 4], [-60, 40, 14, 3], [100, -100, 14, 5]], ponds: [[76, 62, 9, 6]], ice: [], seed: 233, mark: { k: 'cathedral', x: 90, z: -64, name: 'The Alamo', icon: '🏰' },
+        groups: { mine: [0, -20], river: [-30, 58] } },
       volcano: { mx: -1, hills: [[78, -70, 18, 8], [-86, 12, 14, 3], [24, 96, 16, 3]], ponds: [[76, 92, 7, 4.5], [-100, 40, 6, 9]], ice: [], seed: 107, mark: { k: 'volcano', x: 78, z: -70, name: 'The Volcano', icon: '🌋' } }
     };
     var BASE = null;
@@ -108,11 +110,11 @@
         BASE = { areas: AREAS.map(function(a){ return { x: a.x, z: a.z, name: a.name, icon: a.icon }; }), teach: TEACHERS.map(function(a){ return { id: a.id, x: a.x, z: a.z }; }), stands: STANDS.map(function(a){ return { x: a.x, z: a.z, name: a.name, icon: a.icon }; }),
           rides: RIDES.map(function(a){ return { x: a.x, z: a.z }; }), river: { x: RIVER.x, z: RIVER.z }, forest: { x: FOREST.x, z: FOREST.z }, yard: { x: YARD.x, z: YARD.z }, mine: { x: MINE.x, z: MINE.z }, forge: { x: FORGE.x, z: FORGE.z },
           oaks: OAKS.map(function(q){ return q.slice(); }), gold: GOLD.map(function(q){ return q.slice(); }), plots: PLOTS.map(function(q){ return q.slice(); }), homes: NPC_HOMES.map(function(q){ return q.slice(); }), gems: GEMS.map(function(q){ return q.slice(); }), ice: ice0 }; }
-      ISL = LAYOUT[id] ? id : 'star'; MX = L.mx; DSEED = L.seed; SPAIN = !!L.spain;
+      ISL = LAYOUT[id] ? id : 'star'; MX = L.mx; DSEED = L.seed; SPAIN = !!L.spain; TEXAS = !!L.texas; var PL = TEXAS ? TX_PLACES : ES_PLACES, SN = TEXAS ? TX_STANDS : ES_STANDS;
       LANDMARK = L.mark ? { k: L.mark.k, x: mir(L.mark.x, L.mark.z), z: L.mark.z, name: L.mark.name, icon: L.mark.icon } : null;
-      AREAS.forEach(function(a, i){ moveObj(a, BASE.areas[i]); a.name = BASE.areas[i].name; a.icon = BASE.areas[i].icon; if (SPAIN && ES_PLACES[a.id]){ a.x = ES_PLACES[a.id][0]; a.z = ES_PLACES[a.id][1]; a.name = ES_PLACES[a.id][2]; a.icon = ES_PLACES[a.id][3]; } });
+      AREAS.forEach(function(a, i){ moveObj(a, BASE.areas[i]); a.name = BASE.areas[i].name; a.icon = BASE.areas[i].icon; if (SPAIN && PL[a.id]){ a.x = PL[a.id][0]; a.z = PL[a.id][1]; a.name = PL[a.id][2]; a.icon = PL[a.id][3]; } });
       TEACHERS.length = 0; BASE.teach.forEach(function(b){ if (SPAIN && b.id !== 'es') return; var o = { id: b.id, x: b.x, z: b.z }; moveObj(o, b); if (SPAIN){ o.x = ES_PLACES.spanish[0] + 6; o.z = ES_PLACES.spanish[1] + 2; } TEACHERS.push(o); });
-      STANDS.forEach(function(a, i){ moveObj(a, BASE.stands[i]); a.name = SPAIN ? ES_STANDS[a.k][0] : BASE.stands[i].name; a.icon = SPAIN ? ES_STANDS[a.k][1] : BASE.stands[i].icon; }); RIDES.forEach(function(a, i){ moveObj(a, BASE.rides[i]); });
+      STANDS.forEach(function(a, i){ moveObj(a, BASE.stands[i]); a.name = SPAIN ? SN[a.k][0] : BASE.stands[i].name; a.icon = SPAIN ? SN[a.k][1] : BASE.stands[i].icon; }); RIDES.forEach(function(a, i){ moveObj(a, BASE.rides[i]); });
       moveObj(RIVER, BASE.river); moveObj(FOREST, BASE.forest); moveObj(YARD, BASE.yard); moveObj(MINE, BASE.mine); moveObj(FORGE, BASE.forge);
       moveAll(OAKS, BASE.oaks); moveAll(GOLD, BASE.gold); moveAll(PLOTS, BASE.plots); moveAll(NPC_HOMES, BASE.homes); moveAll(GEMS, BASE.gems);
       moveAll(HILLS, L.hills); moveAll(PONDS, L.ponds); moveAll(ICE, BASE.ice.concat(L.ice));
@@ -312,27 +314,38 @@
       p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k;
       nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else p.vx = 0;
       nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else p.vz = 0;
-      if (c.jump){
-        c.jump = false;
-        if (!p.ground && p.coy <= 0 && !p.dbl && p.air > 0.06){      /* a second tap in the air: a flip, and a little more height */
-          p.dbl = true; p.vy = JUMP * 0.85; p.jbuf = 0;
-          p.trick = { k: m > 0.3 ? 'flip' : 'back', t: 0 };
-          if (p.trick.k === 'back'){ p.vx -= Math.sin(p.yaw) * 2.5; p.vz -= Math.cos(p.yaw) * 2.5; }
-          g.ev.push({ k: 'trick', p: p.id, t: p.trick.k });
-        } else p.jbuf = 0.16;
-      } else if (p.jbuf > 0) p.jbuf -= dt;
-      f = floorAt(g, p.x, p.z, p.y);
-      if (p.ground){
-        if (f < p.y - STEP){ p.ground = false; p.coy = 0.12; p.vy = 0; }
-        else p.y = f;
-      }
-      if (!p.ground){
-        if (p.coy > 0) p.coy -= dt;
-        p.vy -= GRAV * dt; p.y += p.vy * dt; p.air += dt;
+      var PL = p.ride >= 0 && g.rides[p.ride].k === 'plane';
+      if (PL){
+        /* the little plane: speed up and it takes off, slow down and it lands; Jump climbs higher. Over the sea it never comes down. */
+        var gh = groundAt(p.x, p.z), base = Math.max(gh, 0), sp0 = Math.sqrt(p.vx * p.vx + p.vz * p.vz), want = sp0 > 4 ? 9 : 0;
+        if (c.jump){ c.jump = false; p.climb = 1.2; }
+        if (p.climb > 0){ p.climb -= dt; want += 6; }
+        if (gh < 0.3) want = Math.max(want, 4);
+        p.alt = (p.alt || 0) + (want - (p.alt || 0)) * Math.min(1, dt * (want > (p.alt || 0) ? 0.9 : 0.6));
+        p.y = base + p.alt; p.vy = 0; p.ground = p.alt < 0.25; p.air = 0; p.jbuf = 0; p.coy = 0;
+      } else {
+        if (c.jump){
+          c.jump = false;
+          if (!p.ground && p.coy <= 0 && !p.dbl && p.air > 0.06){      /* a second tap in the air: a flip, and a little more height */
+            p.dbl = true; p.vy = JUMP * 0.85; p.jbuf = 0;
+            p.trick = { k: m > 0.3 ? 'flip' : 'back', t: 0 };
+            if (p.trick.k === 'back'){ p.vx -= Math.sin(p.yaw) * 2.5; p.vz -= Math.cos(p.yaw) * 2.5; }
+            g.ev.push({ k: 'trick', p: p.id, t: p.trick.k });
+          } else p.jbuf = 0.16;
+        } else if (p.jbuf > 0) p.jbuf -= dt;
         f = floorAt(g, p.x, p.z, p.y);
-        if (p.vy <= 0 && p.y <= f){ p.y = f; p.vy = 0; p.ground = true; p.dbl = false; if (p.trick && p.trick.k !== 'roll' && p.trick.k !== 'side') p.trick = null; if (p.air > 0.25) g.ev.push({ k: 'land', p: p.id, big: p.air > 0.9 }); p.air = 0; }
+        if (p.ground){
+          if (f < p.y - STEP){ p.ground = false; p.coy = 0.12; p.vy = 0; }
+          else p.y = f;
+        }
+        if (!p.ground){
+          if (p.coy > 0) p.coy -= dt;
+          p.vy -= GRAV * dt; p.y += p.vy * dt; p.air += dt;
+          f = floorAt(g, p.x, p.z, p.y);
+          if (p.vy <= 0 && p.y <= f){ p.y = f; p.vy = 0; p.ground = true; p.dbl = false; if (p.trick && p.trick.k !== 'roll' && p.trick.k !== 'side') p.trick = null; if (p.air > 0.25) g.ev.push({ k: 'land', p: p.id, big: p.air > 0.9 }); p.air = 0; }
+        }
+        if (p.jbuf > 0 && (p.ground || p.coy > 0)){ p.vy = JUMP; p.ground = false; p.coy = 0; p.jbuf = 0; p.air = 0; g.ev.push({ k: 'jump', p: p.id }); }
       }
-      if (p.jbuf > 0 && (p.ground || p.coy > 0)){ p.vy = JUMP; p.ground = false; p.coy = 0; p.jbuf = 0; p.air = 0; g.ev.push({ k: 'jump', p: p.id }); }
       sp = Math.sqrt(p.vx * p.vx + p.vz * p.vz);
       if (sp > 0.6 && !(p.dash > 0) && !(p.trick && p.trick.k === 'back')){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 11); if (p.ground) p.walk += sp * dt * 1.9; }
       p.speed = sp;
@@ -340,7 +353,7 @@
       if (p.ride >= 0){ var R2 = g.rides[p.ride]; R2.x = p.x; R2.z = p.z; R2.yaw = p.yaw; }
       if (inRiver(p.x, p.z) && p.ground && p.y < 0){ var rx = p.x - RIVER.x, rz = p.z - RIVER.z, rl = Math.sqrt(rx * rx + rz * rz) || 1, cur = p.y < -0.3 ? 3.4 : 1.2, nx2 = p.x - rz / rl * cur * dt, nz2 = p.z + rx / rl * cur * dt;      /* the current carries you round */
         if (!blockedAt(g, nx2, nz2, p.y)){ p.x = nx2; p.z = nz2; } p.swim = true; } else p.swim = false;
-      if (p.y < -0.45 && !inRiver(p.x, p.z)){ if (p.ride >= 0) getOff(g, p, true); p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
+      if (!PL && p.y < -0.45 && !inRiver(p.x, p.z)){ if (p.ride >= 0) getOff(g, p, true); p.dead = 0.8; p.vx = p.vz = 0; p.splashes++; g.ev.push({ k: 'splash', p: p.id, x: p.x, z: p.z }); }
     }
 
     /* ---------- questions ---------- */
@@ -505,7 +518,8 @@
     function getOff(g, p, quiet){
       var r = p.ride >= 0 ? g.rides[p.ride] : null, a, d, x, z;
       if (!r) return false;
-      r.by = ''; p.ride = -1;
+      if (r.k === 'plane' && !quiet && (p.alt || 0) > 0.6) return false;      /* land first: slow down */
+      r.by = ''; p.ride = -1; p.alt = 0;
       if (!quiet){ for (d = 0; d < 4; d++){ a = p.yaw + Math.PI / 2 + d * Math.PI / 2; x = p.x + Math.sin(a) * 1.1; z = p.z + Math.cos(a) * 1.1; if (groundAt(x, z) >= 0.3 && !blockedAt(g, x, z, p.y)){ p.x = x; p.z = z; break; } } g.ev.push({ k: 'ride', p: p.id, on: false, r: r.k }); }
       else { r.x = RIDES[r.i].x; r.z = RIDES[r.i].z; }        /* rode into the sea: the bike goes back where it was found */
       return true;
@@ -728,7 +742,7 @@
       startRace: startRace, RACE_SPEED: RACE_SPEED,
       RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
-      AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
+      AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
       heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };

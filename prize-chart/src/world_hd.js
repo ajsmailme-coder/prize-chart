@@ -4,7 +4,7 @@
      proper 3D models (hdModel). three.js is a separate file (vendor/hd3.js), only fetched when HD is wanted, and the old
      drawing carries on if it cannot load. The old canvas stays on top, see-through, so touches work exactly as before. */
   var HD = null, HDQ = null, HDM = { n: 0, list: [] };
-  function hdWanted(island){ return island === 'spain' && V.hd !== false; }
+  function hdWanted(island){ return (island === 'spain' || island === 'texas') && V.hd !== false; }
   function hdLoad(done){
     if (window.HD3){ done(true); return; }
     if (HDQ){ HDQ.push(done); return; }

@@ -62,6 +62,7 @@
       h('div', { class: 'ihero', 'data-island': 'star' }, h('h2', { id: 'friend-hi', text: 'Hi ' + FR.name + '! 👋' }), h('p', { text: 'Harry and Effie can see you on the island when they are playing too.' }), hear('friend-home-hear', 4, 'Hi ' + FR.name + '! Harry and Effie can see you on the island when they are playing too.')),
       h('div', { class: 'ibody' },
         friendNote(),
+        lobbyBox(),
         h('div', { class: 'fme' }, friendDoll()),
         h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'friend-make', 'data-act': 'friend-make', text: '🎨 My character' }), h('button', { class: 'ibig', type: 'button', id: 'friend-play', 'data-act': 'friend-play', text: '🏝️ Play!' })),
         h('ul', { class: 'ihow' }, h('li', { text: 'Do sums and words to win stars and coins.' }), h('li', { text: 'Hold your character to wave and say hello.' }), h('li', { text: 'Wave to Harry and Effie if they are there!' })),
@@ -121,7 +122,7 @@
     if (!API || typeof tok !== 'string' || !tok){ FPLAY.state = 'nolink'; return; }
     FPLAY.state = 'checking';
     netCall('play_open', { p_token: tok }).then(function(r){
-      if (r && r.ok && typeof r.room === 'string'){ NET.room = r.room; FPLAY.state = 'ok'; FPLAY.expires = String(r.expires || ''); }
+      if (r && r.ok && typeof r.room === 'string'){ NET.room = r.room; lobbyOpen(); FPLAY.state = 'ok'; FPLAY.expires = String(r.expires || ''); }
       else { NET.room = ''; FPLAY.state = r && r.error === 'expired' ? 'expired' : 'nolink'; }
       if (!IS) friendHome();
     }, function(){ FPLAY.state = 'offline'; if (!IS) friendHome(); });

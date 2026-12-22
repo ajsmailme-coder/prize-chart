@@ -4,7 +4,7 @@
        train in and out of the mountains, the snowy Sierra, windmills on a hill, a great cathedral, a white village,
        the market, Plaza de España, a flamenco stage, a football pitch and a flamingo lagoon. Everything here is plain
        numbers; the drawing is in the page part. */
-    var SPAIN = false;
+    var SPAIN = false, TEXAS = false;
     var ES = {
       coast: { z: 80, x0: -100, x1: 100 },                 /* the coast road: two lanes, round the roundabouts at each end */
       north: { z: -78, x0: -70, x1: 100 },                 /* the north road, past the market and the station */
@@ -26,6 +26,13 @@
       library: [-50, -62, 'Biblioteca', '📚'], wall: [-20, -88, 'Muro de escribir', '✏️'], snacks: [0, -66, 'El Mercado', '🧺'], meadow: [76, 62, 'Flamingo Lagoon', '🦩']
     };
     var ES_STANDS = { juice: ['Zumos', '🍊'], taco: ['Paella', '🥘'], ice: ['Helados', '🍦'], pop: ['Churros', '🥨'] };
+    /* Texas uses the same plan, with its own names. */
+    var TX_PLACES = {
+      spanish: [-84, -34, 'Ranch Square', '🤠'], french: [84, -34, 'Country Stage', '🎸'], german: [50, -92, 'Train Depot', '🚂'],
+      library: [-50, -62, 'Library', '📚'], wall: [-20, -88, 'Writing Wall', '✏️'], snacks: [0, -66, 'BBQ Market', '🍖'], meadow: [76, 62, 'Longhorn Lake', '🐂']
+    };
+    var TX_STANDS = { juice: ['Lemonade', '🍋'], taco: ['BBQ Pit', '🍖'], ice: ['Ice Cream', '🍦'], pop: ['Taco Truck', '🌮'] };
+    var TX_PUMPS = [[60, 40], [70, 34], [86, 36], [96, 44], [64, 48]];
     function onRoad(x, z, pad){
       var w = 3.2 + (pad || 0), r;
       if (Math.abs(z - ES.coast.z) < w && x > ES.coast.x0 - 1 && x < ES.coast.x1 + 1) return true;
@@ -80,20 +87,21 @@
         if (Math.abs(x) < 2.5 || Math.abs(z) < 2.5) return false;
         return !out.some(function(o){ var dx = o.x - x, dz = o.z - z; return dx * dx + dz * dz < gap * gap; });
       }
-      function tree(x, z){ return z > 40 ? (r() < 0.75 ? 'palm' : 'orange') : z < -84 ? (r() < 0.6 ? 'pinyon' : 'cypress') : x > 60 && z < -40 ? 'cypress' : (r() < 0.5 ? 'olive' : r() < 0.6 ? 'orange' : 'cypress'); }
+      function tree(x, z){ if (TEXAS) return z > 74 ? 'palm' : r() < 0.6 ? 'cactus' : 'mesq'; return z > 40 ? (r() < 0.75 ? 'palm' : 'orange') : z < -84 ? (r() < 0.6 ? 'pinyon' : 'cypress') : x > 60 && z < -40 ? 'cypress' : (r() < 0.5 ? 'olive' : r() < 0.6 ? 'orange' : 'cypress'); }
       while (out.length < n0 + 190 && tries++ < 20000){ x = Math.round((r() * 2 - 1) * 116 * 10) / 10; z = Math.round((r() * 2 - 1) * 118 * 10) / 10; if (clear(x, z, 4.4)) out.push({ t: 'pine', k: tree(x, z), x: x, z: z, s: 0.85 + Math.round(r() * 50) / 100 }); }
       /* palms all along the promenade, between the road and the sand */
       for (x = -94; x <= 94; x += 9){ z = ES.beachZ - 2.4; if (Math.abs(x - ES.bar.x) > 5 && groundAt(x, z) >= 0.4) out.push({ t: 'pine', k: 'palm', x: x, z: z, s: 1.1 }); }
       /* olive groves in rows in the south-west, and orange trees in rows by the village */
-      for (x = -110; x <= -88; x += 5) for (z = 62; z <= 72; z += 5) if (clear(x, z, 2)) out.push({ t: 'pine', k: 'olive', x: x, z: z, s: 0.8 });
-      for (x = 24; x <= 40; x += 5) for (z = -60; z <= -48; z += 6) if (clear(x, z, 2)) out.push({ t: 'pine', k: 'orange', x: x, z: z, s: 0.8 });
+      for (x = -110; x <= -88; x += 5) for (z = 62; z <= 72; z += 5) if (clear(x, z, 2)) out.push({ t: 'pine', k: TEXAS ? 'cactus' : 'olive', x: x, z: z, s: 0.8 });
+      for (x = 24; x <= 40; x += 5) for (z = -60; z <= -48; z += 6) if (clear(x, z, 2)) out.push({ t: 'pine', k: TEXAS ? 'cactus' : 'orange', x: x, z: z, s: 0.8 });
+      if (TEXAS){ TX_PUMPS.forEach(function(q){ out.push({ t: 'pumpjack', x: q[0], z: q[1], s: 1 }); }); out.push({ t: 'watertower', x: VILLAGE.x + 26, z: -46, s: 1 }); }
       n0 = out.length; tries = 0;
       while (out.length < n0 + 70 && tries++ < 8000){ x = Math.round((r() * 2 - 1) * 116 * 10) / 10; z = Math.round((r() * 2 - 1) * 118 * 10) / 10; if (z > 70) continue; if (clear(x, z, 3)) out.push({ t: 'rock', x: x, z: z, s: 0.5 + Math.round(r() * 50) / 100 }); }
       n0 = out.length; tries = 0;
       while (out.length < n0 + 60 && tries++ < 8000){ x = Math.round((r() * 2 - 1) * 116 * 10) / 10; z = Math.round((r() * 2 - 1) * 118 * 10) / 10; if (z > 70) continue; if (clear(x, z, 2.6)) out.push({ t: 'bush', x: x, z: z, s: 0.8 + Math.round(r() * 50) / 100 }); }
       /* the white village (the houses round the old village square) and a seaside town */
       [[-14, -48], [-6, -50], [6, -50], [14, -48], [-16, -40], [16, -40]].forEach(function(q){ out.push({ t: 'whouse', x: VILLAGE.x + q[0], z: q[1], s: 1, k: Math.abs(q[0] * 3 + q[1]) % 4 }); });
-      ES.town.forEach(function(q, i2){ out.push({ t: 'whouse', x: q[0], z: q[1], s: 1, k: i2 % 4 }); });
+      ES.town.forEach(function(q, i2){ out.push({ t: 'whouse', x: q[0], z: q[1], s: 1, k: i2 % 4, town: true, k2: i2 }); });
       [[-10, -38], [10, -38]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
       out.push({ t: 'fountain', x: VILLAGE.x, z: VILLAGE.z + 2, s: 0.8 });
       for (i = 0; i < PARK_STEPS.length; i++) out.push({ t: 'step', x: PARK_STEPS[i][0], z: PARK_STEPS[i][1], h: PARK_STEPS[i][2], s: PARK_STEPS[i][3] });

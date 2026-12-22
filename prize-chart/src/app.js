@@ -3961,7 +3961,7 @@ function APP(boot){
     'isle-wall': function(b){ isleWallOpen(+b.getAttribute('data-slot') || 0); },
     'isle-chat': function(b){ isleChat(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
     'isle-emo': function(b){ isleEmote(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
-    'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off') ISLE.getOff(g, p); else isleRideOn(g, p); },
+    'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off'){ if (!ISLE.getOff(g, p) && p.ride >= 0) isleToast('Slow down to land first! ✈️', 2); } else isleRideOn(g, p); },
     'trail-set': function(b){ if (T && T.step === 'setup'){ T.set = trailSet(b.getAttribute('data-v')).id; trailBuild(); } },
     'trail-go': function(){ if (T && T.step === 'setup'){ unlockAudio(); trailStart(); } },
     'trail-next': function(){ if (!T || T.step !== 'play' || !T.done) return; if (T.i < T.g.length - 1){ T.i++; trailGlyph(); } else trailFinish(); },

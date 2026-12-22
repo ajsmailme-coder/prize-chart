@@ -29,7 +29,7 @@
   function netReplay(){ NET.queue.forEach(function(op){ if (op && op.t === 'add' && op.e && !STATE.log.some(function(e){ return e.id === op.e.id; })) STATE.log.push(op.e); }); }
   function netTake(r){
     NET.rev = +r.rev || 0; NET.pinSet = !!r.pin; NET.last = Date.now(); NET.down = false;
-    if (typeof r.room === 'string') NET.room = r.room; NET.play = r.play && typeof r.play === 'object' ? r.play : null;
+    if (typeof r.room === 'string'){ NET.room = r.room; setTimeout(lobbyOpen, 0); } NET.play = r.play && typeof r.play === 'object' ? r.play : null;
     lsSet(CACHEK, { rev: NET.rev, pin: NET.pinSet, settings: r.settings, entries: r.entries, room: NET.room || '', play: NET.play });
     STATE = netState(r);
     NET.cheers = Array.isArray(r.settings.cheers) ? r.settings.cheers : [];
@@ -236,6 +236,48 @@
       if (LIVE.want){ clearTimeout(LIVE.retry); LIVE.retry = setTimeout(function(){ if (LIVE.want) liveOpen(LIVE.on); }, 4000); }
     };
     return true;
+  }
+  /* ---------- the lobby: who is playing right now, and on which island ----------
+     One more room, named from the same private key. While a child is on an island their iPad says "here, on <island>" every few seconds.
+     Only names from the fixed list and island names are accepted; anything else is ignored. */
+  var LOBBY = { ws: null, topic: '', ref: 0, joined: false, beat: 0, retry: 0, who: {}, key: '' };
+  function lobbySend(event, payload){ LOBBY.ref++; try { if (LOBBY.ws && LOBBY.ws.readyState === 1) LOBBY.ws.send(JSON.stringify({ topic: LOBBY.topic, event: event, payload: payload, ref: String(LOBBY.ref), join_ref: '1' })); } catch (e) {} }
+  function lobbyOpen(){
+    var base;
+    if (!API || !liveKey() || !window.WebSocket) return;
+    if (LOBBY.ws && LOBBY.key === liveKey()) return;
+    if (LOBBY.ws){ try { LOBBY.ws.onclose = null; LOBBY.ws.close(); } catch (e) {} LOBBY.ws = null; }
+    LOBBY.key = liveKey(); LOBBY.joined = false; LOBBY.who = {};
+    base = String(API.live || API.url).replace(/\/+$/, '').replace(/^http/, 'ws');
+    LOBBY.topic = 'realtime:lobby-' + hash('lobby|a|' + LOBBY.key) + hash('lobby|b|' + LOBBY.key);
+    try { LOBBY.ws = new window.WebSocket(base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(API.key) + '&vsn=1.0.0'); } catch (e) { LOBBY.ws = null; return; }
+    LOBBY.ws.onopen = function(){
+      lobbySend('phx_join', { config: { broadcast: { ack: false, self: false }, presence: { enabled: false }, private: false } });
+      clearInterval(LOBBY.beat);
+      LOBBY.beat = setInterval(function(){ try { if (LOBBY.ws && LOBBY.ws.readyState === 1) LOBBY.ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++LOBBY.ref) })); } catch (e) {} }, 20000);
+    };
+    LOBBY.ws.onmessage = function(ev){
+      var m, d, now = Date.now();
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || m.topic !== LOBBY.topic) return;
+      if (m.event === 'phx_reply'){ if (m.payload && m.payload.status === 'ok') LOBBY.joined = true; return; }
+      if (m.event !== 'broadcast' || !m.payload || m.payload.event !== 'here') return;
+      d = m.payload.payload || {};
+      (Array.isArray(d.ks) ? d.ks.slice(0, 2) : []).forEach(function(k){
+        if (typeof k !== 'string' || !bandOf(k)) return;
+        if (typeof d.isl === 'string' && ISLANDS[d.isl]) LOBBY.who[k] = { isl: d.isl, t: now }; else delete LOBBY.who[k];
+      });
+      lobbyChanged();
+    };
+    LOBBY.ws.onerror = function(){};
+    LOBBY.ws.onclose = function(){ clearInterval(LOBBY.beat); LOBBY.ws = null; LOBBY.joined = false; clearTimeout(LOBBY.retry); LOBBY.retry = setTimeout(lobbyOpen, 5000); };
+  }
+  function lobbyCast(ks, isl){ if (LOBBY.joined) lobbySend('broadcast', { type: 'broadcast', event: 'here', payload: { ks: ks, isl: isl || '' } }); }
+  /* Everybody seen in the last 15 seconds, by island. */
+  function lobbyNow(){
+    var out = {}, now = Date.now();
+    Object.keys(LOBBY.who).forEach(function(k){ var w = LOBBY.who[k]; if (now - w.t < 15000){ (out[w.isl] = out[w.isl] || []).push(k); } else delete LOBBY.who[k]; });
+    return out;
   }
   function liveClose(){
     LIVE.want = false; LIVE.on = null;

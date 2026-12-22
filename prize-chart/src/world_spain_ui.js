@@ -11,6 +11,7 @@
   var SHIRTS = [[0.9, 0.2, 0.25], [0.16, 0.42, 0.82], [1, 0.78, 0.1], [0.2, 0.62, 0.42], [0.96, 0.96, 0.96], [0.62, 0.36, 0.82], [1, 0.5, 0.2], [0.1, 0.65, 0.75]];
   var HAIRS = [[0.12, 0.08, 0.06], [0.35, 0.2, 0.1], [0.75, 0.55, 0.25], [0.9, 0.85, 0.75], [0.5, 0.3, 0.15]];
   function spainPal(b){
+    if (IS && IS.island === 'texas') return texasPal(b);
     b.snow = false; b.top = [0.66, 0.74, 0.38]; b.hill = [0.72, 0.62, 0.42]; b.shore = ES_COL.sand; b.pine = [0.22, 0.5, 0.24]; b.cap = [0.98, 0.98, 1];
     b.sea = [0.08, 0.52, 0.78]; b.rock = [0.74, 0.64, 0.52]; b.path = [0.9, 0.84, 0.7]; b.square = [0.92, 0.85, 0.7];
     if (b.fog) b.fog = [0.86, 0.9, 0.96];
@@ -27,9 +28,10 @@
     return null;
   }
   /* Spain's own trees: 9 olive, 10 orange, 11 umbrella pine. Palms and cypresses use the usual kinds. */
-  function spainTreeKind(o){ return o.k === 'palm' ? 6 : o.k === 'cypress' ? 1 : o.k === 'olive' ? 9 : o.k === 'orange' ? 10 : o.k === 'pinyon' ? 11 : 2; }
+  function spainTreeKind(o){ return o.k === 'cactus' ? 12 : o.k === 'mesq' ? 13 : o.k === 'palm' ? 6 : o.k === 'cypress' ? 1 : o.k === 'olive' ? 9 : o.k === 'orange' ? 10 : o.k === 'pinyon' ? 11 : 2; }
   function spainTree(E, kind, x, y, z, s, alpha){
     var trunk = [0.45, 0.32, 0.22], k;
+    if (kind >= 12){ texasTree(E, kind, x, y, z, s, alpha); return; }
     if (kind === 9){ E('cyl', x, y + 0.7 * s, z, 0.4 * s, 1.4 * s, 0.4 * s, 0, [0.5, 0.42, 0.34], null, 0.15, alpha); E('sph', x, y + 2 * s, z, 2.6 * s, 1.5 * s, 2.4 * s, 0, [0.52, 0.6, 0.42], null, 0, alpha); E('sph', x + 0.7 * s, y + 2.4 * s, z + 0.3 * s, 1.5 * s, 1 * s, 1.5 * s, 0, [0.6, 0.68, 0.5], null, 0, alpha); }
     else if (kind === 10){ E('cyl', x, y + 0.6 * s, z, 0.3 * s, 1.2 * s, 0.3 * s, 0, trunk, null, 0, alpha); E('sph', x, y + 2 * s, z, 2.2 * s, 2 * s, 2.2 * s, 0, [0.16, 0.5, 0.2], null, 0, alpha);
       for (k = 0; k < 7; k++) E('sph', x + Math.cos(k * 0.9) * 0.95 * s, y + (1.7 + (k % 3) * 0.35) * s, z + Math.sin(k * 0.9) * 0.95 * s, 0.26 * s, 0.26 * s, 0.26 * s, 0, [1, 0.56, 0.08], null, 0, alpha); }
@@ -47,6 +49,7 @@
   /* Every Spanish building and thing that never moves, baked into the land. o is the decor item, y its ground height. */
   function spainMeshPart(E, box, o, y, P){
     var i, k, a, x = o.x, z = o.z, c;
+    if (txOn() && texasMeshPart(E, box, o, y)) return true;
     if (o.t === 'whouse'){ whouse(E, o.k || 0, x, y, z); return true; }
     if (o.t === 'fountain'){ var s = o.s || 1; E('cyl', x, y + 0.3 * s, z, 3.4 * s, 0.6 * s, 3.4 * s, 0, ES_COL.stone); E('cyl', x, y + 0.62 * s, z, 2.9 * s, 0.06, 2.9 * s, 0, [0.3, 0.6, 0.9]); E('cyl', x, y + 1.2 * s, z, 0.4 * s, 1.4 * s, 0.4 * s, 0, ES_COL.stone); E('cyl', x, y + 1.9 * s, z, 1.4 * s, 0.25 * s, 1.4 * s, 0, ES_COL.stone); E('sph', x, y + 2.25 * s, z, 0.5 * s, 0.5 * s, 0.5 * s, 0, [0.6, 0.85, 1]); return true; }
     if (o.t === 'bench'){ E('box', x, y + 0.45, z, 2, 0.12, 0.6, 0, ES_COL.wood); E('box', x, y + 0.8, z + 0.28, 2, 0.5, 0.1, 0, ES_COL.wood); E('box', x - 0.8, y + 0.22, z, 0.12, 0.45, 0.5, 0, ES_COL.dark); E('box', x + 0.8, y + 0.22, z, 0.12, 0.45, 0.5, 0, ES_COL.dark); return true; }
@@ -171,7 +174,7 @@
   }
   function spainInit(){
     var R = ISLE.routes(), ES = ISLE.ES, r = ISLE.lcg(808), i, L;
-    function look(n){ return { skin: SKINS[n % 5], shirt: SHIRTS[(n * 3) % 8], legs: [[0.2, 0.25, 0.45], [0.9, 0.85, 0.7], [0.15, 0.15, 0.18], [0.35, 0.5, 0.75]][n % 4], hair: HAIRS[(n * 7) % 5], hat: n % 5 === 0 ? 'cap' : n % 7 === 0 ? 'straw' : '', long: n % 3 === 1 }; }
+    function look(n){ return { skin: SKINS[n % 5], shirt: SHIRTS[(n * 3) % 8], legs: [[0.2, 0.25, 0.45], [0.9, 0.85, 0.7], [0.15, 0.15, 0.18], [0.35, 0.5, 0.75]][n % 4], hair: HAIRS[(n * 7) % 5], hat: txOn() ? (n % 3 ? 'cowboy' : n % 4 ? 'cap' : '') : n % 5 === 0 ? 'cap' : n % 7 === 0 ? 'straw' : '', long: n % 3 === 1 }; }
     ES_LIVE = { cars: [], bikes: [], walkers: [], swimmers: [], gulls: [], goats: [], flamingos: [], bulls: [], boats: [], station: [], shoppers: [], kids: [], dogs: [], cats: [], storks: [], train: { s: 0, st: 'run', wait: 0, dir: 1 }, ball: { x: ES.pitch.x, z: ES.pitch.z, vx: 0, vz: 0, y: 0, vy: 0 }, vb: { t: 0 }, sails: 0, routes: R };
     [['coastCar', 6], ['northCar', 4]].forEach(function(q){ L = routeLen(R[q[0]]); for (i = 0; i < q[1]; i++) ES_LIVE.cars.push({ route: q[0], len: L, s: L * i / q[1] + r() * 6, v: 7 + r() * 3, vmax: 7 + r() * 3, col: [[0.85, 0.1, 0.12], [0.95, 0.95, 0.95], [0.12, 0.3, 0.75], [0.95, 0.75, 0.1], [0.2, 0.22, 0.25], [0.3, 0.65, 0.4], [0.6, 0.6, 0.65], [0.95, 0.5, 0.15]][(i * 3 + q[1]) % 8], kind: i % 4 === 3 ? 'van' : 'car' }); });
     [['coastBike', 3], ['northBike', 2]].forEach(function(q){ L = routeLen(R[q[0]]); for (i = 0; i < q[1]; i++) ES_LIVE.bikes.push({ route: q[0], len: L, s: L * (i + 0.5) / q[1], v: 3 + r() * 1.2, vmax: 3 + r() * 1.2, look: look(i * 5 + 2), spin: 0 }); });
@@ -189,6 +192,7 @@
     for (i = 0; i < 4; i++) ES_LIVE.cats.push({ x: (r() - 0.5) * 30, z: -44 + (r() - 0.5) * 10, t: 0, tx: 0, tz: 0, walk: 0, yaw: 0, col: [[1, 0.6, 0.25], [0.2, 0.2, 0.22], [0.92, 0.92, 0.92], [0.6, 0.6, 0.66]][i] });
     ES_LIVE.storks = [[-5.5, 4, 18], [2, 4, 21], [4, -3, 16]].map(function(q, i2){ return { x: ES.cathedral.x + q[0], z: ES.cathedral.z + q[1], y: ISLE.groundAt(ES.cathedral.x, ES.cathedral.z) + q[2] + 0.4, ph: i2 * 2 }; });
     ES_LIVE.flyStork = { a: 0 };
+    if (txOn()) texasInit(ES_LIVE, r);
     ES_LIVE.donkey = { x: ES.windmills.x + 10, z: ES.windmills.z + 10, t: 0, tx: 0, tz: 0, walk: 0, yaw: 0 };
   }
   function wander(o, cx, cz, rad, sp, dt, avoid){
@@ -241,6 +245,7 @@
       if (Math.hypot(B.x - k.x, B.z - k.z) < 0.6 && Math.hypot(B.vx, B.vz) < 2){ var gx = ES.pitch.x + (k.team ? -1 : 1) * ES.pitch.w / 2, ang = Math.atan2(gx - k.x, ES.pitch.z + (Math.random() - 0.5) * 4 - k.z); B.vx = Math.sin(ang) * 9; B.vz = Math.cos(ang) * 9; B.vy = Math.random() < 0.3 ? 4 : 0; } });
     g.players.forEach(function(p){ if (p.local && Math.hypot(B.x - p.x, B.z - p.z) < 0.9 && Math.hypot(B.vx, B.vz) < 6){ var a2 = p.yaw; B.vx = Math.sin(a2) * 10; B.vz = Math.cos(a2) * 10; B.vy = 3; isleSfx('', [[180, 90, 0.12, 'sine', 0.08]]); } });
     L.sails += dt * 0.6;
+    if (txOn()) texasStep(L, dt);
     L.vb.t += dt;
   }
   /* A grown-up (or a child, smaller) in the street: legs, body, arms, head, hair and maybe a hat. */
@@ -255,6 +260,7 @@
     igSph(0, 1.78, 0, 0.4, 0.44, 0.4, P.skin); igSph(0, 1.9, -0.04, 0.43, 0.28, 0.43, P.hair); if (P.long) igSph(0, 1.66, -0.14, 0.4, 0.5, 0.18, P.hair);
     igCube(-0.08, 1.8, 0.19, 0.05, 0.06, 0.02, ES_COL.dark); igCube(0.08, 1.8, 0.19, 0.05, 0.06, 0.02, ES_COL.dark);
     if (P.hat === 'cap'){ igSph(0, 1.98, 0, 0.44, 0.2, 0.44, ES_COL.red); igCube(0, 1.97, 0.24, 0.3, 0.04, 0.22, ES_COL.red); }
+    else if (P.hat === 'cowboy') txHat(0, 1.98, 0, [[0.6, 0.4, 0.22], [0.92, 0.86, 0.72], [0.25, 0.18, 0.12]][Math.abs(Math.round(P.shirt[0] * 7)) % 3]);
     else if (P.hat === 'straw'){ igCyl(0, 1.98, 0, 0.8, 0.04, 0.8, [0.92, 0.82, 0.5]); igCyl(0, 2.08, 0, 0.42, 0.2, 0.42, [0.92, 0.82, 0.5]); igCyl(0, 2.02, 0, 0.44, 0.06, 0.44, ES_COL.red); }
     igPop();
   }
@@ -295,9 +301,10 @@
   function spainDraw(fx, fz){
     var L = ES_LIVE, ES = ISLE.ES, t = IS.t, near = function(x, z, r){ return Math.abs(x - fx) < (r || 46) && Math.abs(z - fz) < (r || 46); }, y;
     if (!L) return;
-    L.cars.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (near(at.x, at.z)) esCar(c, at.x, 1, at.z, at.yaw); });
+    L.cars.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (near(at.x, at.z)){ if (txOn()) txTruck(c, at.x, 1, at.z, at.yaw); else esCar(c, at.x, 1, at.z, at.yaw); } });
+    if (txOn()) texasDraw(L, near, t);
     L.bikes.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (!near(at.x, at.z)) return; c.spin += 0; isleRide('bike', at.x, 1, at.z, at.yaw, c.s * 2, [0.2, 0.6, 0.9]); esPerson(at.x, 1.45, at.z, at.yaw, c.look, 0, 'sit', 0.95); });
-    if (near(ES.rail.x0 + L.train.s, ES.rail.z, 70)) esTrain(L.train);
+    if (near(ES.rail.x0 + L.train.s, ES.rail.z, 70)){ if (txOn()) txTrain(L.train); else esTrain(L.train); }
     L.walkers.forEach(function(w){ if (!near(w.x, w.z)) return; y = surfY(w.x, w.z, 1); esPerson(w.x, y, w.z, w.dir > 0 ? Math.PI / 2 : -Math.PI / 2, w.look, w.walk); if (w.ice) igCone(w.x + (w.dir > 0 ? 0.2 : -0.2), y + 1.25, w.z + 0.45, 0.2, 0.4, 0.2, [0.9, 0.75, 0.5]), igSph(w.x + (w.dir > 0 ? 0.2 : -0.2), y + 1.5, w.z + 0.45, 0.24, 0.22, 0.24, [1, 0.7, 0.8]);
       if (w.dog) esFour({ x: w.x + w.dir * 1.2, z: w.z + 0.6, yaw: w.dir > 0 ? Math.PI / 2 : -Math.PI / 2, walk: w.walk * 1.5 }, y, [0.85, 0.7, 0.45], 0.45, null, function(){ igSph(0, 1.05, 0.65, 0.5, 0.45, 0.5, [0.85, 0.7, 0.45]); }); });
     L.swimmers.forEach(function(o){ if (!near(o.x, o.z)) return; var b = Math.sin(t * 2 + o.ph) * 0.08, st = Math.sin(t * 3 + o.ph);
@@ -310,9 +317,9 @@
       [[-1, 0], [1, 1]].forEach(function(q){ var pz = 98 + q[0] * 3.2, jump = (q[1] !== side && vt < 0.4) ? Math.sin(vt / 0.4 * Math.PI) * 0.8 : 0; esPerson(-50 + Math.sin(t + q[0]) * 1.5, 0.4 + jump, pz, q[0] < 0 ? 0 : Math.PI, { skin: SKINS[q[1] + 1], shirt: q[1] ? ES_COL.yellow : ES_COL.blue, legs: SKINS[q[1] + 1], hair: HAIRS[q[1] * 2], hat: '', long: !!q[1] }, t * 4, jump > 0 ? 'cheer' : null); });
       igSph(bx, by, bz, 0.4, 0.4, 0.4, [1, 1, 0.9]); }
     /* football */
-    if (near(ES.pitch.x, ES.pitch.z)){ L.kids.forEach(function(k){ esPerson(k.x, 1, k.z, k.yaw, { skin: k.look.skin, shirt: k.team ? ES_COL.red : ES_COL.white, legs: k.team ? [0.12, 0.2, 0.55] : [0.1, 0.1, 0.12], hair: k.look.hair }, k.walk, null, 0.7); }); igSph(L.ball.x, 1.2 + L.ball.y, L.ball.z, 0.36, 0.36, 0.36, [0.98, 0.98, 0.98]); }
+    if (!txOn() && near(ES.pitch.x, ES.pitch.z)){ L.kids.forEach(function(k){ esPerson(k.x, 1, k.z, k.yaw, { skin: k.look.skin, shirt: k.team ? ES_COL.red : ES_COL.white, legs: k.team ? [0.12, 0.2, 0.55] : [0.1, 0.1, 0.12], hair: k.look.hair }, k.walk, null, 0.7); }); igSph(L.ball.x, 1.2 + L.ball.y, L.ball.z, 0.36, 0.36, 0.36, [0.98, 0.98, 0.98]); }
     /* the flamenco dancer and her guitarist */
-    if (near(ES.stage.x, ES.stage.z)){ var sy = ISLE.groundAt(ES.stage.x, ES.stage.z) + 0.64;
+    if (!txOn() && near(ES.stage.x, ES.stage.z)){ var sy = ISLE.groundAt(ES.stage.x, ES.stage.z) + 0.64;
       igPush(); igT(ES.stage.x - 1.5, sy, ES.stage.z - 2.4); igRY(t * 1.6);
       igCone(0, 0.55, 0, 1.6 + Math.sin(t * 6) * 0.15, 1.2, 1.6, ES_COL.red); for (var fr = 0; fr < 6; fr++) igCone(0, 0.1 + fr * 0.04, 0, 1.75 - fr * 0.05, 0.12, 1.75, fr % 2 ? ES_COL.dark : ES_COL.red);
       igSph(0, 1.35, 0, 0.5, 0.6, 0.36, ES_COL.red); [-1, 1].forEach(function(s){ igPush(); igT(s * 0.3, 1.55, 0); igRZ(s * (2.4 + Math.sin(t * 4 + s) * 0.3)); igCyl(0, -0.3, 0, 0.11, 0.6, 0.11, SKINS[1]); igPop(); });
@@ -325,10 +332,11 @@
     L.shoppers.forEach(function(o){ if (near(o.x, o.z)) esPerson(o.x, 1, o.z, o.yaw, o.look, o.walk); });
     /* the windmills' sails go round */
     [[0, 0], [7, 2], [-6, 4], [3, -7], [-4, -6]].forEach(function(q, i){ var wx = ES.windmills.x + q[0], wz = ES.windmills.z + q[1], wy = ISLE.groundAt(wx, wz); if (!near(wx, wz, 60)) return;
+      if (txOn()){ igPush(); igT(wx, wy + 7.4, wz + 0.6); igRZ(L.sails * 2.5 + i); for (var k2 = 0; k2 < 12; k2++){ igPush(); igRZ(k2 * Math.PI / 6); igCube(0, 0.8, 0, 0.3, 1.3, 0.04, [0.85, 0.86, 0.9]); igPop(); } igSph(0, 0, 0, 0.3, 0.3, 0.3, TX_COL.dark); igPop(); igCube(wx, wy + 7.4, wz - 1, 0.1, 0.6, 1.8, TX_COL.steel); return; }
       igPush(); igT(wx, wy + 4.6, wz + 1.45); igRZ(L.sails + i); for (var k = 0; k < 4; k++){ igPush(); igRZ(k * Math.PI / 2); igCube(0, 1.6, 0, 0.12, 3.2, 0.08, ES_COL.wood); igCube(0.3, 1.8, 0, 0.5, 2.6, 0.03, [0.95, 0.93, 0.88]); igPop(); } igSph(0, 0, 0, 0.3, 0.3, 0.3, ES_COL.dark); igPop(); });
     /* animals */
-    L.goats.forEach(function(o){ if (!near(o.x, o.z)) return; esFour(o, ISLE.groundAt(o.x, o.z), o.col, 0.6, null, function(){ igSph(0, 1.15, 0.7, 0.42, 0.42, 0.5, o.col); igCone(-0.12, 1.5, 0.6, 0.1, 0.35, 0.1, [0.4, 0.35, 0.3]); igCone(0.12, 1.5, 0.6, 0.1, 0.35, 0.1, [0.4, 0.35, 0.3]); }); });
-    L.bulls.forEach(function(o){ if (!near(o.x, o.z)) return; esFour(o, ISLE.groundAt(o.x, o.z), [0.12, 0.1, 0.1], 1.1, null, function(){ igSph(0, 1, 0.75, 0.55, 0.5, 0.55, [0.12, 0.1, 0.1]); igCube(-0.35, 1.25, 0.75, 0.4, 0.08, 0.08, [0.95, 0.92, 0.85]); igCube(0.35, 1.25, 0.75, 0.4, 0.08, 0.08, [0.95, 0.92, 0.85]); }); });
+    L.goats.forEach(function(o){ if (!near(o.x, o.z)) return; if (txOn()){ esFour(o, ISLE.groundAt(o.x, o.z), o.col, 1.15, null, function(){ igSph(0, 1.45, 0.95, 0.36, 0.4, 0.62, o.col); igCube(0, 1.35, 0.4, 0.12, 0.5, 0.7, TX_COL.dark); }); return; } esFour(o, ISLE.groundAt(o.x, o.z), o.col, 0.6, null, function(){ igSph(0, 1.15, 0.7, 0.42, 0.42, 0.5, o.col); igCone(-0.12, 1.5, 0.6, 0.1, 0.35, 0.1, [0.4, 0.35, 0.3]); igCone(0.12, 1.5, 0.6, 0.1, 0.35, 0.1, [0.4, 0.35, 0.3]); }); });
+    L.bulls.forEach(function(o, bi){ if (!near(o.x, o.z)) return; var bc = txOn() ? [[0.62, 0.36, 0.2], [0.92, 0.88, 0.8], [0.45, 0.26, 0.16]][bi % 3] : [0.12, 0.1, 0.1]; esFour(o, ISLE.groundAt(o.x, o.z), bc, 1.1, null, function(){ igSph(0, 1, 0.75, 0.55, 0.5, 0.55, bc); if (txOn()){ igCube(-0.7, 1.3, 0.75, 1.1, 0.09, 0.09, [0.95, 0.92, 0.85]); igCube(0.7, 1.3, 0.75, 1.1, 0.09, 0.09, [0.95, 0.92, 0.85]); igCube(-1.25, 1.45, 0.75, 0.09, 0.3, 0.09, [0.95, 0.92, 0.85]); igCube(1.25, 1.45, 0.75, 0.09, 0.3, 0.09, [0.95, 0.92, 0.85]); } else { igCube(-0.35, 1.25, 0.75, 0.4, 0.08, 0.08, [0.95, 0.92, 0.85]); igCube(0.35, 1.25, 0.75, 0.4, 0.08, 0.08, [0.95, 0.92, 0.85]); } }); });
     L.flamingos.forEach(function(o){ if (!near(o.x, o.z)) return; var fy = Math.max(0, ISLE.groundAt(o.x, o.z)) + (ISLE.groundAt(o.x, o.z) < 0 ? -0.1 : 0);
       igPush(); igT(o.x, fy, o.z); igRY(o.yaw); igCyl(0, 0.55, 0, 0.06, 1.1, 0.06, ES_COL.pink); if (!o.moving) { igPush(); igT(0.05, 0.7, 0); igRX(1.6); igCyl(0, -0.2, 0, 0.05, 0.45, 0.05, ES_COL.pink); igPop(); } else igCyl(0.12, 0.55, 0, 0.06, 1.1, 0.06, ES_COL.pink);
       igSph(0, 1.25, 0, 0.42, 0.36, 0.66, [1, 0.5, 0.6]); igPush(); igT(0, 1.4, 0.3); igRX(-0.3 + Math.sin(t + o.ph) * 0.2); igCyl(0, 0.4, 0, 0.07, 0.8, 0.07, [1, 0.55, 0.65]); igSph(0, 0.85, 0.08, 0.16, 0.16, 0.2, [1, 0.55, 0.65]); igCube(0, 0.8, 0.26, 0.06, 0.1, 0.16, ES_COL.dark); igPop(); igPop(); });
@@ -336,7 +344,7 @@
     L.cats.forEach(function(o){ if (!near(o.x, o.z)) return; esFour(o, ISLE.groundAt(o.x, o.z), o.col, 0.35, null, function(){ igSph(0, 1.1, 0.7, 0.5, 0.46, 0.5, o.col); igCone(-0.15, 1.42, 0.7, 0.12, 0.2, 0.1, o.col); igCone(0.15, 1.42, 0.7, 0.12, 0.2, 0.1, o.col); }); });
     if (near(L.donkey.x, L.donkey.z)) esFour(L.donkey, ISLE.groundAt(L.donkey.x, L.donkey.z), [0.55, 0.5, 0.48], 0.9, null, function(){ igSph(0, 1.15, 0.8, 0.42, 0.5, 0.62, [0.55, 0.5, 0.48]); igCone(-0.14, 1.65, 0.7, 0.1, 0.45, 0.08, [0.5, 0.45, 0.42]); igCone(0.14, 1.65, 0.7, 0.1, 0.45, 0.08, [0.5, 0.45, 0.42]); });
     /* storks on their nests on top of the cathedral spires, and one flying round */
-    if (near(ES.cathedral.x, ES.cathedral.z, 70)){ L.storks.forEach(function(s2){ igCyl(s2.x, s2.y - 0.1, s2.z, 1.4, 0.3, 1.4, [0.55, 0.42, 0.28]); igSph(s2.x, s2.y + 0.5, s2.z, 0.36, 0.4, 0.7, [0.98, 0.98, 0.98]); igCyl(s2.x, s2.y + 1, s2.z + 0.25, 0.06, 0.6, 0.06, [0.98, 0.98, 0.98]); igCube(s2.x, s2.y + 1.25, s2.z + 0.55, 0.06, 0.06, 0.5, [0.95, 0.4, 0.2]); igCube(s2.x, s2.y + 0.55, s2.z - 0.4, 0.5, 0.1, 0.4, ES_COL.dark); });
+    if (!txOn() && near(ES.cathedral.x, ES.cathedral.z, 70)){ L.storks.forEach(function(s2){ igCyl(s2.x, s2.y - 0.1, s2.z, 1.4, 0.3, 1.4, [0.55, 0.42, 0.28]); igSph(s2.x, s2.y + 0.5, s2.z, 0.36, 0.4, 0.7, [0.98, 0.98, 0.98]); igCyl(s2.x, s2.y + 1, s2.z + 0.25, 0.06, 0.6, 0.06, [0.98, 0.98, 0.98]); igCube(s2.x, s2.y + 1.25, s2.z + 0.55, 0.06, 0.06, 0.5, [0.95, 0.4, 0.2]); igCube(s2.x, s2.y + 0.55, s2.z - 0.4, 0.5, 0.1, 0.4, ES_COL.dark); });
       var fa = t * 0.35, fx2 = ES.cathedral.x + Math.cos(fa) * 14, fz2 = ES.cathedral.z + Math.sin(fa) * 14, ff = Math.sin(t * 5) * 0.5;
       igPush(); igT(fx2, ISLE.groundAt(ES.cathedral.x, ES.cathedral.z) + 24, fz2); igRY(-fa); igSph(0, 0, 0, 0.4, 0.36, 1, [0.98, 0.98, 0.98]); igCube(0, 0, 0.75, 0.06, 0.06, 0.6, [0.95, 0.4, 0.2]); [-1, 1].forEach(function(s){ igPush(); igRZ(s * ff); igCube(s * 1, 0, 0, 1.9, 0.05, 0.6, [0.98, 0.98, 0.98]); igCube(s * 1.7, 0, 0, 0.6, 0.06, 0.6, ES_COL.dark); igPop(); }); igPop(); }
     /* boats out at sea */
@@ -349,6 +357,7 @@
   }
   /* Harry and Effie dress for the sun in Spain: a straw hat and sunglasses. */
   function spainOutfit(p, top, skin){
+    if (txOn()){ texasOutfit(p, top, skin); return; }
     igCyl(0, top + 0.05, 0, 1.1, 0.05, 1.1, [0.93, 0.83, 0.52]); igCyl(0, top + 0.2, 0, 0.6, 0.3, 0.6, [0.93, 0.83, 0.52]); igCyl(0, top + 0.12, 0, 0.62, 0.08, 0.62, p.kid === 'effie' ? [1, 0.45, 0.65] : ES_COL.red);
     if (p.kid === 'effie') igSph(0.3, top + 0.2, 0.25, 0.2, 0.2, 0.2, [1, 0.85, 0.2]);
     if (!skin) igCube(0, p.kid === 'harry' ? 1.56 : 1.5, 0.33, 0.56, 0.13, 0.03, [0.08, 0.08, 0.14]);
@@ -371,7 +380,7 @@
   function spainWords(on){
     if (!LANG_ES_STAR) LANG_ES_STAR = LANG.es;
     if (!MENU_STAR){ MENU_STAR = {}; Object.keys(MENU).forEach(function(k){ MENU_STAR[k] = MENU[k]; }); }
-    LANG.es = on ? LOLA : LANG_ES_STAR;
+    esTheme(IS && IS.island); LANG.es = on ? LOLA : LANG_ES_STAR;
     Object.keys(MENU).forEach(function(k){ MENU[k] = on ? MENU_ES[k] : MENU_STAR[k]; });
   }
   /* Places with something to find out, and a question about it. Walk up to the blue ℹ️ post to hear it. */
