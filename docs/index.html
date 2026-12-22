@@ -6634,11 +6634,11 @@ function APP(boot){
     else { lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2600, at); lp.frequency.exponentialRampToValueAtTime(500, at + 0.4); lp.connect(g); env(g, at, 0.005, 0.05, 0.18); osc('square', f, at, end, lp); }
   }
   function musBass(f, at, len){ var g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; g.connect(MUS.dry); lp.connect(g); env(g, at, 0.01, 0.12, len * 0.45); osc('triangle', f, at, at + len + 0.6, lp); }
-  function musPad(ch, at, len){ var g = AC.createGain(); g.connect(MUS.bus); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.018, at + 0.4); g.gain.setTargetAtTime(0.0001, at + len - 0.2, 0.25); ch.forEach(function(m){ osc('sine', hz(m + 12), at, at + len + 1, g, -5); osc('sine', hz(m + 12), at, at + len + 1, g, 5); }); }
+  function musPad(ch, at, len){ var g = AC.createGain(); g.connect(MUS.bus); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.03, at + 0.4); g.gain.setTargetAtTime(0.0001, at + len - 0.2, 0.25); ch.forEach(function(m){ osc('sine', hz(m + 12), at, at + len + 1, g, -5); osc('sine', hz(m + 12), at, at + len + 1, g, 5); }); }
   function musKick(at, lv){ var g = AC.createGain(), o = AC.createOscillator(); o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(45, at + 0.14); env(g, at, 0.004, lv || 0.16, 0.06); o.connect(g); g.connect(MUS.dry); o.start(at); o.stop(at + 0.4); }
   function musShake(at, v){ var s2 = AC.createBufferSource(), g = AC.createGain(), hp = AC.createBiquadFilter(); s2.buffer = MUS.noise; hp.type = 'highpass'; hp.frequency.value = 7000; s2.connect(hp); hp.connect(g); g.connect(MUS.dry); env(g, at, 0.003, v, 0.025); s2.start(at); s2.stop(at + 0.12); }
   /* A hand clap on the backbeat and a little bell sparkle: the tunes sound happy and bouncy, not sleepy. */
-  function musPluck(f, at){ var g = AC.createGain(); g.connect(MUS.bus); env(g, at, 0.004, 0.02, 0.25); osc('triangle', f, at, at + 0.9, g); }
+  function musPluck(f, at){ var g = AC.createGain(); g.connect(MUS.bus); env(g, at, 0.004, 0.045, 0.35); osc('triangle', f, at, at + 1.1, g); osc('sine', f * 2, at, at + 0.4, g); }
   function musClap(at){ var s2 = AC.createBufferSource(), g = AC.createGain(), bp = AC.createBiquadFilter(); s2.buffer = MUS.noise; bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = 0.9; s2.connect(bp); bp.connect(g); g.connect(MUS.dry); env(g, at, 0.002, 0.07, 0.05); s2.start(at); s2.stop(at + 0.18); }
   function musSparkle(f, at){ var g = AC.createGain(); g.connect(MUS.bus); env(g, at, 0.003, 0.018, 0.12); osc('sine', f, at, at + 0.5, g); }
   /* Spain has its own tunes: Spanish guitar on the Andalusian chords, and a sunny plaza waltz. */
@@ -6656,18 +6656,18 @@ function APP(boot){
   function musicStep(){
     var T = tuneOf(MUS.k), g = IS && IS.g, near = g && !g.lit && g.need > 2 && g.got >= g.need - 2, step = 60 / (92 * (near ? 1.15 : 1)) / 2, i, at, ch, b, root, duck;
     duck = !!(IS && (IS.chat || IS.inside || IS.qq || IS.book || IS.typing));
-    if (MUS.duck !== duck){ MUS.duck = duck; try { MUS.out.gain.setTargetAtTime(duck ? 0.13 : 0.26, AC.currentTime, 0.25); } catch (e) {} }
+    if (MUS.duck !== duck){ MUS.duck = duck; try { MUS.out.gain.setTargetAtTime(duck ? 0.55 : 1.1, AC.currentTime, 0.25); } catch (e) {} }
     while (MUS.next < AC.currentTime + 0.5){
       i = MUS.i; b = i % 8; at = MUS.next; ch = CHORD[T.chords[Math.floor(i / 16) % T.chords.length]];
       if (i > 0 && i % 256 === 0){ MUS.k++; T = tuneOf(MUS.k); }
-      root = ch[0] - 12;
+      root = ch[0] + 12;      /* high enough to be heard on an iPad or phone speaker */
       if (i % 16 === 0) musPad(ch, at, step * 16);
-      if (b === 0){ musBass(hz(root), at, step * 2.5); musKick(at, 0.08); }
+      if (b === 0) musBass(hz(root), at, step * 2.5);
       if (b === 3) musBass(hz(root + 7), at, step);
-      if (b === 4){ musBass(hz(root + 12), at, step * 1.5); musKick(at, 0.05); }
+      if (b === 4) musBass(hz(root + 12), at, step * 1.5);
       if (b === 6) musBass(hz(root + 7), at, step * 1.5);
-      if (b % 2) musShake(at, 0.012);
-      if (b === 2 || b === 6) musPluck(hz(ch[(i >> 3) % 3] + 12), at);
+      if (b % 2) musShake(at, 0.016);
+      if (b % 2 === 0) musPluck(hz(ch[[0, 1, 2, 1][(b >> 1) % 4]] + 24 + (i % 32 >= 16 && b === 6 ? 2 : 0)), at);
       MUS.i++; MUS.next += step;
     }
   }
@@ -6678,7 +6678,7 @@ function APP(boot){
     try {
       AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended' && AC.resume) AC.resume();
       MUS = { k: Math.floor(Math.random() * TUNES.length), i: 0, next: AC.currentTime + 0.4, began: AC.currentTime, out: AC.createGain(), bus: AC.createGain(), dry: AC.createGain() };
-      MUS.out.gain.value = 0.26; MUS.out.connect(sfxMaster());
+      MUS.out.gain.value = 1.1; MUS.out.connect(sfxMaster());
       d = AC.createBiquadFilter(); d.type = 'lowpass'; d.frequency.value = 2600; d.connect(MUS.out);
       MUS.dry.connect(d); MUS.bus.connect(d);
       fb = AC.createDelay(1); fb.delayTime.value = 60 / Math.max(116, tuneOf(MUS.k).bpm * 1.25) * 0.75; wet = AC.createGain(); wet.gain.value = 0.22; var loop = AC.createGain(); loop.gain.value = 0.3;
