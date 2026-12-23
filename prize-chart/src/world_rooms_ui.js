@@ -67,6 +67,7 @@
       if (Math.abs(R.x - fx) > (R.big ? 80 : 50) || Math.abs(R.z - fz) > (R.big ? 80 : 50)) return;
       if (R.big){ castleDraw(R); return; }
       var K = ROOM_KINDS[R.k], x = R.x, y = R.y, z = R.z, t = IS.t, gl = 0.6 + Math.sin(t * 3) * 0.3;
+      if (HD && NEW3D){ igCube(x, y + 0.03, z + 3.6, 2.2, 0.04, 1.8, K.door, 0.4 + Math.sin(t * 3) * 0.2); igLabel(x, y + 7.6, z + 2.6, 1.3, 'p:' + K.icon + ' ' + roomName(R.k), 'p', false, 1); return; }      /* the new look has a proper cottage (hdCottage) */
       igCube(x, y + 1.8, z, 6, 3.6, 5, [0.98, 0.95, 0.88]); igCube(x, y + 0.2, z, 6.3, 0.4, 5.3, [0.6, 0.55, 0.5]);
       igPush(); igT(x, y + 4.4, z); igRY(Math.PI / 4); igCone(0, 0, 0, 5.4, 2, 5.4, K.col); igPop();
       igCube(x + 1.8, y + 4.5, z - 1, 0.7, 1.6, 0.7, [0.7, 0.4, 0.3]);

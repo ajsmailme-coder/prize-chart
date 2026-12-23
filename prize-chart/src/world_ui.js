@@ -712,7 +712,7 @@
     IS.treeA = u;
     ISLE.decor().forEach(function(o, n){
       var y0, a, kind;
-      if (o.t !== 'pine' || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > (HD && NEW3D ? 4200 : 1900)) return;        /* about 44 blocks round the middle of the view */
+      if (o.t !== 'pine' || hdOwnTrees() || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > 1900) return;      /* the new look draws its own leafy trees */        /* about 44 blocks round the middle of the view */
       if (roomClear(o.x, o.z)) return;      /* no trees growing through the houses and the castle */
       y0 = ISLE.groundAt(o.x, o.z); a = ghost('p' + n, o.x, o.z, 1.3 * o.s, 3.6 * o.s);
       if (esWorld(IS.island)){ kind = spainTreeKind(o); if (kind >= 9) spainTree(drawPut, kind, o.x, y0, o.z, o.s * 0.95, a < 1 ? a : null); else treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, false, P, a < 1 ? a : null); return; }
