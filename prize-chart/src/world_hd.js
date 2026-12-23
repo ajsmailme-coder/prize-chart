@@ -116,18 +116,26 @@
   /* The new look's people (Quaternius, CC0 – models/LICENSES.txt): each player is a proper animated person. */
   var HD_PEOPLE = { harry: 'Casual2_Male', effie: 'Casual_Female', marni: 'Casual2_Female', josie: 'Casual3_Female', alfie: 'Casual3_Male', emily: 'Worker_Female' };
   Object.keys(HD_PEOPLE).forEach(function(k){ HD_MODELS[HD_PEOPLE[k]] = { url: 'models/' + HD_PEOPLE[k] + '.glb', h: 1.7 }; });
+  var HDA = {};      /* each player's animation clock */
   function hdReady(name){ if (!HD || !HD_MODELS[name]) return false; var M = hdModelGet(name); return M.ready; }
   /* A player as a 3D person, running, jumping and rolling with the game. False until the model has loaded (the block one shows till then). */
   function hdPerson(p, yy, cheer, rk){
     if (!NEW3D || !HD) return false;
-    var name = HD_PEOPLE[p.id] || HD_PEOPLE[p.kid] || 'Casual_Male', sp = p.speed || 0, anim = 'Idle', t = IS.t + p.slot * 0.37;
+    var name = HD_PEOPLE[p.id] || HD_PEOPLE[p.kid] || 'Casual_Male', sp = p.speed || 0, anim = 'Idle', t, A = HDA[p.id] || (HDA[p.id] = { ph: p.slot * 0.37, last: IS.t, anim: 'Idle' }), dt = Math.max(0, Math.min(0.1, IS.t - A.last)), rate = 1;
     if (!hdReady(name)) return false;
-    if (p.trick && p.trick.k === 'roll'){ anim = 'Roll'; t = Math.min(0.99, p.trick.t / 0.5) * 0.9; }
-    else if (!p.ground && !rk){ anim = 'Jump'; t = Math.min(0.55, 0.12 + (p.air || 0) * 0.6); }
+    A.last = IS.t;
+    /* walking and running keep their own smooth clock (no jumps when the speed changes), and the switch between them
+       has a little overlap so setting off doesn't flicker between walk and run */
+    var moving = A.anim === 'Run' ? sp > 2.6 : sp > 3.4;
+    if (p.trick && p.trick.k === 'roll'){ anim = 'Roll'; }
+    else if (!p.ground && !rk){ anim = 'Jump'; }
     else if (cheer){ anim = 'Victory'; }
     else if (rk){ anim = 'Idle'; }
-    else if (sp > 3.2){ anim = 'Run'; t = IS.t * Math.min(1.3, sp / 6); }
-    else if (sp > 0.3){ anim = 'Walk'; t = IS.t * Math.max(0.6, sp / 2.5); }
+    else if (moving){ anim = 'Run'; rate = Math.min(1.3, Math.max(0.8, sp / 6)); }
+    else if (sp > (A.anim === 'Idle' ? 0.6 : 0.25)){ anim = 'Walk'; rate = Math.max(0.7, sp / 2.5); }
+    A.anim = anim; A.ph += dt * rate; t = A.ph;
+    if (anim === 'Roll') t = Math.min(0.99, p.trick.t / 0.5) * 0.9;
+    else if (anim === 'Jump') t = Math.min(0.55, 0.12 + (p.air || 0) * 0.6);
     hdModel(name, p.x, yy, p.z, p.yaw, 1, anim, t);
     return true;
   }

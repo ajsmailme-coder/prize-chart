@@ -2,13 +2,13 @@
      Every island has two: one for sums and one for spelling. Inside, the island stops moving the child (the others still see
      them standing by the door), eight questions with a timer, coins for each right answer and a bonus for all eight. */
   var ROOM_KINDS = {
-    sums: { name: 'Sum Shack', icon: '🔢', host: '🦉', hostName: 'Professor Hoot', wall: '#ffe7b0', floor: '#c98d55', props: '🧮  ⏰  🪴  📐', col: [0.95, 0.55, 0.2], door: [1, 0.85, 0.3], say: 'Welcome to the Sum Shack! Eight quick sums. Ready, steady, go!' },
-    castle: { name: 'Star Castle', icon: '🏰', host: '🤴', hostName: 'King Count', wall: '#ece4d6', floor: '#9b8b74', props: '🛡️  👑  🗝️  🕯️', col: [0.78, 0.75, 0.7], door: [1, 0.82, 0.25], say: 'Welcome to my castle, brave explorer! Get through the gate, the tower and the treasure room to win my crown!' },
-    words: { name: 'Word House', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' },
-    sub: { name: 'Snowy Subtraction Hut', icon: '❄️', host: '⛄', hostName: 'Frosty', wall: '#e8f4ff', floor: '#b9d3ee', props: '❄️  🧣  ☕  🛷', col: [0.55, 0.75, 1], door: [0.75, 0.95, 1], say: 'Brrr, welcome in! Eight take-away sums. Ready, steady, go!', zone: 'snow' },
-    mult: { name: 'Mega Times Tower', icon: '✖️', host: '🤖', hostName: 'Mega Max', wall: '#efe6ff', floor: '#8a74c9', props: '🚀  🪐  ⚡  🔭', col: [0.62, 0.45, 0.95], door: [1, 0.6, 1], say: 'Welcome to the Mega Times Tower! Eight times-table sums. Go!', zone: 'mega' },
-    add: { name: 'Forest Sums Cabin', icon: '🌲', host: '🐻', hostName: 'Bramble Bear', wall: '#f3e7cf', floor: '#7f5a3a', props: '🍄  🌰  🪵  🦉', col: [0.45, 0.3, 0.18], door: [0.6, 1, 0.5], say: 'Hello, forest explorer! Eight adding sums. Off we go!', zone: 'forest' },
-    wwords: { name: 'Woodland Word Lodge', icon: '📚', host: '🦔', hostName: 'Hazel Hedgehog', wall: '#fff0d6', floor: '#b07a3a', props: '🍂  📖  🕯️  🍁', col: [0.85, 0.45, 0.15], door: [1, 0.8, 0.4], say: 'Welcome to the Word Lodge! Find the word that is spelt right.', zone: 'wood' }
+    sums: { name: 'Sum Shack', voice: 'wobble', icon: '🔢', host: '🦉', hostName: 'Professor Hoot', wall: '#ffe7b0', floor: '#c98d55', props: '🧮  ⏰  🪴  📐', col: [0.95, 0.55, 0.2], door: [1, 0.85, 0.3], say: 'Welcome to the Sum Shack! Eight quick sums. Ready, steady, go!' },
+    castle: { name: 'Star Castle', voice: 'counts', icon: '🏰', host: '🤴', hostName: 'King Count', wall: '#ece4d6', floor: '#9b8b74', props: '🛡️  👑  🗝️  🕯️', col: [0.78, 0.75, 0.7], door: [1, 0.82, 0.25], say: 'Welcome to my castle, brave explorer! Get through the gate, the tower and the treasure room to win my crown!' },
+    words: { name: 'Word House', voice: 'fox', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' },
+    sub: { name: 'Snowy Subtraction Hut', voice: 'panda', icon: '❄️', host: '⛄', hostName: 'Frosty', wall: '#e8f4ff', floor: '#b9d3ee', props: '❄️  🧣  ☕  🛷', col: [0.55, 0.75, 1], door: [0.75, 0.95, 1], say: 'Brrr, welcome in! Eight take-away sums. Ready, steady, go!', zone: 'snow' },
+    mult: { name: 'Mega Times Tower', voice: 'sprocket', icon: '✖️', host: '🤖', hostName: 'Mega Max', wall: '#efe6ff', floor: '#8a74c9', props: '🚀  🪐  ⚡  🔭', col: [0.62, 0.45, 0.95], door: [1, 0.6, 1], say: 'Welcome to the Mega Times Tower! Eight times-table sums. Go!', zone: 'mega' },
+    add: { name: 'Forest Sums Cabin', voice: 'bear', icon: '🌲', host: '🐻', hostName: 'Bramble Bear', wall: '#f3e7cf', floor: '#7f5a3a', props: '🍄  🌰  🪵  🦉', col: [0.45, 0.3, 0.18], door: [0.6, 1, 0.5], say: 'Hello, forest explorer! Eight adding sums. Off we go!', zone: 'forest' },
+    wwords: { name: 'Woodland Word Lodge', voice: 'bunny', icon: '📚', host: '🦔', hostName: 'Hazel Hedgehog', wall: '#fff0d6', floor: '#b07a3a', props: '🍂  📖  🕯️  🍁', col: [0.85, 0.45, 0.15], door: [1, 0.8, 0.4], say: 'Welcome to the Word Lodge! Find the word that is spelt right.', zone: 'wood' }
   };
   var ROOM_NAMES = { texas: { sums: 'Sums Saloon', words: 'Word Ranch', castle: 'Fort Lone Star' }, spain: { sums: 'Casa de Sumas', words: 'Casa de Palabras', castle: 'El Castillo' }, ice: { castle: 'Ice Palace' }, jungle: { castle: 'Jungle Temple' }, volcano: { castle: 'Dragon Castle' } };
   var CASTLE_STAGES = ['🚪 The Gate', '🗼 The Tall Tower', '💎 The Treasure Room'];
@@ -134,14 +134,14 @@
     IS.inside = { room: R, p: p, i: 0, right: 0, n: R.big ? 12 : 8, t0: IS.t, left: R.big ? 150 : 90, full: R.big ? 150 : 90, q: null, opts: null, lock: false, coins: 0 };
     p.vx = p.vz = 0;
     isleSfx('', [[523, 523, 0.1, 'triangle', 0.06], [659, 659, 0.1, 'triangle', 0.06, 0.1], [784, 784, 0.16, 'triangle', 0.06, 0.2]]);
-    speakAs(K.say, 'guide');
+    speakAs(K.say, K.voice || 'guide');
     roomNext();
   }
   function roomNext(){
     var S = IS.inside; if (!S) return;
     if (S.i >= S.n){ roomEnd(); return; }
     S.q = roomQ(); S.opts = S.q.opts ? S.q.opts.slice() : chatOpts(S.q); S.lock = false;
-    if (S.i > 0) speakAs(S.q.say || S.q.show, 'guide');
+    if (S.i > 0) speakAs(S.q.say || S.q.show, ROOM_KINDS[S.room.k].voice || 'guide');
     roomPaint();
   }
   function roomPaint(msg, good){
@@ -182,7 +182,7 @@
     S.done = true;
     if (S.room.big && S.right >= 10){ S.coins += 30; earn(S.p, 30, 50); var LK = IS.look[S.p.id]; if (LK){ LK.wear = Object.assign({}, LK.wear, { hat: 'crown' }); IS.net.dirty = true; } jingle(true); isleSfx('boom'); }
     else if (!S.room.big && S.right === S.n){ S.coins += 10; earn(S.p, 10, 20); jingle(true); } else jingle(false);
-    speakAs(S.right === S.n ? 'Amazing! All ' + S.n + ' right! Here is a bonus!' : 'Well done! You got ' + S.right + ' out of ' + S.n + '!', 'guide');
+    speakAs(S.right === S.n ? 'Amazing! All ' + S.n + ' right! Here is a bonus!' : 'Well done! You got ' + S.right + ' out of ' + S.n + '!', ROOM_KINDS[S.room.k].voice || 'guide');
     roomPaint();
   }
   function roomLeave(){

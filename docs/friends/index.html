@@ -5547,18 +5547,26 @@ function APP(boot){
   /* The new look's people (Quaternius, CC0 – models/LICENSES.txt): each player is a proper animated person. */
   var HD_PEOPLE = { harry: 'Casual2_Male', effie: 'Casual_Female', marni: 'Casual2_Female', josie: 'Casual3_Female', alfie: 'Casual3_Male', emily: 'Worker_Female' };
   Object.keys(HD_PEOPLE).forEach(function(k){ HD_MODELS[HD_PEOPLE[k]] = { url: 'models/' + HD_PEOPLE[k] + '.glb', h: 1.7 }; });
+  var HDA = {};      /* each player's animation clock */
   function hdReady(name){ if (!HD || !HD_MODELS[name]) return false; var M = hdModelGet(name); return M.ready; }
   /* A player as a 3D person, running, jumping and rolling with the game. False until the model has loaded (the block one shows till then). */
   function hdPerson(p, yy, cheer, rk){
     if (!NEW3D || !HD) return false;
-    var name = HD_PEOPLE[p.id] || HD_PEOPLE[p.kid] || 'Casual_Male', sp = p.speed || 0, anim = 'Idle', t = IS.t + p.slot * 0.37;
+    var name = HD_PEOPLE[p.id] || HD_PEOPLE[p.kid] || 'Casual_Male', sp = p.speed || 0, anim = 'Idle', t, A = HDA[p.id] || (HDA[p.id] = { ph: p.slot * 0.37, last: IS.t, anim: 'Idle' }), dt = Math.max(0, Math.min(0.1, IS.t - A.last)), rate = 1;
     if (!hdReady(name)) return false;
-    if (p.trick && p.trick.k === 'roll'){ anim = 'Roll'; t = Math.min(0.99, p.trick.t / 0.5) * 0.9; }
-    else if (!p.ground && !rk){ anim = 'Jump'; t = Math.min(0.55, 0.12 + (p.air || 0) * 0.6); }
+    A.last = IS.t;
+    /* walking and running keep their own smooth clock (no jumps when the speed changes), and the switch between them
+       has a little overlap so setting off doesn't flicker between walk and run */
+    var moving = A.anim === 'Run' ? sp > 2.6 : sp > 3.4;
+    if (p.trick && p.trick.k === 'roll'){ anim = 'Roll'; }
+    else if (!p.ground && !rk){ anim = 'Jump'; }
     else if (cheer){ anim = 'Victory'; }
     else if (rk){ anim = 'Idle'; }
-    else if (sp > 3.2){ anim = 'Run'; t = IS.t * Math.min(1.3, sp / 6); }
-    else if (sp > 0.3){ anim = 'Walk'; t = IS.t * Math.max(0.6, sp / 2.5); }
+    else if (moving){ anim = 'Run'; rate = Math.min(1.3, Math.max(0.8, sp / 6)); }
+    else if (sp > (A.anim === 'Idle' ? 0.6 : 0.25)){ anim = 'Walk'; rate = Math.max(0.7, sp / 2.5); }
+    A.anim = anim; A.ph += dt * rate; t = A.ph;
+    if (anim === 'Roll') t = Math.min(0.99, p.trick.t / 0.5) * 0.9;
+    else if (anim === 'Jump') t = Math.min(0.55, 0.12 + (p.air || 0) * 0.6);
     hdModel(name, p.x, yy, p.z, p.yaw, 1, anim, t);
     return true;
   }
@@ -5855,13 +5863,13 @@ function APP(boot){
      Every island has two: one for sums and one for spelling. Inside, the island stops moving the child (the others still see
      them standing by the door), eight questions with a timer, coins for each right answer and a bonus for all eight. */
   var ROOM_KINDS = {
-    sums: { name: 'Sum Shack', icon: '🔢', host: '🦉', hostName: 'Professor Hoot', wall: '#ffe7b0', floor: '#c98d55', props: '🧮  ⏰  🪴  📐', col: [0.95, 0.55, 0.2], door: [1, 0.85, 0.3], say: 'Welcome to the Sum Shack! Eight quick sums. Ready, steady, go!' },
-    castle: { name: 'Star Castle', icon: '🏰', host: '🤴', hostName: 'King Count', wall: '#ece4d6', floor: '#9b8b74', props: '🛡️  👑  🗝️  🕯️', col: [0.78, 0.75, 0.7], door: [1, 0.82, 0.25], say: 'Welcome to my castle, brave explorer! Get through the gate, the tower and the treasure room to win my crown!' },
-    words: { name: 'Word House', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' },
-    sub: { name: 'Snowy Subtraction Hut', icon: '❄️', host: '⛄', hostName: 'Frosty', wall: '#e8f4ff', floor: '#b9d3ee', props: '❄️  🧣  ☕  🛷', col: [0.55, 0.75, 1], door: [0.75, 0.95, 1], say: 'Brrr, welcome in! Eight take-away sums. Ready, steady, go!', zone: 'snow' },
-    mult: { name: 'Mega Times Tower', icon: '✖️', host: '🤖', hostName: 'Mega Max', wall: '#efe6ff', floor: '#8a74c9', props: '🚀  🪐  ⚡  🔭', col: [0.62, 0.45, 0.95], door: [1, 0.6, 1], say: 'Welcome to the Mega Times Tower! Eight times-table sums. Go!', zone: 'mega' },
-    add: { name: 'Forest Sums Cabin', icon: '🌲', host: '🐻', hostName: 'Bramble Bear', wall: '#f3e7cf', floor: '#7f5a3a', props: '🍄  🌰  🪵  🦉', col: [0.45, 0.3, 0.18], door: [0.6, 1, 0.5], say: 'Hello, forest explorer! Eight adding sums. Off we go!', zone: 'forest' },
-    wwords: { name: 'Woodland Word Lodge', icon: '📚', host: '🦔', hostName: 'Hazel Hedgehog', wall: '#fff0d6', floor: '#b07a3a', props: '🍂  📖  🕯️  🍁', col: [0.85, 0.45, 0.15], door: [1, 0.8, 0.4], say: 'Welcome to the Word Lodge! Find the word that is spelt right.', zone: 'wood' }
+    sums: { name: 'Sum Shack', voice: 'wobble', icon: '🔢', host: '🦉', hostName: 'Professor Hoot', wall: '#ffe7b0', floor: '#c98d55', props: '🧮  ⏰  🪴  📐', col: [0.95, 0.55, 0.2], door: [1, 0.85, 0.3], say: 'Welcome to the Sum Shack! Eight quick sums. Ready, steady, go!' },
+    castle: { name: 'Star Castle', voice: 'counts', icon: '🏰', host: '🤴', hostName: 'King Count', wall: '#ece4d6', floor: '#9b8b74', props: '🛡️  👑  🗝️  🕯️', col: [0.78, 0.75, 0.7], door: [1, 0.82, 0.25], say: 'Welcome to my castle, brave explorer! Get through the gate, the tower and the treasure room to win my crown!' },
+    words: { name: 'Word House', voice: 'fox', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' },
+    sub: { name: 'Snowy Subtraction Hut', voice: 'panda', icon: '❄️', host: '⛄', hostName: 'Frosty', wall: '#e8f4ff', floor: '#b9d3ee', props: '❄️  🧣  ☕  🛷', col: [0.55, 0.75, 1], door: [0.75, 0.95, 1], say: 'Brrr, welcome in! Eight take-away sums. Ready, steady, go!', zone: 'snow' },
+    mult: { name: 'Mega Times Tower', voice: 'sprocket', icon: '✖️', host: '🤖', hostName: 'Mega Max', wall: '#efe6ff', floor: '#8a74c9', props: '🚀  🪐  ⚡  🔭', col: [0.62, 0.45, 0.95], door: [1, 0.6, 1], say: 'Welcome to the Mega Times Tower! Eight times-table sums. Go!', zone: 'mega' },
+    add: { name: 'Forest Sums Cabin', voice: 'bear', icon: '🌲', host: '🐻', hostName: 'Bramble Bear', wall: '#f3e7cf', floor: '#7f5a3a', props: '🍄  🌰  🪵  🦉', col: [0.45, 0.3, 0.18], door: [0.6, 1, 0.5], say: 'Hello, forest explorer! Eight adding sums. Off we go!', zone: 'forest' },
+    wwords: { name: 'Woodland Word Lodge', voice: 'bunny', icon: '📚', host: '🦔', hostName: 'Hazel Hedgehog', wall: '#fff0d6', floor: '#b07a3a', props: '🍂  📖  🕯️  🍁', col: [0.85, 0.45, 0.15], door: [1, 0.8, 0.4], say: 'Welcome to the Word Lodge! Find the word that is spelt right.', zone: 'wood' }
   };
   var ROOM_NAMES = { texas: { sums: 'Sums Saloon', words: 'Word Ranch', castle: 'Fort Lone Star' }, spain: { sums: 'Casa de Sumas', words: 'Casa de Palabras', castle: 'El Castillo' }, ice: { castle: 'Ice Palace' }, jungle: { castle: 'Jungle Temple' }, volcano: { castle: 'Dragon Castle' } };
   var CASTLE_STAGES = ['🚪 The Gate', '🗼 The Tall Tower', '💎 The Treasure Room'];
@@ -5987,14 +5995,14 @@ function APP(boot){
     IS.inside = { room: R, p: p, i: 0, right: 0, n: R.big ? 12 : 8, t0: IS.t, left: R.big ? 150 : 90, full: R.big ? 150 : 90, q: null, opts: null, lock: false, coins: 0 };
     p.vx = p.vz = 0;
     isleSfx('', [[523, 523, 0.1, 'triangle', 0.06], [659, 659, 0.1, 'triangle', 0.06, 0.1], [784, 784, 0.16, 'triangle', 0.06, 0.2]]);
-    speakAs(K.say, 'guide');
+    speakAs(K.say, K.voice || 'guide');
     roomNext();
   }
   function roomNext(){
     var S = IS.inside; if (!S) return;
     if (S.i >= S.n){ roomEnd(); return; }
     S.q = roomQ(); S.opts = S.q.opts ? S.q.opts.slice() : chatOpts(S.q); S.lock = false;
-    if (S.i > 0) speakAs(S.q.say || S.q.show, 'guide');
+    if (S.i > 0) speakAs(S.q.say || S.q.show, ROOM_KINDS[S.room.k].voice || 'guide');
     roomPaint();
   }
   function roomPaint(msg, good){
@@ -6035,7 +6043,7 @@ function APP(boot){
     S.done = true;
     if (S.room.big && S.right >= 10){ S.coins += 30; earn(S.p, 30, 50); var LK = IS.look[S.p.id]; if (LK){ LK.wear = Object.assign({}, LK.wear, { hat: 'crown' }); IS.net.dirty = true; } jingle(true); isleSfx('boom'); }
     else if (!S.room.big && S.right === S.n){ S.coins += 10; earn(S.p, 10, 20); jingle(true); } else jingle(false);
-    speakAs(S.right === S.n ? 'Amazing! All ' + S.n + ' right! Here is a bonus!' : 'Well done! You got ' + S.right + ' out of ' + S.n + '!', 'guide');
+    speakAs(S.right === S.n ? 'Amazing! All ' + S.n + ' right! Here is a bonus!' : 'Well done! You got ' + S.right + ' out of ' + S.n + '!', ROOM_KINDS[S.room.k].voice || 'guide');
     roomPaint();
   }
   function roomLeave(){
@@ -6669,7 +6677,7 @@ function APP(boot){
     x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch || (HD && NEW3D ? 0.3 : IPITCH); if (!(HD && NEW3D)){ x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6); }      /* look a little ahead, the way the camera faces */
     d = (n > 1 ? Math.max(14.5, Math.min(40, 12.5 + sep * 0.95)) : 12.5) * (IS.zoom || 1);
     if (HD && NEW3D) d = (n > 1 ? Math.max(9, Math.min(30, 8 + sep * 0.8)) : 7.2) * (IS.zoom || 1);      /* the new look: close behind the player */
-    if (IS.fired){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
+    if (IS.fired && IS.t < (IS.endAt || 0)){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
     if (asp < 1.15) d *= 1.15 / Math.max(0.5, asp);
     if (!C){ C = IS.cam = { x: x, y: y, z: z, d: d }; k = 1; }
     C.x += (x - C.x) * k; C.y += (y - C.y) * k * 0.6; C.z += (z - C.z) * k; C.d += (d - C.d) * k * 0.7;
@@ -7238,7 +7246,7 @@ function APP(boot){
     }
     if (!g.bridge && g.players.length > 1 && (g.pad[0] !== g.pad[1])){ if (!IS.padT) IS.padT = t; else if (t - IS.padT > 1.2 && t >= (IS.padSay || 0)){ IS.padSay = t + 5; isleToast('You both need a yellow square!', 3); } } else IS.padT = 0;
     isleHud();
-    if (IS.endAt && t >= IS.endAt) isleFinish();
+    if (IS.endAt && t >= IS.endAt && !IS.afterLit){ IS.afterLit = true; isleToast('⭐ Keep exploring! Tap × when you’ve finished', 5); }      /* back to the player: the game carries on after the tree is lit */
   }
   function isleLoop(now){
     var dt, q;
@@ -7432,7 +7440,9 @@ function APP(boot){
   };
   var THANKS = ['Ooh, {item}! Thank you so much, {name}!', 'For me? {item}! You’re the kindest, {name}!', 'Yummy! I love {item}! Thank you!', 'Wow, {item}! You’re a super friend, {name}!'];
   function speakAs(text, who, done){ var clean = text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(); if (V.sound && clean) say(clean, who, done); else if (done) setTimeout(done, 700 + text.length * 55); }
-  function voiceOf(p){ var L = IS.look[p.id] || {}; return L.skin || L.base || p.kid; }
+  /* each child speaks with their own voice – a girl's voice for the girls, a boy's for the boys – whatever character they've picked */
+  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1 };
+  function voiceOf(p){ var L = IS.look[p.id] || {}; return OWN_VOICE[p.id] ? p.id : L.skin || L.base || p.kid; }
   function whatOf(p){ var L = IS.look[p.id] || {}; return L.skin ? ANIMALS[L.skin].name.toLowerCase() : (L.base || p.kid) === 'harry' ? 'reindeer' : 'snow fairy'; }
   function fill(s, p){ return s.replace(/\{name\}/g, nameOf(p)).replace(/\{what\}/g, whatOf(p)); }
   function kidSay(p, text, send, done){

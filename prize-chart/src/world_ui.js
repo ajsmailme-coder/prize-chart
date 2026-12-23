@@ -806,7 +806,7 @@
     x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch || (HD && NEW3D ? 0.3 : IPITCH); if (!(HD && NEW3D)){ x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6); }      /* look a little ahead, the way the camera faces */
     d = (n > 1 ? Math.max(14.5, Math.min(40, 12.5 + sep * 0.95)) : 12.5) * (IS.zoom || 1);
     if (HD && NEW3D) d = (n > 1 ? Math.max(9, Math.min(30, 8 + sep * 0.8)) : 7.2) * (IS.zoom || 1);      /* the new look: close behind the player */
-    if (IS.fired){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
+    if (IS.fired && IS.t < (IS.endAt || 0)){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
     if (asp < 1.15) d *= 1.15 / Math.max(0.5, asp);
     if (!C){ C = IS.cam = { x: x, y: y, z: z, d: d }; k = 1; }
     C.x += (x - C.x) * k; C.y += (y - C.y) * k * 0.6; C.z += (z - C.z) * k; C.d += (d - C.d) * k * 0.7;
@@ -1375,7 +1375,7 @@
     }
     if (!g.bridge && g.players.length > 1 && (g.pad[0] !== g.pad[1])){ if (!IS.padT) IS.padT = t; else if (t - IS.padT > 1.2 && t >= (IS.padSay || 0)){ IS.padSay = t + 5; isleToast('You both need a yellow square!', 3); } } else IS.padT = 0;
     isleHud();
-    if (IS.endAt && t >= IS.endAt) isleFinish();
+    if (IS.endAt && t >= IS.endAt && !IS.afterLit){ IS.afterLit = true; isleToast('⭐ Keep exploring! Tap × when you’ve finished', 5); }      /* back to the player: the game carries on after the tree is lit */
   }
   function isleLoop(now){
     var dt, q;
@@ -1569,7 +1569,9 @@
   };
   var THANKS = ['Ooh, {item}! Thank you so much, {name}!', 'For me? {item}! You’re the kindest, {name}!', 'Yummy! I love {item}! Thank you!', 'Wow, {item}! You’re a super friend, {name}!'];
   function speakAs(text, who, done){ var clean = text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(); if (V.sound && clean) say(clean, who, done); else if (done) setTimeout(done, 700 + text.length * 55); }
-  function voiceOf(p){ var L = IS.look[p.id] || {}; return L.skin || L.base || p.kid; }
+  /* each child speaks with their own voice – a girl's voice for the girls, a boy's for the boys – whatever character they've picked */
+  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1 };
+  function voiceOf(p){ var L = IS.look[p.id] || {}; return OWN_VOICE[p.id] ? p.id : L.skin || L.base || p.kid; }
   function whatOf(p){ var L = IS.look[p.id] || {}; return L.skin ? ANIMALS[L.skin].name.toLowerCase() : (L.base || p.kid) === 'harry' ? 'reindeer' : 'snow fairy'; }
   function fill(s, p){ return s.replace(/\{name\}/g, nameOf(p)).replace(/\{what\}/g, whatOf(p)); }
   function kidSay(p, text, send, done){
