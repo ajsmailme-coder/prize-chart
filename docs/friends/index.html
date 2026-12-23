@@ -2522,6 +2522,7 @@ function APP(boot){
     function bigLand(cx, cz, h){
       var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (118 + 4 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (120 + 4 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
       if (h >= 0) return h;
+      if (onTiles(cx, cz)) return 1;
       if (e >= 1) return zoneLand(cx, cz, h);
       var rr = riverR(cx, cz);
       if (rr < RIVER.r1 + 2.5){ if (rr < RIVER.r0 - 2) return 1; if (rr < RIVER.r0 - 1) return 0.4; if (rr < RIVER.r0) return -0.1; if (rr < RIVER.r1) return -0.6; if (rr < RIVER.r1 + 1) return -0.1; if (rr < RIVER.r1 + 2) return 0.4; return 1; }
@@ -2551,8 +2552,12 @@ function APP(boot){
       return best;
     }
     function onBridge(cx, cz){ var ax = Math.abs(cx), az = Math.abs(cz); return (az < 4 && ax > 100 && ax < 170) || (ax < 4 && az > 100 && az < 170); }
+    /* Stepping tiles across the water to Wonderland (south-east): jump from tile to tile; a splash puts you back on the last one. */
+    function onTiles(cx, cz){ var ix = Math.round((cx - 95) / 2), iz = Math.round((cz - 95) / 2); if (ix < 0 || iz < 0 || ix > 18 || iz > 18) return false; return ix % 3 < 2 && iz % 3 < 2 && Math.floor(ix / 3) === Math.floor(iz / 3); }
+    var WONDER = { x: 152, z: 152 };
     function zoneLand(cx, cz, h){
       var ei = superE(cx, cz, 150, 150), eo = outerE(cx, cz), hh;
+      if (onTiles(cx, cz)) return 1;
       if (onBridge(cx, cz) && ei < 1.35) return (Math.abs(cx) < 4 ? Math.abs(cx) : Math.abs(cz)) < 3.2 ? 1 : 0.4;
       if (ei < 1 || eo >= 1) return h;
       if (ei < 1.12 || eo > 0.86) return 0.4;                                                       /* beaches */
@@ -3395,7 +3400,7 @@ function APP(boot){
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
-      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, onBridge: onBridge, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
+      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, onBridge: onBridge, onTiles: onTiles, WONDER: WONDER, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();
 
@@ -4732,7 +4737,19 @@ function APP(boot){
   }
   /* ---------- seamless shapes for the scenery: the same round pieces, baked into the ground mesh or drawn each frame ---------- */
   var PRIM = null;
-  function prims(){ if (!PRIM) PRIM = { sph: primSphere(12, 8, false), cyl: primCyl(10), cone: primCone(9), rock: primSphere(7, 5, true), box: (function(){ var F = [[0, 1, 0, -1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, -1], [0, -1, 0, -1, -1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1], [0, 0, 1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1], [0, 0, -1, 1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1], [1, 0, 0, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1], [-1, 0, 0, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1]], o = [], i, j, k, q = [0, 1, 2, 0, 2, 3]; for (i = 0; i < 6; i++) for (j = 0; j < 6; j++){ k = 3 + q[j] * 3; o.push(F[i][k] * 0.5, F[i][k + 1] * 0.5, F[i][k + 2] * 0.5, F[i][0], F[i][1], F[i][2]); } return o; })() }; return PRIM; }
+  function prims(){ if (!PRIM && NEW3D) PRIM = { sph: primSphere(20, 13, false), cyl: primCyl(18), cone: primCone(16), rock: primSphere(9, 6, true), box: primRoundBox(0.09) };      /* the new look: smoother shapes and softly rounded boxes */
+    if (!PRIM) PRIM = { sph: primSphere(12, 8, false), cyl: primCyl(10), cone: primCone(9), rock: primSphere(7, 5, true), box: (function(){ var F = [[0, 1, 0, -1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, -1], [0, -1, 0, -1, -1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1], [0, 0, 1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1], [0, 0, -1, 1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1], [1, 0, 0, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1], [-1, 0, 0, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1]], o = [], i, j, k, q = [0, 1, 2, 0, 2, 3]; for (i = 0; i < 6; i++) for (j = 0; j < 6; j++){ k = 3 + q[j] * 3; o.push(F[i][k] * 0.5, F[i][k + 1] * 0.5, F[i][k + 2] * 0.5, F[i][0], F[i][1], F[i][2]); } return o; })() }; return PRIM; }
+  /* A unit box with softly rounded edges and corners (position + normal), for the new look. */
+  function primRoundBox(r){
+    var out = [], G = [-0.5, -0.5 + r * 0.38, -0.5 + r, 0.5 - r, 0.5 - r * 0.38, 0.5], F = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
+    function pt(ax, sg, u, v){ var p = [0, 0, 0], a1 = (ax + 1) % 3, a2 = (ax + 2) % 3; p[ax] = 0.5 * sg; p[a1] = u; p[a2] = v * sg;
+      var q = p.map(function(c){ return Math.max(-0.5 + r, Math.min(0.5 - r, c)); }), d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], l = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1;
+      d = [d[0] / l, d[1] / l, d[2] / l]; return [q[0] + d[0] * r, q[1] + d[1] * r, q[2] + d[2] * r, d[0], d[1], d[2]]; }
+    F.forEach(function(f){ var i, j; for (i = 0; i < 5; i++) for (j = 0; j < 5; j++){
+      var a = pt(f[0], f[1], G[i], G[j]), b = pt(f[0], f[1], G[i + 1], G[j]), c = pt(f[0], f[1], G[i + 1], G[j + 1]), d2 = pt(f[0], f[1], G[i], G[j + 1]);
+      [a, b, c, a, c, d2].forEach(function(q){ out.push.apply(out, q); }); } });
+    return out;
+  }
   /* Puts one shape into a vertex list (position, normal, colour). top: a colour for faces that point up (snow on top). */
   function meshPut(v, kind, x, y, z, sx, sy, sz, yaw, col, top, tilt){
     var a = prims()[kind], cs = Math.cos(yaw || 0), sn = Math.sin(yaw || 0), ct = Math.cos(tilt || 0), st = Math.sin(tilt || 0), i, px, py, pz, nx, ny, nz, c, t;
@@ -5495,8 +5512,11 @@ function APP(boot){
     sc.add(sun); sc.add(sun.target);
     sc.fog = new T.Fog(new T.Color().setRGB(P.fog[0], P.fog[1], P.fog[2], T.SRGBColorSpace), 60, 220);
     /* the five shapes the game draws with, the same sizes as before */
-    geos = [new T.BoxGeometry(1, 1, 1), new T.SphereGeometry(0.5, 28, 18), new T.CylinderGeometry(0.5, 0.5, 1, 24), new T.ConeGeometry(0.5, 1, 20), new T.IcosahedronGeometry(0.5, 1)];
+    var boxG = new T.BoxGeometry(1, 1, 1);
+    if (NEW3D){ var pb = prims().box, bp = [], bn = [], bi; for (bi = 0; bi < pb.length; bi += 6){ bp.push(pb[bi], pb[bi + 1], pb[bi + 2]); bn.push(pb[bi + 3], pb[bi + 4], pb[bi + 5]); } boxG = new T.BufferGeometry(); boxG.setAttribute('position', new T.Float32BufferAttribute(bp, 3)); boxG.setAttribute('normal', new T.Float32BufferAttribute(bn, 3)); }      /* softly rounded boxes in the new look */
+    geos = [boxG, new T.SphereGeometry(0.5, 28, 18), new T.CylinderGeometry(0.5, 0.5, 1, 24), new T.ConeGeometry(0.5, 1, 20), new T.IcosahedronGeometry(0.5, 1)];
     mats = geos.map(function(g, i){ return new T.MeshStandardMaterial({ roughness: i === 4 ? 0.95 : 0.62, metalness: 0, flatShading: i === 4 }); });
+    if (NEW3D) mats.forEach(function(m){ hdSurface(m); });      /* a gentle painted texture on every shape */
     HD = { T: T, r: r, sc: sc, sun: sun, sunDir: sunDir, cam: new T.PerspectiveCamera(IFOV * 180 / Math.PI, 1, 0.4, 2500), canvas: hc, geos: geos, inst: [], glow: [], pool: [], used: 0, land: null, sea: null, labels: null, w: 0, h: 0, models: {}, live: {}, color: new T.Color(), m4: new T.Matrix4() };
     for (k = 0; k < 5; k++){
       var im = new T.InstancedMesh(geos[k], mats[k], IB.max); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
@@ -5691,6 +5711,15 @@ function APP(boot){
   function hdCottages(fx, fz){
     HD.cot = HD.cot || {};
     (IS.rooms || []).forEach(function(R, i){ if (R.big) return; var key = R.k + i, G = HD.cot[key] || (HD.cot[key] = hdCottage(R)); G.visible = Math.abs(R.x - fx) < 120 && Math.abs(R.z - fz) < 120; });
+  }
+  /* Things in the world: a faint, fine painted texture so plain colours look hand-made rather than plastic. */
+  function hdSurface(mat){
+    mat.onBeforeCompile = function(sh){
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp2 = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp2;\nfloat hn2(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat vn2(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hn2(i), hn2(i + vec3(1,0,0)), f.x), mix(hn2(i + vec3(0,1,0)), hn2(i + vec3(1,1,0)), f.x), f.y), mix(mix(hn2(i + vec3(0,0,1)), hn2(i + vec3(1,0,1)), f.x), mix(hn2(i + vec3(0,1,1)), hn2(i + vec3(1,1,1)), f.x), f.y), f.z); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat sn2 = vn2(vWp2 * 2.3) * 0.6 + vn2(vWp2 * 7.0) * 0.4; diffuseColor.rgb *= 0.9 + sn2 * 0.16;');
+    };
+    mat.needsUpdate = true;
   }
   /* The ground: soft painted patches of light and shade, so big fields aren't one flat colour. */
   function hdGroundPaint(mat){
@@ -6103,6 +6132,7 @@ function APP(boot){
   }
   function roomClear(x, z){ var w = HD && NEW3D ? 9 : 5.5, b = HD && NEW3D ? 8 : 4.5, f = HD && NEW3D ? 10 : 6; return (IS.rooms || []).some(function(R){ return R.big ? (Math.abs(x - R.x) < 13 && z > R.z - 11 && z < R.z + 14) : (Math.abs(x - R.x) < w && z > R.z - b && z < R.z + f); }); }
   function roomsDraw(fx, fz){
+    questDraw(fx, fz);
     (IS.chests || []).forEach(function(c){ if (Math.abs(c.x - fx) > 45 || Math.abs(c.z - fz) > 45) return; var y = c.y, w = [0.55, 0.34, 0.16], gd = [1, 0.8, 0.22];
       igCube(c.x, y + 0.45, c.z, 1.4, 0.9, 0.9, w); igCube(c.x, y + 0.92, c.z, 1.46, 0.12, 0.96, gd);
       if (c.open){ igPush(); igT(c.x, y + 0.95, c.z - 0.45); igRX(-1.1); igCube(0, 0.25, 0.45, 1.4, 0.5, 0.9, w); igPop(); }
@@ -6163,6 +6193,7 @@ function APP(boot){
   }
   /* Saying which land you've walked into. */
   function zoneStep(){
+    questStep();
     var p = IS.g.players[0], Z;
     if (!p || !p.local || !ISLE.zoneOf) return;
     Z = ISLE.zoneOf(p.x, p.z); Z = Z ? Z.id : '';
@@ -6243,6 +6274,63 @@ function APP(boot){
     S.left -= dt; b = $('isle-room-time'); if (b) b.style.width = Math.max(0, S.left / S.full * 100) + '%';
     if (S.left <= 0){ S.n = Math.max(1, S.i); roomEnd(); }
   }
+
+  /* ---------- Quests: little routes to follow (Adam, Dec 2026: "make it to the castle to meet the Wizard", "jump across the tiles to Wonderland") ----------
+     A character gives you a quest out loud; a trail of golden sparkles shows the way; at the end there's a cheer and coins. */
+  function questList(){
+    var R = IS.rooms || [], first = function(k){ return R.filter(function(q){ return q.k === k; })[0]; }, out = [], c = first('castle');
+    if (c) out.push({ id: 'castle', icon: '🏰', say: 'Can you make it to the Star Castle? I’ll meet you there!', done: 'You made it to the castle! Well done!', to: [c.x, c.z + 12], wiz: true });
+    if (ISLE.WONDER) out.push({ id: 'tiles', icon: '🌈', say: 'Jump across the stepping tiles to Wonderland! Don’t fall in the water!', done: 'You made it to Wonderland! Amazing jumping!', via: [[90, 90], [97, 97]], to: [ISLE.WONDER.x, ISLE.WONDER.z], coins: 25 });
+    [['sub', '⛄', 'Follow the sparkles to Frosty’s hut in the snow!', 'You found Frosty’s hut!'], ['add', '🐻', 'Can you find Bramble Bear’s cabin in the Maths Forest?', 'You found Bramble Bear’s cabin!'],
+     ['mult', '🤖', 'Race to the Mega Times Tower in Megaland!', 'You reached the Mega Times Tower!'], ['wwords', '🦔', 'Walk to Hazel’s Word Lodge in the woods!', 'You found the Word Lodge!']].forEach(function(q){
+      var h = first(q[0]); if (h){ var d = Math.hypot(h.x, h.z) || 1; out.push({ id: q[0], icon: q[1], say: q[2], done: q[3], via: [[h.x / d * 60, h.z / d * 60], [h.x / d * 175, h.z / d * 175]], to: [h.x, h.z + 6] }); } });
+    return out;
+  }
+  function questStart(p, who){
+    var L = questList(), done = IS.questsDone || (IS.questsDone = {}), Q = L.filter(function(q){ return !done[q.id]; })[0] || L[Math.floor(Math.random() * L.length)];
+    if (!Q || !p) return;
+    var pts = [[p.x, p.z]].concat(Q.via || []).concat([Q.to]);
+    IS.quest = { q: Q, p: p, pts: pts, i: 1, t0: IS.t };
+    speakAs(Q.say, who || talker('wiz').voice); isleToast(Q.icon + ' Follow the sparkles!', 3.5); jingle(true);
+  }
+  function questStep(){
+    var S = IS.quest, p, tx, tz;
+    if (!S || !S.p) return;
+    p = S.p; tx = S.pts[S.i][0]; tz = S.pts[S.i][1];
+    if ((p.x - tx) * (p.x - tx) + (p.z - tz) * (p.z - tz) < (S.i === S.pts.length - 1 ? 30 : 64)){
+      if (S.i < S.pts.length - 1){ S.i++; isleSfx('coin'); return; }
+      IS.quest = null; (IS.questsDone = IS.questsDone || {})[S.q.id] = true;
+      if (S.q.wiz && IS.wiz){ IS.wiz.x = p.x + 2.2; IS.wiz.z = p.z + 1.5; IS.wiz.y = ISLE.groundAt(IS.wiz.x, IS.wiz.z); IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t + 20; isleConfetti(IS.wiz.x, IS.wiz.y + 2, IS.wiz.z, 40); }
+      isleConfetti(p.x, p.y + 2.5, p.z, 110); isleSfx('boom'); jingle(true); p.emo = { k: 'party', t: 0, icon: '🎉' };
+      earn(p, S.q.coins || 15, 0, S.q.icon + ' Quest done'); isleToast(S.q.icon + ' Quest done! +' + (S.q.coins || 15) + ' coins', 3.5);
+      speakAs(S.q.done, S.q.wiz ? talker('wiz').voice : 'guide');
+    }
+  }
+  /* The trail: golden sparkles every few steps from you to the next stop, and a glowing ring at the end. */
+  function questDraw(fx, fz){
+    var S = IS.quest, t = IS.t, i, a, b, n, k, x, z, y, d, pts;
+    if (S && S.p){
+      pts = [[S.p.x, S.p.z]].concat(S.pts.slice(S.i));
+      for (i = 0; i < pts.length - 1 && i < 3; i++){
+        a = pts[i]; b = pts[i + 1]; d = Math.hypot(b[0] - a[0], b[1] - a[1]); n = Math.min(26, Math.floor(d / 2.6));
+        for (k = 1; k <= n; k++){ x = a[0] + (b[0] - a[0]) * k / (n + 1); z = a[1] + (b[1] - a[1]) * k / (n + 1); if ((x - fx) * (x - fx) + (z - fz) * (z - fz) > 3600) continue;
+          y = Math.max(ISLE.groundAt(x, z), 1) + 0.55 + Math.sin(t * 3 + k * 0.7) * 0.15; var s = 0.32 + 0.1 * Math.sin(t * 5 - k);
+          igSph(x, y, z, s, s, s, [1, 0.84, 0.3], 1); }
+      }
+      b = S.pts[S.pts.length - 1]; y = Math.max(ISLE.groundAt(b[0], b[1]), 1);
+      if ((b[0] - fx) * (b[0] - fx) + (b[1] - fz) * (b[1] - fz) < 6400) for (k = 0; k < 14; k++){ a = k / 14 * 6.283 + t * 0.8; igSph(b[0] + Math.cos(a) * 2.6, y + 0.4, b[1] + Math.sin(a) * 2.6, 0.34, 0.34, 0.34, [1, 0.9, 0.4], 1); }
+    }
+    /* Wonderland: a rainbow, giant spotty mushrooms and sparkles */
+    var W = ISLE.WONDER; if (!W || (W.x - fx) * (W.x - fx) + (W.z - fz) * (W.z - fz) > 110 * 110) return;
+    var gy = ISLE.groundAt(W.x, W.z), RB = [[1, 0.3, 0.3], [1, 0.6, 0.2], [1, 0.9, 0.3], [0.4, 0.85, 0.4], [0.3, 0.6, 1], [0.6, 0.4, 0.95]];
+    RB.forEach(function(c, j){ var r = 11 - j * 0.9; for (k = 0; k <= 24; k++){ var an = k / 24 * Math.PI; igSph(W.x + Math.cos(an) * r, gy + Math.sin(an) * r, W.z - 6, 0.95, 0.95, 0.95, c, 0.25); } });
+    [[-8, 4, 1.6, [0.95, 0.25, 0.3]], [7, 5, 2, [0.95, 0.45, 0.8]], [-4, -9, 1.3, [1, 0.6, 0.2]], [9, -6, 1.7, [0.55, 0.35, 0.95]], [0, 10, 1.2, [0.95, 0.25, 0.3]]].forEach(function(m){
+      var mx = W.x + m[0], mz = W.z + m[1], my = ISLE.groundAt(mx, mz), s = m[2];
+      igCyl(mx, my + 1.4 * s, mz, 0.8 * s, 2.8 * s, 0.8 * s, [0.98, 0.94, 0.86]); igSph(mx, my + 3 * s, mz, 3.4 * s, 1.7 * s, 3.4 * s, m[3]);
+      for (k = 0; k < 6; k++){ var an2 = k * 1.05; igSph(mx + Math.cos(an2) * 1.2 * s, my + 3.55 * s, mz + Math.sin(an2) * 1.2 * s, 0.4 * s, 0.22 * s, 0.4 * s, [1, 1, 1]); } });
+    for (k = 0; k < 20; k++){ var a3 = k * 2.4 + t * 0.4, r3 = 3 + (k % 5) * 2.4; igSph(W.x + Math.cos(a3) * r3, gy + 1 + ((k * 7 + t * 2) % 6), W.z + Math.sin(a3) * r3, 0.18, 0.18, 0.18, RB[k % 6], 1); }
+  }
+
   /* ---------- logins and the island leaderboard ----------
      Each player logs in with their name and their age. The leaderboard counts coins won, maths answered right and language
      words learned, for all six players, kept in the database (only these totals). Taking the top spot sets off fireworks. */
@@ -6349,6 +6437,7 @@ function APP(boot){
       if (h2 < 0) return h2 > -1 ? mul(P.shore, 0.82) : mul(P.shore, 0.7);
       cx = cx2; cz = cz2; h = h2;
       if (ISLE.onBridge(cx2, cz2) && h2 >= 1 && cx2 * cx2 + cz2 * cz2 > 100 * 100) return P.path;      /* the long bridges out to the four lands */
+      if (ISLE.onTiles && ISLE.onTiles(cx2, cz2)) return [[1, 0.45, 0.45], [1, 0.75, 0.3], [1, 0.92, 0.4], [0.5, 0.88, 0.5], [0.45, 0.7, 1], [0.75, 0.55, 1]][Math.floor((Math.round((cx2 - 95) / 2)) / 3) % 6];      /* the rainbow stepping tiles */
       var ZN = ISLE.zoneOf(cx2, cz2);
       if (ZN){ c3 = ZONE_GROUND[ZN.id]; if (h2 < 0.5) return ZN.id === 'snow' ? [0.86, 0.92, 1] : P.shore; if (h2 >= 2) return mul(c3, ZN.id === 'snow' ? 1.02 : 0.9); return mul(c3, 0.96 + ((i2 * 7 + j2 * 13) % 5) * 0.015); }
       if (ISLE.spain()){ c3 = txOn() ? texasCellColour(cx2, cz2, h2) : spainCellColour(cx2, cz2, h2); if (c3) return c3; }
@@ -6396,6 +6485,7 @@ function APP(boot){
       else if (o.t === 'gift'){
         col = [[0.9, 0.28, 0.3], [0.14, 0.28, 1], [1, 0.78, 0.24], [0.05, 0.65, 0.63]][o.c || 0];
         box(o.x, y + 0.3 * s, o.z, 0.92 * s, 0.6 * s, 0.92 * s, col, null, yaw * 0.3); box(o.x, y + 0.31 * s, o.z, 0.96 * s, 0.62 * s, 0.2 * s, [1, 1, 1], null, yaw * 0.3); box(o.x, y + 0.31 * s, o.z, 0.2 * s, 0.62 * s, 0.96 * s, [1, 1, 1], null, yaw * 0.3);
+        if (NEW3D){ meshPut(v, 'sph', o.x - 0.15 * s, y + 0.68 * s, o.z, 0.3 * s, 0.18 * s, 0.16 * s, yaw * 0.3, [1, 1, 1], null, 0.5); meshPut(v, 'sph', o.x + 0.15 * s, y + 0.68 * s, o.z, 0.3 * s, 0.18 * s, 0.16 * s, yaw * 0.3, [1, 1, 1], null, -0.5); meshPut(v, 'sph', o.x, y + 0.64 * s, o.z, 0.13 * s, 0.11 * s, 0.13 * s, 0, [0.95, 0.95, 0.95]); }      /* a bow on top */
       } else if (o.t === 'house'){
         houseShape(function(k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10){ meshPut(v, k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10); }, (Math.abs(Math.round(o.x * 7 + o.z * 3))) % 9, o.x, y, o.z, null, 0);
       } else if (o.t === 'house_old'){
@@ -6716,10 +6806,13 @@ function APP(boot){
     var y = ISLE.groundAt(x, z), t = IS.t, white = [1, 1, 1], dark = [0.1, 0.1, 0.18];
     if (k <= 0.01 || out >= 1) return;
     igPush(); igT(x + shake, y - out * 3.2, z); igRZ(Math.sin(t * 2 + x) * 0.03); igS(k, k, k);
-    igCube(0, 0.55, 0, 1.36, 1.1, 1.26, white); igCube(0, 1.5, 0, 1.04, 0.86, 0.98, white); igCube(0, 2.26, 0, 0.76, 0.72, 0.74, white);
-    igCube(0, 1.96, 0, 1.1, 0.16, 1.04, scarf); igCube(0.3, 1.74, 0.5, 0.2, 0.36, 0.08, scarf);
-    igCube(-0.17, 2.36, 0.375, 0.1, 0.1, 0.03, dark); igCube(0.17, 2.36, 0.375, 0.1, 0.1, 0.03, dark); igCube(0, 2.22, 0.5, 0.12, 0.12, 0.28, [1, 0.55, 0.12]);
-    igCube(0, 2.66, 0, 0.9, 0.08, 0.86, dark); igCube(0, 2.9, 0, 0.56, 0.42, 0.54, dark);
+    /* round snowballs, a knitted scarf, coal eyes and buttons, a carrot nose and a top hat */
+    igSph(0, 0.62, 0, 1.5, 1.3, 1.45, white); igSph(0, 1.62, 0, 1.12, 1.0, 1.08, white); igSph(0, 2.42, 0, 0.84, 0.8, 0.82, white);
+    igCyl(0, 2.03, 0, 0.98, 0.2, 0.96, scarf); igCube(0.3, 1.78, 0.46, 0.22, 0.46, 0.08, scarf);
+    igSph(-0.17, 2.52, 0.37, 0.11, 0.11, 0.06, dark); igSph(0.17, 2.52, 0.37, 0.11, 0.11, 0.06, dark);
+    igPush(); igT(0, 2.4, 0.42); igRX(Math.PI / 2); igCone(0, 0.18, 0, 0.13, 0.38, 0.13, [1, 0.5, 0.1]); igPop();
+    igSph(0, 1.75, 0.54, 0.1, 0.1, 0.05, dark); igSph(0, 1.5, 0.56, 0.1, 0.1, 0.05, dark);
+    igCyl(0, 2.8, 0, 0.95, 0.07, 0.95, dark); igCyl(0, 3.06, 0, 0.58, 0.48, 0.58, dark); igCyl(0, 2.88, 0, 0.6, 0.09, 0.6, [0.85, 0.2, 0.25]);
     igPush(); igT(-0.62, 1.6, 0); igRZ(0.7); igT(-0.3, 0, 0); igS(0.66, 0.09, 0.09); igBox([0.45, 0.28, 0.14]); igPop();
     igPush(); igT(0.62, 1.6, 0); igRZ(-0.7); igT(0.3, 0, 0); igS(0.66, 0.09, 0.09); igBox([0.45, 0.28, 0.14]); igPop();
     igCube(0, 1.12, 0.68, 1.42, 1.24, 0.1, [0.14, 0.28, 1]);
@@ -7694,7 +7787,7 @@ function APP(boot){
     IS.chat = { key: key, slot: slot, line: '', busy: false, step: 'menu', q: null, opts: null };
     IS.met[key] = IS.t;
     if (/^n\d$/.test(key)){ T = BOT_TALK[BOTS[+key.slice(1)].id]; line(key, again ? fill(pickNew(AGAIN, 'again'), p) : fill(T.greet[Math.floor(Math.random() * T.greet.length)], p)); }
-    else if (key === 'wiz') line(key, again ? fill('Hello {name}! Would you like to do some sums?', p) : fill('Hello {name}! I am Wizard Whizzbang. Would you like to do some sums?', p));
+    else if (key === 'wiz') line(key, again ? fill('Hello {name}!', p) : fill('Hello {name}! I am Wizard Whizzbang.', p));
     else if (LANG[key]) line(key, again ? fill(pickNew(['Ah, {name}! Again! Très bien!', 'Welcome back, {name}!', '{name}! My favourite student!'], 'langagain'), p) : fill(LANG[key].hi, p));
     else if (key.indexOf('st:') === 0){ L = talker(key); line(key, fill(pickNew(['Hello {name}! Welcome to the ' + L.name + '! What would you like?', 'Hi {name}! What can I get you today?', 'Ooh, a customer! Hello {name}! Have a look at the menu!'], 'shop'), p)); }
     else if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; petNoise(n); C0line(key, n); }
@@ -7706,15 +7799,15 @@ function APP(boot){
     else if (key.indexOf('inf:') === 0) line(key, ES_INFO[+key.slice(4)].fact);
     else if (key === 'lib') line(key, 'Shh! This is the library. Would you like a story, or some typing practice?');
     else line(key, fill('Hello {name}! Would you like to write your name on the wall?', p));
-    if (offersFor(key, p) && key !== 'wiz' && IS.chat){ IS.chat.offer = 0; line(key, IS.chat.line + ' ' + offersFor(key, p)[0][1]); }      /* say hello, then offer one thing */
+    if (offersFor(key, p) && IS.chat){ IS.chat.offer = 0; line(key, IS.chat.line + ' ' + offersFor(key, p)[0][1]); }      /* say hello, then offer one thing */
     void n;
   }
   /* Talking to a character (Adam, Dec 2026: "say words and just give them a choice"): they say one thing they could do, out loud,
      and the screen shows just a picture of it with ✅ and ❌. ❌ and they offer the next thing; after the last one they say bye. */
   function offersFor(key, p){
     var effie = p && p.kid === 'effie' && !(FR && FR.hard);
-    if (key === 'wiz') return [['hard', 'Would you like to do some sums?', '🔢'], ['lead', 'Shall I help you find a star?', '⭐'], ['words', 'How about a word game?', '🔤'], ['hardten', 'Shall we do ten wizard sums?', '🔟'], ['go', 'Shall I take you somewhere?', '🗺']];
-    if (/^n\d$/.test(key)) return [['sum', 'Shall I ask you a sum?', '🔢'], ['words', effie ? 'Can you read a word for me?' : 'Shall we play a word game?', '🔤'], ['race', 'Do you want to race me?', '🏁', 1], ['hi5', 'High five?', '✋', 1], ['ten', 'Shall we do ten sums?', '🔟'], ['joke', 'Do you want to hear a joke?', '😂']];
+    if (key === 'wiz') return [['quest', 'Would you like a quest? I’ll show you the way!', '🗺'], ['hard', 'Would you like to do some sums?', '🔢'], ['lead', 'Shall I help you find a star?', '⭐'], ['words', 'How about a word game?', '🔤'], ['hardten', 'Shall we do ten wizard sums?', '🔟'], ['go', 'Shall I take you somewhere?', '🗺']];
+    if (/^n\d$/.test(key)) return [['quest', 'Shall I give you a quest?', '🗺'], ['sum', 'Shall I ask you a sum?', '🔢'], ['words', effie ? 'Can you read a word for me?' : 'Shall we play a word game?', '🔤'], ['race', 'Do you want to race me?', '🏁', 1], ['hi5', 'High five?', '✋', 1], ['ten', 'Shall we do ten sums?', '🔟'], ['joke', 'Do you want to hear a joke?', '😂']];
     if (key && key.indexOf('inf:') === 0) return [['infq', 'Shall I ask you a question about it?', '❓'], ['inft', 'Shall I tell you again?', '🔁']];
     if (LANG[key]) return [['lq', 'Shall I quiz you?', '❓'], ['word', 'Shall I teach you a new word?', '👋'], ['count', 'Shall we count to ten?', '🔢']];
     return null;
@@ -7749,6 +7842,7 @@ function APP(boot){
     if (v === 'offno' && C && offersFor(C.key, p)){ var OL = offersFor(C.key, p); C.offer = (C.offer || 0) + 1; isleSfx('pop'); if (C.offer >= OL.length){ C.offer = 0; v = 'bye'; } else { C.busy = false; line(C.key, OL[C.offer][1]); return; } }
     if (v === 'bye' && C){ IS.byeKey = C.key; kidSay(p, 'Bye bye!', false); if (C.key === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } speakAs(pickNew(['Bye bye! See you soon!', 'Goodbye! Have fun!', 'Bye! Come back any time!'], 'bye'), talker(C.key).voice); IS.chat = null; return; }
     if (!C || C.busy) return;
+    if (v === 'quest'){ var qk = C.key; IS.byeKey = qk; IS.chat = null; if (qk === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } kidSay(p, 'Yes please!', false); questStart(p, talker(qk).voice); return; }
     if (/^pay\d$/.test(v) && C.pay){ payAnswer(p, C.opts[+v.slice(3)]); return; }
     if (v === 'tap' && C.step === 'tap'){ C.taps++; isleSfx('', [[220, 120, 0.1, 'square', 0.06]]); if (/^oak:/.test(C.key)) IS.shake[+C.key.slice(4)] = IS.t; else islePuff(p.x, p.y + 1, p.z, 5, [0.6, 0.55, 0.5], 2, 0, 0.1); if (C.taps >= 3){ C.step = 'menu'; C.onTaps(); } return; }
     if (/^a\d$/.test(v) && C.step === 'quiz' && C.after){ j = C.opts[+v.slice(1)]; C.busy = true; C.step = 'menu'; kidSay(p, String(j), false, function(){ var fn = C.after, ok = String(j) === String(C.q.num); C.after = null; if (ok){ isleSfx('yes'); earn(p, 1); mission(p, 'sums'); isleConfetti(p.x, p.y + 2, p.z, 12); } else isleSfx('no'); fn(ok); }); return; }

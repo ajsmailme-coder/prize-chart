@@ -80,6 +80,7 @@
     function bigLand(cx, cz, h){
       var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (118 + 4 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (120 + 4 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
       if (h >= 0) return h;
+      if (onTiles(cx, cz)) return 1;
       if (e >= 1) return zoneLand(cx, cz, h);
       var rr = riverR(cx, cz);
       if (rr < RIVER.r1 + 2.5){ if (rr < RIVER.r0 - 2) return 1; if (rr < RIVER.r0 - 1) return 0.4; if (rr < RIVER.r0) return -0.1; if (rr < RIVER.r1) return -0.6; if (rr < RIVER.r1 + 1) return -0.1; if (rr < RIVER.r1 + 2) return 0.4; return 1; }
@@ -109,8 +110,12 @@
       return best;
     }
     function onBridge(cx, cz){ var ax = Math.abs(cx), az = Math.abs(cz); return (az < 4 && ax > 100 && ax < 170) || (ax < 4 && az > 100 && az < 170); }
+    /* Stepping tiles across the water to Wonderland (south-east): jump from tile to tile; a splash puts you back on the last one. */
+    function onTiles(cx, cz){ var ix = Math.round((cx - 95) / 2), iz = Math.round((cz - 95) / 2); if (ix < 0 || iz < 0 || ix > 18 || iz > 18) return false; return ix % 3 < 2 && iz % 3 < 2 && Math.floor(ix / 3) === Math.floor(iz / 3); }
+    var WONDER = { x: 152, z: 152 };
     function zoneLand(cx, cz, h){
       var ei = superE(cx, cz, 150, 150), eo = outerE(cx, cz), hh;
+      if (onTiles(cx, cz)) return 1;
       if (onBridge(cx, cz) && ei < 1.35) return (Math.abs(cx) < 4 ? Math.abs(cx) : Math.abs(cz)) < 3.2 ? 1 : 0.4;
       if (ei < 1 || eo >= 1) return h;
       if (ei < 1.12 || eo > 0.86) return 0.4;                                                       /* beaches */
@@ -808,6 +813,6 @@
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
-      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, onBridge: onBridge, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
+      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, onBridge: onBridge, onTiles: onTiles, WONDER: WONDER, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();

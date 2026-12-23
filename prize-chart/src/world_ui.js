@@ -204,7 +204,19 @@
   }
   /* ---------- seamless shapes for the scenery: the same round pieces, baked into the ground mesh or drawn each frame ---------- */
   var PRIM = null;
-  function prims(){ if (!PRIM) PRIM = { sph: primSphere(12, 8, false), cyl: primCyl(10), cone: primCone(9), rock: primSphere(7, 5, true), box: (function(){ var F = [[0, 1, 0, -1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, -1], [0, -1, 0, -1, -1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1], [0, 0, 1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1], [0, 0, -1, 1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1], [1, 0, 0, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1], [-1, 0, 0, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1]], o = [], i, j, k, q = [0, 1, 2, 0, 2, 3]; for (i = 0; i < 6; i++) for (j = 0; j < 6; j++){ k = 3 + q[j] * 3; o.push(F[i][k] * 0.5, F[i][k + 1] * 0.5, F[i][k + 2] * 0.5, F[i][0], F[i][1], F[i][2]); } return o; })() }; return PRIM; }
+  function prims(){ if (!PRIM && NEW3D) PRIM = { sph: primSphere(20, 13, false), cyl: primCyl(18), cone: primCone(16), rock: primSphere(9, 6, true), box: primRoundBox(0.09) };      /* the new look: smoother shapes and softly rounded boxes */
+    if (!PRIM) PRIM = { sph: primSphere(12, 8, false), cyl: primCyl(10), cone: primCone(9), rock: primSphere(7, 5, true), box: (function(){ var F = [[0, 1, 0, -1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, -1], [0, -1, 0, -1, -1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1], [0, 0, 1, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1], [0, 0, -1, 1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1], [1, 0, 0, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1], [-1, 0, 0, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1]], o = [], i, j, k, q = [0, 1, 2, 0, 2, 3]; for (i = 0; i < 6; i++) for (j = 0; j < 6; j++){ k = 3 + q[j] * 3; o.push(F[i][k] * 0.5, F[i][k + 1] * 0.5, F[i][k + 2] * 0.5, F[i][0], F[i][1], F[i][2]); } return o; })() }; return PRIM; }
+  /* A unit box with softly rounded edges and corners (position + normal), for the new look. */
+  function primRoundBox(r){
+    var out = [], G = [-0.5, -0.5 + r * 0.38, -0.5 + r, 0.5 - r, 0.5 - r * 0.38, 0.5], F = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
+    function pt(ax, sg, u, v){ var p = [0, 0, 0], a1 = (ax + 1) % 3, a2 = (ax + 2) % 3; p[ax] = 0.5 * sg; p[a1] = u; p[a2] = v * sg;
+      var q = p.map(function(c){ return Math.max(-0.5 + r, Math.min(0.5 - r, c)); }), d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], l = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1;
+      d = [d[0] / l, d[1] / l, d[2] / l]; return [q[0] + d[0] * r, q[1] + d[1] * r, q[2] + d[2] * r, d[0], d[1], d[2]]; }
+    F.forEach(function(f){ var i, j; for (i = 0; i < 5; i++) for (j = 0; j < 5; j++){
+      var a = pt(f[0], f[1], G[i], G[j]), b = pt(f[0], f[1], G[i + 1], G[j]), c = pt(f[0], f[1], G[i + 1], G[j + 1]), d2 = pt(f[0], f[1], G[i], G[j + 1]);
+      [a, b, c, a, c, d2].forEach(function(q){ out.push.apply(out, q); }); } });
+    return out;
+  }
   /* Puts one shape into a vertex list (position, normal, colour). top: a colour for faces that point up (snow on top). */
   function meshPut(v, kind, x, y, z, sx, sy, sz, yaw, col, top, tilt){
     var a = prims()[kind], cs = Math.cos(yaw || 0), sn = Math.sin(yaw || 0), ct = Math.cos(tilt || 0), st = Math.sin(tilt || 0), i, px, py, pz, nx, ny, nz, c, t;
@@ -294,6 +306,7 @@
       if (h2 < 0) return h2 > -1 ? mul(P.shore, 0.82) : mul(P.shore, 0.7);
       cx = cx2; cz = cz2; h = h2;
       if (ISLE.onBridge(cx2, cz2) && h2 >= 1 && cx2 * cx2 + cz2 * cz2 > 100 * 100) return P.path;      /* the long bridges out to the four lands */
+      if (ISLE.onTiles && ISLE.onTiles(cx2, cz2)) return [[1, 0.45, 0.45], [1, 0.75, 0.3], [1, 0.92, 0.4], [0.5, 0.88, 0.5], [0.45, 0.7, 1], [0.75, 0.55, 1]][Math.floor((Math.round((cx2 - 95) / 2)) / 3) % 6];      /* the rainbow stepping tiles */
       var ZN = ISLE.zoneOf(cx2, cz2);
       if (ZN){ c3 = ZONE_GROUND[ZN.id]; if (h2 < 0.5) return ZN.id === 'snow' ? [0.86, 0.92, 1] : P.shore; if (h2 >= 2) return mul(c3, ZN.id === 'snow' ? 1.02 : 0.9); return mul(c3, 0.96 + ((i2 * 7 + j2 * 13) % 5) * 0.015); }
       if (ISLE.spain()){ c3 = txOn() ? texasCellColour(cx2, cz2, h2) : spainCellColour(cx2, cz2, h2); if (c3) return c3; }
@@ -341,6 +354,7 @@
       else if (o.t === 'gift'){
         col = [[0.9, 0.28, 0.3], [0.14, 0.28, 1], [1, 0.78, 0.24], [0.05, 0.65, 0.63]][o.c || 0];
         box(o.x, y + 0.3 * s, o.z, 0.92 * s, 0.6 * s, 0.92 * s, col, null, yaw * 0.3); box(o.x, y + 0.31 * s, o.z, 0.96 * s, 0.62 * s, 0.2 * s, [1, 1, 1], null, yaw * 0.3); box(o.x, y + 0.31 * s, o.z, 0.2 * s, 0.62 * s, 0.96 * s, [1, 1, 1], null, yaw * 0.3);
+        if (NEW3D){ meshPut(v, 'sph', o.x - 0.15 * s, y + 0.68 * s, o.z, 0.3 * s, 0.18 * s, 0.16 * s, yaw * 0.3, [1, 1, 1], null, 0.5); meshPut(v, 'sph', o.x + 0.15 * s, y + 0.68 * s, o.z, 0.3 * s, 0.18 * s, 0.16 * s, yaw * 0.3, [1, 1, 1], null, -0.5); meshPut(v, 'sph', o.x, y + 0.64 * s, o.z, 0.13 * s, 0.11 * s, 0.13 * s, 0, [0.95, 0.95, 0.95]); }      /* a bow on top */
       } else if (o.t === 'house'){
         houseShape(function(k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10){ meshPut(v, k2, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10); }, (Math.abs(Math.round(o.x * 7 + o.z * 3))) % 9, o.x, y, o.z, null, 0);
       } else if (o.t === 'house_old'){
@@ -661,10 +675,13 @@
     var y = ISLE.groundAt(x, z), t = IS.t, white = [1, 1, 1], dark = [0.1, 0.1, 0.18];
     if (k <= 0.01 || out >= 1) return;
     igPush(); igT(x + shake, y - out * 3.2, z); igRZ(Math.sin(t * 2 + x) * 0.03); igS(k, k, k);
-    igCube(0, 0.55, 0, 1.36, 1.1, 1.26, white); igCube(0, 1.5, 0, 1.04, 0.86, 0.98, white); igCube(0, 2.26, 0, 0.76, 0.72, 0.74, white);
-    igCube(0, 1.96, 0, 1.1, 0.16, 1.04, scarf); igCube(0.3, 1.74, 0.5, 0.2, 0.36, 0.08, scarf);
-    igCube(-0.17, 2.36, 0.375, 0.1, 0.1, 0.03, dark); igCube(0.17, 2.36, 0.375, 0.1, 0.1, 0.03, dark); igCube(0, 2.22, 0.5, 0.12, 0.12, 0.28, [1, 0.55, 0.12]);
-    igCube(0, 2.66, 0, 0.9, 0.08, 0.86, dark); igCube(0, 2.9, 0, 0.56, 0.42, 0.54, dark);
+    /* round snowballs, a knitted scarf, coal eyes and buttons, a carrot nose and a top hat */
+    igSph(0, 0.62, 0, 1.5, 1.3, 1.45, white); igSph(0, 1.62, 0, 1.12, 1.0, 1.08, white); igSph(0, 2.42, 0, 0.84, 0.8, 0.82, white);
+    igCyl(0, 2.03, 0, 0.98, 0.2, 0.96, scarf); igCube(0.3, 1.78, 0.46, 0.22, 0.46, 0.08, scarf);
+    igSph(-0.17, 2.52, 0.37, 0.11, 0.11, 0.06, dark); igSph(0.17, 2.52, 0.37, 0.11, 0.11, 0.06, dark);
+    igPush(); igT(0, 2.4, 0.42); igRX(Math.PI / 2); igCone(0, 0.18, 0, 0.13, 0.38, 0.13, [1, 0.5, 0.1]); igPop();
+    igSph(0, 1.75, 0.54, 0.1, 0.1, 0.05, dark); igSph(0, 1.5, 0.56, 0.1, 0.1, 0.05, dark);
+    igCyl(0, 2.8, 0, 0.95, 0.07, 0.95, dark); igCyl(0, 3.06, 0, 0.58, 0.48, 0.58, dark); igCyl(0, 2.88, 0, 0.6, 0.09, 0.6, [0.85, 0.2, 0.25]);
     igPush(); igT(-0.62, 1.6, 0); igRZ(0.7); igT(-0.3, 0, 0); igS(0.66, 0.09, 0.09); igBox([0.45, 0.28, 0.14]); igPop();
     igPush(); igT(0.62, 1.6, 0); igRZ(-0.7); igT(0.3, 0, 0); igS(0.66, 0.09, 0.09); igBox([0.45, 0.28, 0.14]); igPop();
     igCube(0, 1.12, 0.68, 1.42, 1.24, 0.1, [0.14, 0.28, 1]);
@@ -1639,7 +1656,7 @@
     IS.chat = { key: key, slot: slot, line: '', busy: false, step: 'menu', q: null, opts: null };
     IS.met[key] = IS.t;
     if (/^n\d$/.test(key)){ T = BOT_TALK[BOTS[+key.slice(1)].id]; line(key, again ? fill(pickNew(AGAIN, 'again'), p) : fill(T.greet[Math.floor(Math.random() * T.greet.length)], p)); }
-    else if (key === 'wiz') line(key, again ? fill('Hello {name}! Would you like to do some sums?', p) : fill('Hello {name}! I am Wizard Whizzbang. Would you like to do some sums?', p));
+    else if (key === 'wiz') line(key, again ? fill('Hello {name}!', p) : fill('Hello {name}! I am Wizard Whizzbang.', p));
     else if (LANG[key]) line(key, again ? fill(pickNew(['Ah, {name}! Again! Très bien!', 'Welcome back, {name}!', '{name}! My favourite student!'], 'langagain'), p) : fill(LANG[key].hi, p));
     else if (key.indexOf('st:') === 0){ L = talker(key); line(key, fill(pickNew(['Hello {name}! Welcome to the ' + L.name + '! What would you like?', 'Hi {name}! What can I get you today?', 'Ooh, a customer! Hello {name}! Have a look at the menu!'], 'shop'), p)); }
     else if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; petNoise(n); C0line(key, n); }
@@ -1651,15 +1668,15 @@
     else if (key.indexOf('inf:') === 0) line(key, ES_INFO[+key.slice(4)].fact);
     else if (key === 'lib') line(key, 'Shh! This is the library. Would you like a story, or some typing practice?');
     else line(key, fill('Hello {name}! Would you like to write your name on the wall?', p));
-    if (offersFor(key, p) && key !== 'wiz' && IS.chat){ IS.chat.offer = 0; line(key, IS.chat.line + ' ' + offersFor(key, p)[0][1]); }      /* say hello, then offer one thing */
+    if (offersFor(key, p) && IS.chat){ IS.chat.offer = 0; line(key, IS.chat.line + ' ' + offersFor(key, p)[0][1]); }      /* say hello, then offer one thing */
     void n;
   }
   /* Talking to a character (Adam, Dec 2026: "say words and just give them a choice"): they say one thing they could do, out loud,
      and the screen shows just a picture of it with ✅ and ❌. ❌ and they offer the next thing; after the last one they say bye. */
   function offersFor(key, p){
     var effie = p && p.kid === 'effie' && !(FR && FR.hard);
-    if (key === 'wiz') return [['hard', 'Would you like to do some sums?', '🔢'], ['lead', 'Shall I help you find a star?', '⭐'], ['words', 'How about a word game?', '🔤'], ['hardten', 'Shall we do ten wizard sums?', '🔟'], ['go', 'Shall I take you somewhere?', '🗺']];
-    if (/^n\d$/.test(key)) return [['sum', 'Shall I ask you a sum?', '🔢'], ['words', effie ? 'Can you read a word for me?' : 'Shall we play a word game?', '🔤'], ['race', 'Do you want to race me?', '🏁', 1], ['hi5', 'High five?', '✋', 1], ['ten', 'Shall we do ten sums?', '🔟'], ['joke', 'Do you want to hear a joke?', '😂']];
+    if (key === 'wiz') return [['quest', 'Would you like a quest? I’ll show you the way!', '🗺'], ['hard', 'Would you like to do some sums?', '🔢'], ['lead', 'Shall I help you find a star?', '⭐'], ['words', 'How about a word game?', '🔤'], ['hardten', 'Shall we do ten wizard sums?', '🔟'], ['go', 'Shall I take you somewhere?', '🗺']];
+    if (/^n\d$/.test(key)) return [['quest', 'Shall I give you a quest?', '🗺'], ['sum', 'Shall I ask you a sum?', '🔢'], ['words', effie ? 'Can you read a word for me?' : 'Shall we play a word game?', '🔤'], ['race', 'Do you want to race me?', '🏁', 1], ['hi5', 'High five?', '✋', 1], ['ten', 'Shall we do ten sums?', '🔟'], ['joke', 'Do you want to hear a joke?', '😂']];
     if (key && key.indexOf('inf:') === 0) return [['infq', 'Shall I ask you a question about it?', '❓'], ['inft', 'Shall I tell you again?', '🔁']];
     if (LANG[key]) return [['lq', 'Shall I quiz you?', '❓'], ['word', 'Shall I teach you a new word?', '👋'], ['count', 'Shall we count to ten?', '🔢']];
     return null;
@@ -1694,6 +1711,7 @@
     if (v === 'offno' && C && offersFor(C.key, p)){ var OL = offersFor(C.key, p); C.offer = (C.offer || 0) + 1; isleSfx('pop'); if (C.offer >= OL.length){ C.offer = 0; v = 'bye'; } else { C.busy = false; line(C.key, OL[C.offer][1]); return; } }
     if (v === 'bye' && C){ IS.byeKey = C.key; kidSay(p, 'Bye bye!', false); if (C.key === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } speakAs(pickNew(['Bye bye! See you soon!', 'Goodbye! Have fun!', 'Bye! Come back any time!'], 'bye'), talker(C.key).voice); IS.chat = null; return; }
     if (!C || C.busy) return;
+    if (v === 'quest'){ var qk = C.key; IS.byeKey = qk; IS.chat = null; if (qk === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } kidSay(p, 'Yes please!', false); questStart(p, talker(qk).voice); return; }
     if (/^pay\d$/.test(v) && C.pay){ payAnswer(p, C.opts[+v.slice(3)]); return; }
     if (v === 'tap' && C.step === 'tap'){ C.taps++; isleSfx('', [[220, 120, 0.1, 'square', 0.06]]); if (/^oak:/.test(C.key)) IS.shake[+C.key.slice(4)] = IS.t; else islePuff(p.x, p.y + 1, p.z, 5, [0.6, 0.55, 0.5], 2, 0, 0.1); if (C.taps >= 3){ C.step = 'menu'; C.onTaps(); } return; }
     if (/^a\d$/.test(v) && C.step === 'quiz' && C.after){ j = C.opts[+v.slice(1)]; C.busy = true; C.step = 'menu'; kidSay(p, String(j), false, function(){ var fn = C.after, ok = String(j) === String(C.q.num); C.after = null; if (ok){ isleSfx('yes'); earn(p, 1); mission(p, 'sums'); isleConfetti(p.x, p.y + 2, p.z, 12); } else isleSfx('no'); fn(ok); }); return; }

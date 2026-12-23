@@ -56,8 +56,11 @@
     sc.add(sun); sc.add(sun.target);
     sc.fog = new T.Fog(new T.Color().setRGB(P.fog[0], P.fog[1], P.fog[2], T.SRGBColorSpace), 60, 220);
     /* the five shapes the game draws with, the same sizes as before */
-    geos = [new T.BoxGeometry(1, 1, 1), new T.SphereGeometry(0.5, 28, 18), new T.CylinderGeometry(0.5, 0.5, 1, 24), new T.ConeGeometry(0.5, 1, 20), new T.IcosahedronGeometry(0.5, 1)];
+    var boxG = new T.BoxGeometry(1, 1, 1);
+    if (NEW3D){ var pb = prims().box, bp = [], bn = [], bi; for (bi = 0; bi < pb.length; bi += 6){ bp.push(pb[bi], pb[bi + 1], pb[bi + 2]); bn.push(pb[bi + 3], pb[bi + 4], pb[bi + 5]); } boxG = new T.BufferGeometry(); boxG.setAttribute('position', new T.Float32BufferAttribute(bp, 3)); boxG.setAttribute('normal', new T.Float32BufferAttribute(bn, 3)); }      /* softly rounded boxes in the new look */
+    geos = [boxG, new T.SphereGeometry(0.5, 28, 18), new T.CylinderGeometry(0.5, 0.5, 1, 24), new T.ConeGeometry(0.5, 1, 20), new T.IcosahedronGeometry(0.5, 1)];
     mats = geos.map(function(g, i){ return new T.MeshStandardMaterial({ roughness: i === 4 ? 0.95 : 0.62, metalness: 0, flatShading: i === 4 }); });
+    if (NEW3D) mats.forEach(function(m){ hdSurface(m); });      /* a gentle painted texture on every shape */
     HD = { T: T, r: r, sc: sc, sun: sun, sunDir: sunDir, cam: new T.PerspectiveCamera(IFOV * 180 / Math.PI, 1, 0.4, 2500), canvas: hc, geos: geos, inst: [], glow: [], pool: [], used: 0, land: null, sea: null, labels: null, w: 0, h: 0, models: {}, live: {}, color: new T.Color(), m4: new T.Matrix4() };
     for (k = 0; k < 5; k++){
       var im = new T.InstancedMesh(geos[k], mats[k], IB.max); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
@@ -252,6 +255,15 @@
   function hdCottages(fx, fz){
     HD.cot = HD.cot || {};
     (IS.rooms || []).forEach(function(R, i){ if (R.big) return; var key = R.k + i, G = HD.cot[key] || (HD.cot[key] = hdCottage(R)); G.visible = Math.abs(R.x - fx) < 120 && Math.abs(R.z - fz) < 120; });
+  }
+  /* Things in the world: a faint, fine painted texture so plain colours look hand-made rather than plastic. */
+  function hdSurface(mat){
+    mat.onBeforeCompile = function(sh){
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp2 = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp2;\nfloat hn2(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat vn2(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hn2(i), hn2(i + vec3(1,0,0)), f.x), mix(hn2(i + vec3(0,1,0)), hn2(i + vec3(1,1,0)), f.x), f.y), mix(mix(hn2(i + vec3(0,0,1)), hn2(i + vec3(1,0,1)), f.x), mix(hn2(i + vec3(0,1,1)), hn2(i + vec3(1,1,1)), f.x), f.y), f.z); }')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat sn2 = vn2(vWp2 * 2.3) * 0.6 + vn2(vWp2 * 7.0) * 0.4; diffuseColor.rgb *= 0.9 + sn2 * 0.16;');
+    };
+    mat.needsUpdate = true;
   }
   /* The ground: soft painted patches of light and shade, so big fields aren't one flat colour. */
   function hdGroundPaint(mat){

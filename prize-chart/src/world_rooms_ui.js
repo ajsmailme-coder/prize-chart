@@ -59,6 +59,7 @@
   }
   function roomClear(x, z){ var w = HD && NEW3D ? 9 : 5.5, b = HD && NEW3D ? 8 : 4.5, f = HD && NEW3D ? 10 : 6; return (IS.rooms || []).some(function(R){ return R.big ? (Math.abs(x - R.x) < 13 && z > R.z - 11 && z < R.z + 14) : (Math.abs(x - R.x) < w && z > R.z - b && z < R.z + f); }); }
   function roomsDraw(fx, fz){
+    questDraw(fx, fz);
     (IS.chests || []).forEach(function(c){ if (Math.abs(c.x - fx) > 45 || Math.abs(c.z - fz) > 45) return; var y = c.y, w = [0.55, 0.34, 0.16], gd = [1, 0.8, 0.22];
       igCube(c.x, y + 0.45, c.z, 1.4, 0.9, 0.9, w); igCube(c.x, y + 0.92, c.z, 1.46, 0.12, 0.96, gd);
       if (c.open){ igPush(); igT(c.x, y + 0.95, c.z - 0.45); igRX(-1.1); igCube(0, 0.25, 0.45, 1.4, 0.5, 0.9, w); igPop(); }
@@ -119,6 +120,7 @@
   }
   /* Saying which land you've walked into. */
   function zoneStep(){
+    questStep();
     var p = IS.g.players[0], Z;
     if (!p || !p.local || !ISLE.zoneOf) return;
     Z = ISLE.zoneOf(p.x, p.z); Z = Z ? Z.id : '';
@@ -199,3 +201,60 @@
     S.left -= dt; b = $('isle-room-time'); if (b) b.style.width = Math.max(0, S.left / S.full * 100) + '%';
     if (S.left <= 0){ S.n = Math.max(1, S.i); roomEnd(); }
   }
+
+  /* ---------- Quests: little routes to follow (Adam, Dec 2026: "make it to the castle to meet the Wizard", "jump across the tiles to Wonderland") ----------
+     A character gives you a quest out loud; a trail of golden sparkles shows the way; at the end there's a cheer and coins. */
+  function questList(){
+    var R = IS.rooms || [], first = function(k){ return R.filter(function(q){ return q.k === k; })[0]; }, out = [], c = first('castle');
+    if (c) out.push({ id: 'castle', icon: '🏰', say: 'Can you make it to the Star Castle? I’ll meet you there!', done: 'You made it to the castle! Well done!', to: [c.x, c.z + 12], wiz: true });
+    if (ISLE.WONDER) out.push({ id: 'tiles', icon: '🌈', say: 'Jump across the stepping tiles to Wonderland! Don’t fall in the water!', done: 'You made it to Wonderland! Amazing jumping!', via: [[90, 90], [97, 97]], to: [ISLE.WONDER.x, ISLE.WONDER.z], coins: 25 });
+    [['sub', '⛄', 'Follow the sparkles to Frosty’s hut in the snow!', 'You found Frosty’s hut!'], ['add', '🐻', 'Can you find Bramble Bear’s cabin in the Maths Forest?', 'You found Bramble Bear’s cabin!'],
+     ['mult', '🤖', 'Race to the Mega Times Tower in Megaland!', 'You reached the Mega Times Tower!'], ['wwords', '🦔', 'Walk to Hazel’s Word Lodge in the woods!', 'You found the Word Lodge!']].forEach(function(q){
+      var h = first(q[0]); if (h){ var d = Math.hypot(h.x, h.z) || 1; out.push({ id: q[0], icon: q[1], say: q[2], done: q[3], via: [[h.x / d * 60, h.z / d * 60], [h.x / d * 175, h.z / d * 175]], to: [h.x, h.z + 6] }); } });
+    return out;
+  }
+  function questStart(p, who){
+    var L = questList(), done = IS.questsDone || (IS.questsDone = {}), Q = L.filter(function(q){ return !done[q.id]; })[0] || L[Math.floor(Math.random() * L.length)];
+    if (!Q || !p) return;
+    var pts = [[p.x, p.z]].concat(Q.via || []).concat([Q.to]);
+    IS.quest = { q: Q, p: p, pts: pts, i: 1, t0: IS.t };
+    speakAs(Q.say, who || talker('wiz').voice); isleToast(Q.icon + ' Follow the sparkles!', 3.5); jingle(true);
+  }
+  function questStep(){
+    var S = IS.quest, p, tx, tz;
+    if (!S || !S.p) return;
+    p = S.p; tx = S.pts[S.i][0]; tz = S.pts[S.i][1];
+    if ((p.x - tx) * (p.x - tx) + (p.z - tz) * (p.z - tz) < (S.i === S.pts.length - 1 ? 30 : 64)){
+      if (S.i < S.pts.length - 1){ S.i++; isleSfx('coin'); return; }
+      IS.quest = null; (IS.questsDone = IS.questsDone || {})[S.q.id] = true;
+      if (S.q.wiz && IS.wiz){ IS.wiz.x = p.x + 2.2; IS.wiz.z = p.z + 1.5; IS.wiz.y = ISLE.groundAt(IS.wiz.x, IS.wiz.z); IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t + 20; isleConfetti(IS.wiz.x, IS.wiz.y + 2, IS.wiz.z, 40); }
+      isleConfetti(p.x, p.y + 2.5, p.z, 110); isleSfx('boom'); jingle(true); p.emo = { k: 'party', t: 0, icon: '🎉' };
+      earn(p, S.q.coins || 15, 0, S.q.icon + ' Quest done'); isleToast(S.q.icon + ' Quest done! +' + (S.q.coins || 15) + ' coins', 3.5);
+      speakAs(S.q.done, S.q.wiz ? talker('wiz').voice : 'guide');
+    }
+  }
+  /* The trail: golden sparkles every few steps from you to the next stop, and a glowing ring at the end. */
+  function questDraw(fx, fz){
+    var S = IS.quest, t = IS.t, i, a, b, n, k, x, z, y, d, pts;
+    if (S && S.p){
+      pts = [[S.p.x, S.p.z]].concat(S.pts.slice(S.i));
+      for (i = 0; i < pts.length - 1 && i < 3; i++){
+        a = pts[i]; b = pts[i + 1]; d = Math.hypot(b[0] - a[0], b[1] - a[1]); n = Math.min(26, Math.floor(d / 2.6));
+        for (k = 1; k <= n; k++){ x = a[0] + (b[0] - a[0]) * k / (n + 1); z = a[1] + (b[1] - a[1]) * k / (n + 1); if ((x - fx) * (x - fx) + (z - fz) * (z - fz) > 3600) continue;
+          y = Math.max(ISLE.groundAt(x, z), 1) + 0.55 + Math.sin(t * 3 + k * 0.7) * 0.15; var s = 0.32 + 0.1 * Math.sin(t * 5 - k);
+          igSph(x, y, z, s, s, s, [1, 0.84, 0.3], 1); }
+      }
+      b = S.pts[S.pts.length - 1]; y = Math.max(ISLE.groundAt(b[0], b[1]), 1);
+      if ((b[0] - fx) * (b[0] - fx) + (b[1] - fz) * (b[1] - fz) < 6400) for (k = 0; k < 14; k++){ a = k / 14 * 6.283 + t * 0.8; igSph(b[0] + Math.cos(a) * 2.6, y + 0.4, b[1] + Math.sin(a) * 2.6, 0.34, 0.34, 0.34, [1, 0.9, 0.4], 1); }
+    }
+    /* Wonderland: a rainbow, giant spotty mushrooms and sparkles */
+    var W = ISLE.WONDER; if (!W || (W.x - fx) * (W.x - fx) + (W.z - fz) * (W.z - fz) > 110 * 110) return;
+    var gy = ISLE.groundAt(W.x, W.z), RB = [[1, 0.3, 0.3], [1, 0.6, 0.2], [1, 0.9, 0.3], [0.4, 0.85, 0.4], [0.3, 0.6, 1], [0.6, 0.4, 0.95]];
+    RB.forEach(function(c, j){ var r = 11 - j * 0.9; for (k = 0; k <= 24; k++){ var an = k / 24 * Math.PI; igSph(W.x + Math.cos(an) * r, gy + Math.sin(an) * r, W.z - 6, 0.95, 0.95, 0.95, c, 0.25); } });
+    [[-8, 4, 1.6, [0.95, 0.25, 0.3]], [7, 5, 2, [0.95, 0.45, 0.8]], [-4, -9, 1.3, [1, 0.6, 0.2]], [9, -6, 1.7, [0.55, 0.35, 0.95]], [0, 10, 1.2, [0.95, 0.25, 0.3]]].forEach(function(m){
+      var mx = W.x + m[0], mz = W.z + m[1], my = ISLE.groundAt(mx, mz), s = m[2];
+      igCyl(mx, my + 1.4 * s, mz, 0.8 * s, 2.8 * s, 0.8 * s, [0.98, 0.94, 0.86]); igSph(mx, my + 3 * s, mz, 3.4 * s, 1.7 * s, 3.4 * s, m[3]);
+      for (k = 0; k < 6; k++){ var an2 = k * 1.05; igSph(mx + Math.cos(an2) * 1.2 * s, my + 3.55 * s, mz + Math.sin(an2) * 1.2 * s, 0.4 * s, 0.22 * s, 0.4 * s, [1, 1, 1]); } });
+    for (k = 0; k < 20; k++){ var a3 = k * 2.4 + t * 0.4, r3 = 3 + (k % 5) * 2.4; igSph(W.x + Math.cos(a3) * r3, gy + 1 + ((k * 7 + t * 2) % 6), W.z + Math.sin(a3) * r3, 0.18, 0.18, 0.18, RB[k % 6], 1); }
+  }
+
