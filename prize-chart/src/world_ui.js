@@ -1615,7 +1615,26 @@
     else if (key.indexOf('inf:') === 0) line(key, ES_INFO[+key.slice(4)].fact);
     else if (key === 'lib') line(key, 'Shh! This is the library. Would you like a story, or some typing practice?');
     else line(key, fill('Hello {name}! Would you like to write your name on the wall?', p));
+    if (offersFor(key, p) && key !== 'wiz' && IS.chat){ IS.chat.offer = 0; line(key, IS.chat.line + ' ' + offersFor(key, p)[0][1]); }      /* say hello, then offer one thing */
     void n;
+  }
+  /* Talking to a character (Adam, Dec 2026: "say words and just give them a choice"): they say one thing they could do, out loud,
+     and the screen shows just a picture of it with ✅ and ❌. ❌ and they offer the next thing; after the last one they say bye. */
+  function offersFor(key, p){
+    var effie = p && p.kid === 'effie' && !(FR && FR.hard);
+    if (key === 'wiz') return [['hard', 'Would you like to do some sums?', '🔢'], ['lead', 'Shall I help you find a star?', '⭐'], ['words', 'How about a word game?', '🔤'], ['hardten', 'Shall we do ten wizard sums?', '🔟'], ['go', 'Shall I take you somewhere?', '🗺']];
+    if (/^n\d$/.test(key)) return [['sum', 'Shall I ask you a sum?', '🔢'], ['words', effie ? 'Can you read a word for me?' : 'Shall we play a word game?', '🔤'], ['race', 'Do you want to race me?', '🏁', 1], ['hi5', 'High five?', '✋', 1], ['ten', 'Shall we do ten sums?', '🔟'], ['joke', 'Do you want to hear a joke?', '😂']];
+    if (key && key.indexOf('inf:') === 0) return [['infq', 'Shall I ask you a question about it?', '❓'], ['inft', 'Shall I tell you again?', '🔁']];
+    if (LANG[key]) return [['lq', 'Shall I quiz you?', '❓'], ['word', 'Shall I teach you a new word?', '👋'], ['count', 'Shall we count to ten?', '🔢']];
+    return null;
+  }
+  function offerRow(tgt, C, sl, give){
+    var L = offersFor(tgt.key, tgt.p), o = L[Math.min(C.offer || 0, L.length - 1)];
+    return [h('div', { class: 'iinv ioffer' },
+      h('span', { class: 'ioffi', 'aria-hidden': 'true', text: o[2] }),
+      h('button', { type: 'button', class: 'iinvb yes', id: 'isle-offer-yes', 'data-act': o[3] ? 'isle-do' : 'isle-chat', 'data-slot': sl, 'data-v': o[0], disabled: !!C.busy, 'aria-label': 'Yes: ' + o[1], text: '✅' }),
+      h('button', { type: 'button', class: 'iinvb no', id: 'isle-offer-no', 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'offno', disabled: !!C.busy, 'aria-label': 'No thanks', text: '❌' }),
+      give ? h('button', { type: 'button', class: 'iinvb', id: 'isle-chat-give', 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'give', 'aria-label': 'Give ' + tgt.p.hold.name, text: '🎁' }) : null)];
   }
   function askSum(key, p, intro, hard){
     var C = IS.chat, q;
@@ -1636,6 +1655,7 @@
     if (v === 'eat'){ eatHeld(p); return; }
     if (v === 'give'){ giveHeld(p); return; }
     if (v === 'release'){ release(p); return; }
+    if (v === 'offno' && C && offersFor(C.key, p)){ var OL = offersFor(C.key, p); C.offer = (C.offer || 0) + 1; isleSfx('pop'); if (C.offer >= OL.length){ C.offer = 0; v = 'bye'; } else { C.busy = false; line(C.key, OL[C.offer][1]); return; } }
     if (v === 'bye' && C){ IS.byeKey = C.key; kidSay(p, 'Bye bye!', false); if (C.key === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } speakAs(pickNew(['Bye bye! See you soon!', 'Goodbye! Have fun!', 'Bye! Come back any time!'], 'bye'), talker(C.key).voice); IS.chat = null; return; }
     if (!C || C.busy) return;
     if (/^pay\d$/.test(v) && C.pay){ payAnswer(p, C.opts[+v.slice(3)]); return; }
@@ -1902,6 +1922,7 @@
       var top = [h('p', { class: 'ibn', text: T.icon + ' ' + T.name }), C.line && !(V.sound && canSay()) ? h('p', { class: 'ibl', id: 'isle-bub-line', text: C.line }) : null];      /* with sound on, the words are spoken, not written */
       if (C.step === 'quiz') return top.concat([C.q.pic ? h('p', { class: 'ibpic', text: C.q.pic }) : null, h('p', { class: 'ibq', text: (tgt.p.kid === 'effie' && C.q.pic ? '' : C.q.show) + (C.round ? '  ' + (C.round.n + 1) + '/10' : '') }), h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return b((C.pay ? 'pay' : 'a') + k, String(v) + (C.pay ? ' 🪙' : ''), 'ans', C.busy); }))]);
       if (C.step === 'go') return top.concat([h('div', { class: 'ibr' }, WIZ_PLACES.map(function(q){ return b('go:' + q[0], q[1], 'act'); }))]);
+      if (C.step === 'menu' && offersFor(tgt.key, tgt.p)) return [h('p', { class: 'ibn', text: T.icon + ' ' + T.name })].concat(offerRow(tgt, C, sl, give));
       if (/^n\d$/.test(tgt.key)) return top.concat([h('div', { class: 'ibr' }, [['sum', '🔢 Ask me a sum'], ['ten', '🔟 Ten sums!'], ['words', tgt.p.kid === 'effie' ? '🔤 Read a word' : '🔤 Word game'], ['hello', '👋 Hello!'], ['joke', '😂 Joke'], ['like', '❓ What do you like?'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : [])),
         h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['race', '🏁 Race'], ['dance', '💃 Dance']].map(function(q){ return act(q[0], q[1]); }))]);
       if (tgt.key === 'wiz') return top.concat([h('div', { class: 'ibr' }, [['lead', '⭐ Help me find a star'], ['hard', '🧙 A harder one!'], ['hardten', '🔟 Ten wizard sums'], ['words', '🔤 Word game'], ['go', '🗺 Take me somewhere'], ['silly', '😂 Be silly!'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], q[0] === 'lead' || q[0] === 'hard' ? 'act' : '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : []))]);
