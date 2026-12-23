@@ -2,7 +2,7 @@
   /* This part is plain sums with no drawing: the map, walking and jumping, the places to win stars and their questions.
      The drawing and the controls are further down, in the page part. Distances are in blocks; x runs east, z runs south, y is up. */
   var ISLE = (function(){
-    var CELL = 2, X0 = -130, Z0 = -132, GW = 130, GH = 132, DEEP = -3, STEP = 0.65, RAD = 0.3, TALL = 1.35, SPEED = 7.4, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
+    var CELL = 2, X0 = -390, Z0 = -392, GW = 390, GH = 392, DEEP = -3, STEP = 0.65, RAD = 0.3, TALL = 1.35, SPEED = 7.4, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
     var STAR_IDS = ['r1', 'r2', 'r3', 'r4', 'hill', 'river', 'words'];
     var RINGS = [{ id: 'r1', x: -11, z: -3 }, { id: 'r2', x: 11, z: -3 }, { id: 'r3', x: -11, z: 10 }, { id: 'r4', x: 11, z: 10 }];
     var MEN = [[-3, -4.6], [0, -5.2], [3, -4.6]];                                 /* where a ring's three snowmen stand, from its middle */
@@ -80,7 +80,7 @@
     function bigLand(cx, cz, h){
       var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (118 + 4 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (120 + 4 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
       if (h >= 0) return h;
-      if (e >= 1) return h;
+      if (e >= 1) return zoneLand(cx, cz, h);
       var rr = riverR(cx, cz);
       if (rr < RIVER.r1 + 2.5){ if (rr < RIVER.r0 - 2) return 1; if (rr < RIVER.r0 - 1) return 0.4; if (rr < RIVER.r0) return -0.1; if (rr < RIVER.r1) return -0.6; if (rr < RIVER.r1 + 1) return -0.1; if (rr < RIVER.r1 + 2) return 0.4; return 1; }
       if (az < 14 && ax > 21 && ax < 56) return h;                                              /* the bays */
@@ -89,6 +89,51 @@
       if (cx > 30 && cx < 52 && cz > -24 && cz < -10) return h;                                 /* water round Star Rock */
       if (e > 0.86 || (az < 17 && ax > 21 && ax < 59)) return 0.4;
       return SPAIN ? spainLand(cx, cz, 1 + hillAt(cx, cz)) : 1 + hillAt(cx, cz);
+    }
+    /* ---------- the four lands round the island (Adam, Dec 2026: "the map 10 times bigger", "areas with things to do") ----------
+       Across a channel from the old island, reached by four long bridges on the main paths, a wide ring of land three times
+       further out (about ten times the ground): Snowy Subtractions to the north, Megaland Multiplication to the east,
+       the Maths Forest to the south and Woodland Words to the west. Each has its own ground, trees and houses of questions. */
+    var ZONES = [
+      { id: 'snow', name: 'Snowy Subtractions', icon: '❄️', q: 'sub', a: -Math.PI / 2 },
+      { id: 'mega', name: 'Megaland Multiplication', icon: '✖️', q: 'mult', a: 0 },
+      { id: 'forest', name: 'Maths Forest', icon: '🌲', q: 'add', a: Math.PI / 2 },
+      { id: 'wood', name: 'Woodland Words', icon: '📚', q: 'words', a: Math.PI }
+    ];
+    function superE(cx, cz, rx, rz){ var ex = Math.abs(cx) / rx, ez = Math.abs(cz) / rz; return ex * ex * ex * ex + ez * ez * ez * ez; }
+    function outerE(cx, cz){ var a = Math.atan2(cz, cx); return superE(cx, cz, 366 + 10 * Math.sin(5 * a + 0.4), 366 + 10 * Math.sin(4 * a + 1.3)); }
+    function zoneOf(x, z){
+      if (superE(x, z, 150, 150) < 1 || outerE(x, z) >= 1) return null;
+      var a = Math.atan2(z, x), best = null, bd = 9;
+      ZONES.forEach(function(Z){ var d = Math.abs(Math.atan2(Math.sin(a - Z.a), Math.cos(a - Z.a))); if (d < bd){ bd = d; best = Z; } });
+      return best;
+    }
+    function onBridge(cx, cz){ var ax = Math.abs(cx), az = Math.abs(cz); return (az < 4 && ax > 100 && ax < 170) || (ax < 4 && az > 100 && az < 170); }
+    function zoneLand(cx, cz, h){
+      var ei = superE(cx, cz, 150, 150), eo = outerE(cx, cz), hh;
+      if (onBridge(cx, cz) && ei < 1.35) return (Math.abs(cx) < 4 ? Math.abs(cx) : Math.abs(cz)) < 3.2 ? 1 : 0.4;
+      if (ei < 1 || eo >= 1) return h;
+      if (ei < 1.12 || eo > 0.86) return 0.4;                                                       /* beaches */
+      hh = Math.sin(cx * 0.031 + 1.2) * Math.cos(cz * 0.027 - 0.4) + Math.sin(cx * 0.013 - cz * 0.017) * 0.6;
+      var Z = zoneOf(cx, cz);
+      if (Z && Z.id === 'snow' && hh > 0.95) return 3;                                              /* snowy hills to slide about on */
+      return hh > 1.05 ? 2 : 1;
+    }
+    /* trees for the four lands: snowy pines, a thick forest, autumn woodland and giant Megaland trees */
+    function zoneDecor(out){
+      var r = lcg(DSEED * 7 + 3), n0 = out.length, tries = 0, x, z, Z, gap, k, grid = {};
+      var KIND = { snow: [0, 1, 8], forest: [0, 2, 7, 1, 2], wood: [5, 3, 5, 2, 4], mega: [4, 6, 2, 3] };
+      while (out.length < n0 + 2600 && tries++ < 40000){
+        x = Math.round((r() * 2 - 1) * 370 * 10) / 10; z = Math.round((r() * 2 - 1) * 370 * 10) / 10; Z = zoneOf(x, z);
+        if (!Z || groundAt(x, z) < 1 || groundAt(x + 1.8, z) < 1 || groundAt(x - 1.8, z) < 1 || groundAt(x, z + 1.8) < 1 || groundAt(x, z - 1.8) < 1) continue;
+        if (Math.abs(x) < 6 || Math.abs(z) < 6) continue;                                                 /* the long paths stay open */
+        gap = Z.id === 'forest' ? 3.4 : Z.id === 'mega' ? 9 : 5.2;
+        if (Z.id !== 'forest' && r() < 0.55) continue;
+        var gk = Math.floor(x / 10) + ',' + Math.floor(z / 10), near = false, gi, gj;
+        for (gi = -1; gi <= 1 && !near; gi++) for (gj = -1; gj <= 1 && !near; gj++) (grid[(Math.floor(x / 10) + gi) + ',' + (Math.floor(z / 10) + gj)] || []).forEach(function(o){ var dx = o.x - x, dz = o.z - z; if (dx * dx + dz * dz < gap * gap) near = true; });
+        if (near) continue;
+        k = KIND[Z.id]; (grid[gk] = grid[gk] || []).push({ x: x, z: z }); out.push({ t: 'pine', x: x, z: z, s: (Z.id === 'mega' ? 2.1 : 0.9) + Math.round(r() * 60) / 100, k: k[Math.floor(r() * k.length)], snow: Z.id === 'snow', zn: Z.id });
+      }
     }
     /* ---------- each island has its own layout ----------
        The big places swap sides on the Ice Cave and the Volcano (a left-right mirror keeps every door facing the same way),
@@ -171,6 +216,7 @@
         { t: 'lamp', x: 18.4, z: -7.6, s: 1 }, { t: 'lamp', x: -18.4, z: -7.6, s: 1 }, { t: 'lamp', x: 37, z: -3.4, s: 1 },
         { t: 'gift', x: -2.5, z: 0.3, s: 1, c: 0 }, { t: 'gift', x: 2.4, z: 0.1, s: 0.9, c: 1 }, { t: 'gift', x: -1.3, z: 1, s: 0.8, c: 2 }, { t: 'gift', x: 1.5, z: 1.1, s: 1.05, c: 3 });
       if (SPAIN) spainDecor(out); else bigDecor(out);
+      zoneDecor(out);
       return (DECOR = out);
     }
     function bigDecor(out){
@@ -327,7 +373,7 @@
       if (BT){
         /* the speed boat stays on the water: it stops at the shore */
         if (groundAt(p.x, p.z) > -0.25){ p.x = ox; p.z = oz; p.vx *= -0.2; p.vz *= -0.2; }
-        if (Math.abs(p.x) > 132 || Math.abs(p.z) > 132){ p.x = Math.max(-132, Math.min(132, p.x)); p.z = Math.max(-132, Math.min(132, p.z)); }
+        if (Math.abs(p.x) > 388 || Math.abs(p.z) > 388){ p.x = Math.max(-388, Math.min(388, p.x)); p.z = Math.max(-388, Math.min(388, p.z)); }
         if (c.jump){ c.jump = false; p.vx *= 1.3; p.vz *= 1.3; }
         p.y = 0.05; p.vy = 0; p.ground = true; p.air = 0; p.jbuf = 0; p.coy = 0; PL = true;
       } else if (PL){
@@ -762,6 +808,6 @@
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
-      heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
+      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, onBridge: onBridge, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();

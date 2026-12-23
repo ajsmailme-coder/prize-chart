@@ -4,7 +4,11 @@
   var ROOM_KINDS = {
     sums: { name: 'Sum Shack', icon: '🔢', host: '🦉', hostName: 'Professor Hoot', wall: '#ffe7b0', floor: '#c98d55', props: '🧮  ⏰  🪴  📐', col: [0.95, 0.55, 0.2], door: [1, 0.85, 0.3], say: 'Welcome to the Sum Shack! Eight quick sums. Ready, steady, go!' },
     castle: { name: 'Star Castle', icon: '🏰', host: '🤴', hostName: 'King Count', wall: '#ece4d6', floor: '#9b8b74', props: '🛡️  👑  🗝️  🕯️', col: [0.78, 0.75, 0.7], door: [1, 0.82, 0.25], say: 'Welcome to my castle, brave explorer! Get through the gate, the tower and the treasure room to win my crown!' },
-    words: { name: 'Word House', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' }
+    words: { name: 'Word House', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' },
+    sub: { name: 'Snowy Subtraction Hut', icon: '❄️', host: '⛄', hostName: 'Frosty', wall: '#e8f4ff', floor: '#b9d3ee', props: '❄️  🧣  ☕  🛷', col: [0.55, 0.75, 1], door: [0.75, 0.95, 1], say: 'Brrr, welcome in! Eight take-away sums. Ready, steady, go!', zone: 'snow' },
+    mult: { name: 'Mega Times Tower', icon: '✖️', host: '🤖', hostName: 'Mega Max', wall: '#efe6ff', floor: '#8a74c9', props: '🚀  🪐  ⚡  🔭', col: [0.62, 0.45, 0.95], door: [1, 0.6, 1], say: 'Welcome to the Mega Times Tower! Eight times-table sums. Go!', zone: 'mega' },
+    add: { name: 'Forest Sums Cabin', icon: '🌲', host: '🐻', hostName: 'Bramble Bear', wall: '#f3e7cf', floor: '#7f5a3a', props: '🍄  🌰  🪵  🦉', col: [0.45, 0.3, 0.18], door: [0.6, 1, 0.5], say: 'Hello, forest explorer! Eight adding sums. Off we go!', zone: 'forest' },
+    wwords: { name: 'Woodland Word Lodge', icon: '📚', host: '🦔', hostName: 'Hazel Hedgehog', wall: '#fff0d6', floor: '#b07a3a', props: '🍂  📖  🕯️  🍁', col: [0.85, 0.45, 0.15], door: [1, 0.8, 0.4], say: 'Welcome to the Word Lodge! Find the word that is spelt right.', zone: 'wood' }
   };
   var ROOM_NAMES = { texas: { sums: 'Sums Saloon', words: 'Word Ranch', castle: 'Fort Lone Star' }, spain: { sums: 'Casa de Sumas', words: 'Casa de Palabras', castle: 'El Castillo' }, ice: { castle: 'Ice Palace' }, jungle: { castle: 'Jungle Temple' }, volcano: { castle: 'Dragon Castle' } };
   var CASTLE_STAGES = ['🚪 The Gate', '🗼 The Tall Tower', '💎 The Treasure Room'];
@@ -22,6 +26,15 @@
       return !used.some(function(u){ return Math.abs(u[0] - x) < 14 && Math.abs(u[1] - z) < 14; });
     }
     ROOM_SPOTS.forEach(function(q){ if (out.length < 2 && ok(q[0], q[1])){ used.push(q); out.push({ k: kinds[out.length], x: q[0], z: q[1], y: I.groundAt(q[0], q[1]) }); } });
+    /* three houses in each of the four lands, spread out so there is a walk between them */
+    if (I.ZONES) I.ZONES.forEach(function(Z){
+      var kk = { sub: 'sub', mult: 'mult', add: 'add', words: 'wwords' }[Z.q], put = 0;
+      [[195, -0.18], [265, 0.2], [330, -0.05], [230, 0.42], [300, -0.4], [250, -0.3]].forEach(function(q){
+        if (put >= 3) return;
+        for (var t2 = 0; t2 < 12 && put < 3; t2++){ var aa = Z.a + q[1] + t2 * 0.03, rr = q[0] + t2 * 3, x2 = Math.round(Math.cos(aa) * rr), z2 = Math.round(Math.sin(aa) * rr);
+          if (I.zoneOf(x2, z2) === Z && ok(x2, z2) && !used.some(function(u){ return Math.abs(u[0] - x2) < 40 && Math.abs(u[1] - z2) < 40; })){ used.push([x2, z2]); out.push({ k: kk, x: x2, z: z2, y: I.groundAt(x2, z2) }); put++; break; } }
+      });
+    });
     /* one big castle far from the middle, and treasure chests hidden all round the edges */
     var far = [], a, d, x, z, k2;
     for (d = 96; d >= 56; d -= 10) for (a = 0; a < 16; a++){ x = Math.round(Math.cos(a / 16 * 6.283 + d) * d); z = Math.round(Math.sin(a / 16 * 6.283 + d) * d); far.push([x, z]); }
@@ -86,7 +99,36 @@
     }
     return { show: 'Which one is spelt right?', say: 'Which one spells ' + w + '?', num: w, opts: [w].concat(wrong).sort(function(){ return Math.random() - 0.5; }), word: true };
   }
-  function roomQ(){ var S = IS.inside; if (S.room.k === 'castle') return S.i % 3 === 2 ? wordsQ(S.p) : chatQ(S.p, S.i >= 4 || !!(FR && FR.hard)); return S.room.k === 'words' ? wordsQ(S.p) : chatQ(S.p, !!(FR && FR.hard)); }
+  /* Questions for the four lands, at each child's level: Effie's, Harry's, or harder for Emily. */
+  function zoneQ(kind, p){
+    var lv = p.kid === 'effie' ? 0 : (FR && FR.hard) ? 2 : 1, a, b, tb, e = ['❄️', '🍎', '⭐', '🐟', '🌰'][rint(0, 4)];
+    if (kind === 'sub'){
+      if (lv === 0){ a = rint(3, 10); b = rint(1, a - 1); return { show: a + ' − ' + b, pic: rep(e, a), say: 'You have ' + a + '. Take away ' + b + '. How many are left?', num: a - b }; }
+      if (lv === 1){ a = rint(10, 30); b = rint(2, Math.min(12, a - 1)); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b }; }
+      a = rint(30, 100); b = rint(5, 40); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b };
+    }
+    if (kind === 'mult'){
+      if (lv === 0){ tb = [2, 5, 10][rint(0, 2)]; a = rint(1, 5); return { show: a + ' lots of ' + tb, pic: Array(a + 1).join('[' + rep(e, Math.min(tb, 5)) + '] ').trim(), say: 'What is ' + a + ' lots of ' + tb + '?', num: a * tb }; }
+      if (lv === 1){ tb = (p.tables && p.tables.length ? p.tables : [2, 3, 4, 5, 10])[rint(0, (p.tables && p.tables.length ? p.tables.length : 5) - 1)]; a = rint(1, 12); return { show: a + ' × ' + tb, say: 'What is ' + a + ' times ' + tb + '?', num: a * tb }; }
+      a = rint(3, 12); tb = rint(6, 12); return { show: a + ' × ' + tb, say: 'What is ' + a + ' times ' + tb + '?', num: a * tb };
+    }
+    if (lv === 0){ a = rint(1, 6); b = rint(1, 4); return { show: a + ' + ' + b, pic: rep(e, a) + ' ➕ ' + rep(e, b), say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
+    if (lv === 1){ if (rint(0, 2) === 0){ a = rint(1, 19); return { show: a + ' + ? = 20', say: 'What goes with ' + a + ' to make twenty?', num: 20 - a }; } a = rint(5, 30); b = rint(3, 20); return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
+    a = rint(20, 99); b = rint(10, 99); return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b };
+  }
+  /* Saying which land you've walked into. */
+  function zoneStep(){
+    var p = IS.g.players[0], Z;
+    if (!p || !p.local || !ISLE.zoneOf) return;
+    Z = ISLE.zoneOf(p.x, p.z); Z = Z ? Z.id : '';
+    if (Z === (IS.zoneIn || '')) return;
+    IS.zoneIn = Z;
+    if (!Z) return;
+    var ZD = ISLE.ZONES.filter(function(q){ return q.id === Z; })[0];
+    isleToast(ZD.icon + ' ' + ZD.name, 3.5); jingle(true);
+    speakAs('Welcome to ' + ZD.name + '! Find the houses and answer the questions for coins!', 'guide');
+  }
+  function roomQ(){ var S = IS.inside; if (ROOM_KINDS[S.room.k].zone) return S.room.k === 'wwords' ? wordsQ(S.p) : zoneQ(S.room.k, S.p); if (S.room.k === 'castle') return S.i % 3 === 2 ? wordsQ(S.p) : chatQ(S.p, S.i >= 4 || !!(FR && FR.hard)); return S.room.k === 'words' ? wordsQ(S.p) : chatQ(S.p, !!(FR && FR.hard)); }
   function roomEnter(p, R){
     var K = ROOM_KINDS[R.k];
     IS.inside = { room: R, p: p, i: 0, right: 0, n: R.big ? 12 : 8, t0: IS.t, left: R.big ? 150 : 90, full: R.big ? 150 : 90, q: null, opts: null, lock: false, coins: 0 };
@@ -130,7 +172,7 @@
     var S = IS.inside; if (!S || S.lock || S.done) return;
     var pick = S.opts[j], ok = String(pick) === String(S.q.num);
     S.lock = true; S.marks = S.marks || []; S.marks[S.i] = ok;
-    if (ok){ S.right++; S.coins += 3; earn(S.p, 3, 8); mission(S.p, S.room.k === 'words' ? 'write' : 'sums'); isleSfx('yes'); var rb = $('isle-room'); if (rb){ rb.classList.remove('ishk'); void rb.offsetWidth; rb.classList.add('ishk'); } }
+    if (ok){ S.right++; S.coins += 3; earn(S.p, 3, 8); mission(S.p, S.room.k === 'words' || S.room.k === 'wwords' ? 'write' : 'sums'); isleSfx('yes'); var rb = $('isle-room'); if (rb){ rb.classList.remove('ishk'); void rb.offsetWidth; rb.classList.add('ishk'); } }
     else isleSfx('no');
     roomPaint(ok ? pickNew(['Brilliant! ⭐', 'Yes! Well done!', 'Super! 🎉', 'Spot on!'], 'room') : 'Nearly! It was ' + S.q.num + '.', ok);
     setTimeout(function(){ if (IS && IS.inside === S){ S.i++; roomNext(); } }, ok ? 900 : 1700);

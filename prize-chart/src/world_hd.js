@@ -70,6 +70,15 @@
     cv.classList.add('hd-on');
     return true;
   }
+  /* The new look's light: warm sun, a soft blue-green haze in the distance and rich greens (matched to Adam's picture). */
+  function hdLook(){
+    if (HD.looked) return; HD.looked = true;
+    HD.r.toneMappingExposure = 0.78;
+    HD.sc.fog.color.setRGB(0.58, 0.72, 0.74, HD.T.SRGBColorSpace);
+    HD.sun.color.setRGB(1, 0.9, 0.72); HD.sun.intensity = 2.6;
+    HD.sc.traverse(function(o){ if (o.isHemisphereLight){ o.color.setRGB(0.75, 0.88, 1); o.groundColor.setRGB(0.32, 0.45, 0.18); o.intensity = 0.5; } });
+    HD.sc.environmentIntensity = 0.2;
+  }
   function hdSea(){
     var T = HD.T, q = hdLin(IS.pal.sea), m;
     if (HD.sea){ HD.sc.remove(HD.sea); HD.sea.geometry.dispose(); HD.sea.material.dispose(); }
@@ -126,9 +135,12 @@
   function hdGrassOk(x, z){
     var h = ISLE.groundAt(x, z);
     if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
+    var Z = ISLE.zoneOf(x, z); if (Z && Z.id === 'snow') return false;                    /* no grass through the snow */
+    if (ISLE.onBridge(x, z) && x * x + z * z > 10000) return false;
     if (Math.abs(z) < 3.2 || (Math.abs(x) < 3.2 && z < 11) || x * x + z * z < 70) return false;     /* the paths and the square stay clear */
     return true;
   }
+  var ZONE_GRASS = { mega: [0.78, 0.6, 1], forest: [0.3, 0.62, 0.28], wood: [0.78, 0.74, 0.32] };
   function hdMeadowInit(){
     var T = HD.T, G = 8000, F = 900, g, m, i, pos = [], k, a, w, hgt;
     /* a clump: five thin blades leaning out a little */
@@ -144,14 +156,18 @@
     var gm = new T.InstancedMesh(g, m, G); gm.instanceMatrix.setUsage(T.DynamicDrawUsage); gm.frustumCulled = false; gm.receiveShadow = true; gm.count = 0;
     gm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(G * 3), 3); HD.sc.add(gm);
     /* flowers: a small round head on a short stem */
-    var fg = new T.SphereGeometry(0.1, 8, 4); fg.scale(1, 0.45, 1); fg.translate(0, 0.36, 0);
+    var fg = new T.CylinderGeometry(0.15, 0.13, 0.05, 9); fg.translate(0, 0.42, 0);
     var fm = new T.InstancedMesh(fg, new T.MeshLambertMaterial({ emissive: 0x111111 }), F); fm.frustumCulled = false; fm.count = 0;
     fm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(F * 3), 3); HD.sc.add(fm);
-    HD.meadow = { grass: gm, flowers: fm, G: G, F: F, cx: 1e9, cz: 1e9 };
+    /* bushes and ferns: soft round clumps in deep greens, like the picture */
+    var bg = new T.IcosahedronGeometry(0.55, 1); bg.scale(1, 0.7, 1); bg.translate(0, 0.25, 0);
+    var bm = new T.InstancedMesh(bg, new T.MeshLambertMaterial({ flatShading: false }), 260); bm.frustumCulled = false; bm.count = 0; bm.castShadow = true; bm.receiveShadow = true;
+    bm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(260 * 3), 3); HD.sc.add(bm);
+    HD.meadow = { grass: gm, flowers: fm, bush: bm, G: G, F: F, cx: 1e9, cz: 1e9 };
   }
   function hdMeadow(cx, cz){
-    var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
-    var FL = [[1, 1, 1], [1, 0.62, 0.15], [1, 0.86, 0.2], [0.95, 0.5, 0.7], [0.75, 0.6, 1]];
+    var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, nb = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
+    var FL = [[1, 1, 0.95], [1, 1, 0.95], [1, 0.62, 0.18], [1, 0.72, 0.25], [1, 0.86, 0.3], [0.98, 0.6, 0.65]];
     if (Math.abs(cx - Md.cx) < 9 && Math.abs(cz - Md.cz) < 9) return;
     Md.cx = cx; Md.cz = cz;
     /* the same spots every time for the same place (a grid, nudged by a hash), so the grass doesn't jump about */
@@ -162,10 +178,13 @@
       y = ISLE.groundAt(jx, jz); r = hsh(gx + 3, gz - 7); s = 0.8 + r * 0.9;
       e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y - 0.02, jz); sc3.set(s, s * (0.7 + hsh(gx, gz + 9) * 0.7), s);
       M4.compose(v, q, sc3); Md.grass.setMatrixAt(n, M4);
-      c = 0.5 + r * 0.35; Md.grass.instanceColor.setXYZ(n, base[0] * c * 0.95, base[1] * c * 1.05, base[2] * c * 0.7); n++;
-      if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > 0.8){ var fc = FL[Math.floor(hsh(gx, gz * 5) * FL.length)]; v.set(jx + 0.25, y, jz - 0.2); sc3.set(1, 0.8 + r * 0.6, 1); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
+      var zn = ISLE.zoneOf(jx, jz), bc = zn ? hdLin(ZONE_GRASS[zn.id]) : base;
+      c = 0.5 + r * 0.35; Md.grass.instanceColor.setXYZ(n, bc[0] * c * 0.95, bc[1] * c * 1.05, bc[2] * c * 0.7); n++;
+      if (nb < 260 && hsh(gx * 5 - 3, gz * 2 + 7) > 0.985){ var bs = 0.7 + r * 0.9; e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y, jz); sc3.set(bs, bs * (0.8 + r * 0.4), bs); M4.compose(v, q, sc3); Md.bush.setMatrixAt(nb, M4); Md.bush.instanceColor.setXYZ(nb, bc[0] * 0.35, bc[1] * 0.45, bc[2] * 0.25); nb++; }
+      if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > 0.74){ var fc = FL[Math.floor(hsh(gx, gz * 5) * FL.length)]; v.set(jx + 0.25, y, jz - 0.2); sc3.set(1, 0.8 + r * 0.6, 1); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
     }
     Md.grass.count = n; Md.grass.instanceMatrix.needsUpdate = true; Md.grass.instanceColor.needsUpdate = true;
+    Md.bush.count = nb; Md.bush.instanceMatrix.needsUpdate = true; Md.bush.instanceColor.needsUpdate = true;
     Md.flowers.count = f; Md.flowers.instanceMatrix.needsUpdate = true; Md.flowers.instanceColor.needsUpdate = true;
   }
   function hdModel(name, x, y, z, yaw, s, anim, t){
@@ -202,7 +221,7 @@
     var T = HD.T, C = IS.cam, w = IG.cw, h = IG.ch, i, k, o, im, gm, c, a, gl, n, P = IS.pal;
     if (HD.w !== w || HD.h !== h){ HD.r.setSize(w, h, false); HD.w = w; HD.h = h; }
     HD.cam.aspect = w / h; HD.cam.fov = IFOV * 180 / Math.PI; HD.cam.position.set(IG.eye[0], IG.eye[1], IG.eye[2]); HD.cam.lookAt(C.x, C.y + (NEW3D ? 1.7 : 1), C.z); HD.cam.updateProjectionMatrix();
-    if (NEW3D){ HD.sc.fog.near = 22; HD.sc.fog.far = 110; HD.r.toneMappingExposure = 0.82; if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; hdMeadow(C.x, C.z); }      /* soft mist and the meadow round the player */
+    if (NEW3D){ hdLook(); HD.sc.fog.near = 45; HD.sc.fog.far = 170; if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; hdMeadow(C.x, C.z); }      /* soft mist and the meadow round the player */
     else { HD.sc.fog.near = C.d + 40; HD.sc.fog.far = C.d + 170; }
     HD.sun.position.set(C.x + HD.sunDir.x * 90, C.y + HD.sunDir.y * 90, C.z + HD.sunDir.z * 90); HD.sun.target.position.set(C.x, C.y, C.z); HD.sun.target.updateMatrixWorld();
     var cnt = [0, 0, 0, 0, 0], gcnt = [0, 0, 0, 0, 0];

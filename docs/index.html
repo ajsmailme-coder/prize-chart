@@ -2435,7 +2435,7 @@ function APP(boot){
   /* This part is plain sums with no drawing: the map, walking and jumping, the places to win stars and their questions.
      The drawing and the controls are further down, in the page part. Distances are in blocks; x runs east, z runs south, y is up. */
   var ISLE = (function(){
-    var CELL = 2, X0 = -130, Z0 = -132, GW = 130, GH = 132, DEEP = -3, STEP = 0.65, RAD = 0.3, TALL = 1.35, SPEED = 7.4, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
+    var CELL = 2, X0 = -390, Z0 = -392, GW = 390, GH = 392, DEEP = -3, STEP = 0.65, RAD = 0.3, TALL = 1.35, SPEED = 7.4, JUMP = 8.3, GRAV = 23, LEASH = 26, STONE = 0.5;
     var STAR_IDS = ['r1', 'r2', 'r3', 'r4', 'hill', 'river', 'words'];
     var RINGS = [{ id: 'r1', x: -11, z: -3 }, { id: 'r2', x: 11, z: -3 }, { id: 'r3', x: -11, z: 10 }, { id: 'r4', x: 11, z: 10 }];
     var MEN = [[-3, -4.6], [0, -5.2], [3, -4.6]];                                 /* where a ring's three snowmen stand, from its middle */
@@ -2513,7 +2513,7 @@ function APP(boot){
     function bigLand(cx, cz, h){
       var a = Math.atan2(cz, cx), ex = Math.abs(cx) / (118 + 4 * Math.sin(4 * a + 1)), ez = Math.abs(cz) / (120 + 4 * Math.sin(3 * a + 2)), e = ex * ex * ex * ex + ez * ez * ez * ez, az = Math.abs(cz), ax = Math.abs(cx);
       if (h >= 0) return h;
-      if (e >= 1) return h;
+      if (e >= 1) return zoneLand(cx, cz, h);
       var rr = riverR(cx, cz);
       if (rr < RIVER.r1 + 2.5){ if (rr < RIVER.r0 - 2) return 1; if (rr < RIVER.r0 - 1) return 0.4; if (rr < RIVER.r0) return -0.1; if (rr < RIVER.r1) return -0.6; if (rr < RIVER.r1 + 1) return -0.1; if (rr < RIVER.r1 + 2) return 0.4; return 1; }
       if (az < 14 && ax > 21 && ax < 56) return h;                                              /* the bays */
@@ -2522,6 +2522,51 @@ function APP(boot){
       if (cx > 30 && cx < 52 && cz > -24 && cz < -10) return h;                                 /* water round Star Rock */
       if (e > 0.86 || (az < 17 && ax > 21 && ax < 59)) return 0.4;
       return SPAIN ? spainLand(cx, cz, 1 + hillAt(cx, cz)) : 1 + hillAt(cx, cz);
+    }
+    /* ---------- the four lands round the island (Adam, Dec 2026: "the map 10 times bigger", "areas with things to do") ----------
+       Across a channel from the old island, reached by four long bridges on the main paths, a wide ring of land three times
+       further out (about ten times the ground): Snowy Subtractions to the north, Megaland Multiplication to the east,
+       the Maths Forest to the south and Woodland Words to the west. Each has its own ground, trees and houses of questions. */
+    var ZONES = [
+      { id: 'snow', name: 'Snowy Subtractions', icon: '❄️', q: 'sub', a: -Math.PI / 2 },
+      { id: 'mega', name: 'Megaland Multiplication', icon: '✖️', q: 'mult', a: 0 },
+      { id: 'forest', name: 'Maths Forest', icon: '🌲', q: 'add', a: Math.PI / 2 },
+      { id: 'wood', name: 'Woodland Words', icon: '📚', q: 'words', a: Math.PI }
+    ];
+    function superE(cx, cz, rx, rz){ var ex = Math.abs(cx) / rx, ez = Math.abs(cz) / rz; return ex * ex * ex * ex + ez * ez * ez * ez; }
+    function outerE(cx, cz){ var a = Math.atan2(cz, cx); return superE(cx, cz, 366 + 10 * Math.sin(5 * a + 0.4), 366 + 10 * Math.sin(4 * a + 1.3)); }
+    function zoneOf(x, z){
+      if (superE(x, z, 150, 150) < 1 || outerE(x, z) >= 1) return null;
+      var a = Math.atan2(z, x), best = null, bd = 9;
+      ZONES.forEach(function(Z){ var d = Math.abs(Math.atan2(Math.sin(a - Z.a), Math.cos(a - Z.a))); if (d < bd){ bd = d; best = Z; } });
+      return best;
+    }
+    function onBridge(cx, cz){ var ax = Math.abs(cx), az = Math.abs(cz); return (az < 4 && ax > 100 && ax < 170) || (ax < 4 && az > 100 && az < 170); }
+    function zoneLand(cx, cz, h){
+      var ei = superE(cx, cz, 150, 150), eo = outerE(cx, cz), hh;
+      if (onBridge(cx, cz) && ei < 1.35) return (Math.abs(cx) < 4 ? Math.abs(cx) : Math.abs(cz)) < 3.2 ? 1 : 0.4;
+      if (ei < 1 || eo >= 1) return h;
+      if (ei < 1.12 || eo > 0.86) return 0.4;                                                       /* beaches */
+      hh = Math.sin(cx * 0.031 + 1.2) * Math.cos(cz * 0.027 - 0.4) + Math.sin(cx * 0.013 - cz * 0.017) * 0.6;
+      var Z = zoneOf(cx, cz);
+      if (Z && Z.id === 'snow' && hh > 0.95) return 3;                                              /* snowy hills to slide about on */
+      return hh > 1.05 ? 2 : 1;
+    }
+    /* trees for the four lands: snowy pines, a thick forest, autumn woodland and giant Megaland trees */
+    function zoneDecor(out){
+      var r = lcg(DSEED * 7 + 3), n0 = out.length, tries = 0, x, z, Z, gap, k, grid = {};
+      var KIND = { snow: [0, 1, 8], forest: [0, 2, 7, 1, 2], wood: [5, 3, 5, 2, 4], mega: [4, 6, 2, 3] };
+      while (out.length < n0 + 2600 && tries++ < 40000){
+        x = Math.round((r() * 2 - 1) * 370 * 10) / 10; z = Math.round((r() * 2 - 1) * 370 * 10) / 10; Z = zoneOf(x, z);
+        if (!Z || groundAt(x, z) < 1 || groundAt(x + 1.8, z) < 1 || groundAt(x - 1.8, z) < 1 || groundAt(x, z + 1.8) < 1 || groundAt(x, z - 1.8) < 1) continue;
+        if (Math.abs(x) < 6 || Math.abs(z) < 6) continue;                                                 /* the long paths stay open */
+        gap = Z.id === 'forest' ? 3.4 : Z.id === 'mega' ? 9 : 5.2;
+        if (Z.id !== 'forest' && r() < 0.55) continue;
+        var gk = Math.floor(x / 10) + ',' + Math.floor(z / 10), near = false, gi, gj;
+        for (gi = -1; gi <= 1 && !near; gi++) for (gj = -1; gj <= 1 && !near; gj++) (grid[(Math.floor(x / 10) + gi) + ',' + (Math.floor(z / 10) + gj)] || []).forEach(function(o){ var dx = o.x - x, dz = o.z - z; if (dx * dx + dz * dz < gap * gap) near = true; });
+        if (near) continue;
+        k = KIND[Z.id]; (grid[gk] = grid[gk] || []).push({ x: x, z: z }); out.push({ t: 'pine', x: x, z: z, s: (Z.id === 'mega' ? 2.1 : 0.9) + Math.round(r() * 60) / 100, k: k[Math.floor(r() * k.length)], snow: Z.id === 'snow', zn: Z.id });
+      }
     }
     /* ---------- each island has its own layout ----------
        The big places swap sides on the Ice Cave and the Volcano (a left-right mirror keeps every door facing the same way),
@@ -2749,6 +2794,7 @@ function APP(boot){
         { t: 'lamp', x: 18.4, z: -7.6, s: 1 }, { t: 'lamp', x: -18.4, z: -7.6, s: 1 }, { t: 'lamp', x: 37, z: -3.4, s: 1 },
         { t: 'gift', x: -2.5, z: 0.3, s: 1, c: 0 }, { t: 'gift', x: 2.4, z: 0.1, s: 0.9, c: 1 }, { t: 'gift', x: -1.3, z: 1, s: 0.8, c: 2 }, { t: 'gift', x: 1.5, z: 1.1, s: 1.05, c: 3 });
       if (SPAIN) spainDecor(out); else bigDecor(out);
+      zoneDecor(out);
       return (DECOR = out);
     }
     function bigDecor(out){
@@ -2905,7 +2951,7 @@ function APP(boot){
       if (BT){
         /* the speed boat stays on the water: it stops at the shore */
         if (groundAt(p.x, p.z) > -0.25){ p.x = ox; p.z = oz; p.vx *= -0.2; p.vz *= -0.2; }
-        if (Math.abs(p.x) > 132 || Math.abs(p.z) > 132){ p.x = Math.max(-132, Math.min(132, p.x)); p.z = Math.max(-132, Math.min(132, p.z)); }
+        if (Math.abs(p.x) > 388 || Math.abs(p.z) > 388){ p.x = Math.max(-388, Math.min(388, p.x)); p.z = Math.max(-388, Math.min(388, p.z)); }
         if (c.jump){ c.jump = false; p.vx *= 1.3; p.vz *= 1.3; }
         p.y = 0.05; p.vy = 0; p.ground = true; p.air = 0; p.jbuf = 0; p.coy = 0; PL = true;
       } else if (PL){
@@ -3340,7 +3386,7 @@ function APP(boot){
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
-      heights: heights, groundAt: groundAt, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
+      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, onBridge: onBridge, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();
 
@@ -4672,6 +4718,7 @@ function APP(boot){
   function islePalBase(){
     var snow = festive(Date.now()) && !NEW3D;      /* the new look is a green summer meadow, like Adam's picture */
     return snow ? { snow: true, top: [0.9, 0.93, 1], hill: [0.84, 0.89, 0.99], shore: [0.74, 0.84, 0.97], path: [0.8, 0.7, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.64, 0.68, 0.8], sideB: [0.4, 0.44, 0.6], rock: [0.7, 0.72, 0.8], pine: [0.06, 0.5, 0.32], cap: [0.97, 0.98, 1], sea: [0.1, 0.5, 0.95], fog: [0.62, 0.82, 1] }
+      : NEW3D ? { snow: false, top: [0.34, 0.6, 0.2], hill: [0.3, 0.54, 0.2], shore: [0.86, 0.78, 0.55], path: [0.56, 0.5, 0.42], square: [0.66, 0.6, 0.5], sideA: [0.5, 0.4, 0.28], sideB: [0.34, 0.26, 0.18], rock: [0.55, 0.55, 0.58], pine: [0.12, 0.42, 0.2], cap: [0.2, 0.5, 0.24], sea: [0.12, 0.45, 0.7], fog: [0.62, 0.76, 0.74] }
       : { snow: false, top: [0.47, 0.76, 0.36], hill: [0.42, 0.7, 0.34], shore: [0.94, 0.86, 0.62], path: [0.82, 0.72, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.62, 0.48, 0.34], sideB: [0.4, 0.3, 0.22], rock: [0.66, 0.66, 0.7], pine: [0.1, 0.5, 0.3], cap: [0.16, 0.58, 0.34], sea: [0.1, 0.55, 0.95], fog: [0.62, 0.83, 1] };
   }
   /* ---------- seamless shapes for the scenery: the same round pieces, baked into the ground mesh or drawn each frame ---------- */
@@ -5453,6 +5500,15 @@ function APP(boot){
     cv.classList.add('hd-on');
     return true;
   }
+  /* The new look's light: warm sun, a soft blue-green haze in the distance and rich greens (matched to Adam's picture). */
+  function hdLook(){
+    if (HD.looked) return; HD.looked = true;
+    HD.r.toneMappingExposure = 0.78;
+    HD.sc.fog.color.setRGB(0.58, 0.72, 0.74, HD.T.SRGBColorSpace);
+    HD.sun.color.setRGB(1, 0.9, 0.72); HD.sun.intensity = 2.6;
+    HD.sc.traverse(function(o){ if (o.isHemisphereLight){ o.color.setRGB(0.75, 0.88, 1); o.groundColor.setRGB(0.32, 0.45, 0.18); o.intensity = 0.5; } });
+    HD.sc.environmentIntensity = 0.2;
+  }
   function hdSea(){
     var T = HD.T, q = hdLin(IS.pal.sea), m;
     if (HD.sea){ HD.sc.remove(HD.sea); HD.sea.geometry.dispose(); HD.sea.material.dispose(); }
@@ -5509,9 +5565,12 @@ function APP(boot){
   function hdGrassOk(x, z){
     var h = ISLE.groundAt(x, z);
     if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
+    var Z = ISLE.zoneOf(x, z); if (Z && Z.id === 'snow') return false;                    /* no grass through the snow */
+    if (ISLE.onBridge(x, z) && x * x + z * z > 10000) return false;
     if (Math.abs(z) < 3.2 || (Math.abs(x) < 3.2 && z < 11) || x * x + z * z < 70) return false;     /* the paths and the square stay clear */
     return true;
   }
+  var ZONE_GRASS = { mega: [0.78, 0.6, 1], forest: [0.3, 0.62, 0.28], wood: [0.78, 0.74, 0.32] };
   function hdMeadowInit(){
     var T = HD.T, G = 8000, F = 900, g, m, i, pos = [], k, a, w, hgt;
     /* a clump: five thin blades leaning out a little */
@@ -5527,14 +5586,18 @@ function APP(boot){
     var gm = new T.InstancedMesh(g, m, G); gm.instanceMatrix.setUsage(T.DynamicDrawUsage); gm.frustumCulled = false; gm.receiveShadow = true; gm.count = 0;
     gm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(G * 3), 3); HD.sc.add(gm);
     /* flowers: a small round head on a short stem */
-    var fg = new T.SphereGeometry(0.1, 8, 4); fg.scale(1, 0.45, 1); fg.translate(0, 0.36, 0);
+    var fg = new T.CylinderGeometry(0.15, 0.13, 0.05, 9); fg.translate(0, 0.42, 0);
     var fm = new T.InstancedMesh(fg, new T.MeshLambertMaterial({ emissive: 0x111111 }), F); fm.frustumCulled = false; fm.count = 0;
     fm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(F * 3), 3); HD.sc.add(fm);
-    HD.meadow = { grass: gm, flowers: fm, G: G, F: F, cx: 1e9, cz: 1e9 };
+    /* bushes and ferns: soft round clumps in deep greens, like the picture */
+    var bg = new T.IcosahedronGeometry(0.55, 1); bg.scale(1, 0.7, 1); bg.translate(0, 0.25, 0);
+    var bm = new T.InstancedMesh(bg, new T.MeshLambertMaterial({ flatShading: false }), 260); bm.frustumCulled = false; bm.count = 0; bm.castShadow = true; bm.receiveShadow = true;
+    bm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(260 * 3), 3); HD.sc.add(bm);
+    HD.meadow = { grass: gm, flowers: fm, bush: bm, G: G, F: F, cx: 1e9, cz: 1e9 };
   }
   function hdMeadow(cx, cz){
-    var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
-    var FL = [[1, 1, 1], [1, 0.62, 0.15], [1, 0.86, 0.2], [0.95, 0.5, 0.7], [0.75, 0.6, 1]];
+    var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, nb = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
+    var FL = [[1, 1, 0.95], [1, 1, 0.95], [1, 0.62, 0.18], [1, 0.72, 0.25], [1, 0.86, 0.3], [0.98, 0.6, 0.65]];
     if (Math.abs(cx - Md.cx) < 9 && Math.abs(cz - Md.cz) < 9) return;
     Md.cx = cx; Md.cz = cz;
     /* the same spots every time for the same place (a grid, nudged by a hash), so the grass doesn't jump about */
@@ -5545,10 +5608,13 @@ function APP(boot){
       y = ISLE.groundAt(jx, jz); r = hsh(gx + 3, gz - 7); s = 0.8 + r * 0.9;
       e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y - 0.02, jz); sc3.set(s, s * (0.7 + hsh(gx, gz + 9) * 0.7), s);
       M4.compose(v, q, sc3); Md.grass.setMatrixAt(n, M4);
-      c = 0.5 + r * 0.35; Md.grass.instanceColor.setXYZ(n, base[0] * c * 0.95, base[1] * c * 1.05, base[2] * c * 0.7); n++;
-      if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > 0.8){ var fc = FL[Math.floor(hsh(gx, gz * 5) * FL.length)]; v.set(jx + 0.25, y, jz - 0.2); sc3.set(1, 0.8 + r * 0.6, 1); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
+      var zn = ISLE.zoneOf(jx, jz), bc = zn ? hdLin(ZONE_GRASS[zn.id]) : base;
+      c = 0.5 + r * 0.35; Md.grass.instanceColor.setXYZ(n, bc[0] * c * 0.95, bc[1] * c * 1.05, bc[2] * c * 0.7); n++;
+      if (nb < 260 && hsh(gx * 5 - 3, gz * 2 + 7) > 0.985){ var bs = 0.7 + r * 0.9; e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y, jz); sc3.set(bs, bs * (0.8 + r * 0.4), bs); M4.compose(v, q, sc3); Md.bush.setMatrixAt(nb, M4); Md.bush.instanceColor.setXYZ(nb, bc[0] * 0.35, bc[1] * 0.45, bc[2] * 0.25); nb++; }
+      if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > 0.74){ var fc = FL[Math.floor(hsh(gx, gz * 5) * FL.length)]; v.set(jx + 0.25, y, jz - 0.2); sc3.set(1, 0.8 + r * 0.6, 1); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
     }
     Md.grass.count = n; Md.grass.instanceMatrix.needsUpdate = true; Md.grass.instanceColor.needsUpdate = true;
+    Md.bush.count = nb; Md.bush.instanceMatrix.needsUpdate = true; Md.bush.instanceColor.needsUpdate = true;
     Md.flowers.count = f; Md.flowers.instanceMatrix.needsUpdate = true; Md.flowers.instanceColor.needsUpdate = true;
   }
   function hdModel(name, x, y, z, yaw, s, anim, t){
@@ -5585,7 +5651,7 @@ function APP(boot){
     var T = HD.T, C = IS.cam, w = IG.cw, h = IG.ch, i, k, o, im, gm, c, a, gl, n, P = IS.pal;
     if (HD.w !== w || HD.h !== h){ HD.r.setSize(w, h, false); HD.w = w; HD.h = h; }
     HD.cam.aspect = w / h; HD.cam.fov = IFOV * 180 / Math.PI; HD.cam.position.set(IG.eye[0], IG.eye[1], IG.eye[2]); HD.cam.lookAt(C.x, C.y + (NEW3D ? 1.7 : 1), C.z); HD.cam.updateProjectionMatrix();
-    if (NEW3D){ HD.sc.fog.near = 22; HD.sc.fog.far = 110; HD.r.toneMappingExposure = 0.82; if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; hdMeadow(C.x, C.z); }      /* soft mist and the meadow round the player */
+    if (NEW3D){ hdLook(); HD.sc.fog.near = 45; HD.sc.fog.far = 170; if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; hdMeadow(C.x, C.z); }      /* soft mist and the meadow round the player */
     else { HD.sc.fog.near = C.d + 40; HD.sc.fog.far = C.d + 170; }
     HD.sun.position.set(C.x + HD.sunDir.x * 90, C.y + HD.sunDir.y * 90, C.z + HD.sunDir.z * 90); HD.sun.target.position.set(C.x, C.y, C.z); HD.sun.target.updateMatrixWorld();
     var cnt = [0, 0, 0, 0, 0], gcnt = [0, 0, 0, 0, 0];
@@ -5790,7 +5856,11 @@ function APP(boot){
   var ROOM_KINDS = {
     sums: { name: 'Sum Shack', icon: '🔢', host: '🦉', hostName: 'Professor Hoot', wall: '#ffe7b0', floor: '#c98d55', props: '🧮  ⏰  🪴  📐', col: [0.95, 0.55, 0.2], door: [1, 0.85, 0.3], say: 'Welcome to the Sum Shack! Eight quick sums. Ready, steady, go!' },
     castle: { name: 'Star Castle', icon: '🏰', host: '🤴', hostName: 'King Count', wall: '#ece4d6', floor: '#9b8b74', props: '🛡️  👑  🗝️  🕯️', col: [0.78, 0.75, 0.7], door: [1, 0.82, 0.25], say: 'Welcome to my castle, brave explorer! Get through the gate, the tower and the treasure room to win my crown!' },
-    words: { name: 'Word House', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' }
+    words: { name: 'Word House', icon: '📖', host: '🦊', hostName: 'Fennel the Fox', wall: '#d9ecff', floor: '#8fa7c7', props: '📚  🖍️  🪴  ✏️', col: [0.35, 0.55, 0.95], door: [0.55, 1, 0.9], say: 'Welcome to the Word House! Find the word that is spelt right. Let’s go!' },
+    sub: { name: 'Snowy Subtraction Hut', icon: '❄️', host: '⛄', hostName: 'Frosty', wall: '#e8f4ff', floor: '#b9d3ee', props: '❄️  🧣  ☕  🛷', col: [0.55, 0.75, 1], door: [0.75, 0.95, 1], say: 'Brrr, welcome in! Eight take-away sums. Ready, steady, go!', zone: 'snow' },
+    mult: { name: 'Mega Times Tower', icon: '✖️', host: '🤖', hostName: 'Mega Max', wall: '#efe6ff', floor: '#8a74c9', props: '🚀  🪐  ⚡  🔭', col: [0.62, 0.45, 0.95], door: [1, 0.6, 1], say: 'Welcome to the Mega Times Tower! Eight times-table sums. Go!', zone: 'mega' },
+    add: { name: 'Forest Sums Cabin', icon: '🌲', host: '🐻', hostName: 'Bramble Bear', wall: '#f3e7cf', floor: '#7f5a3a', props: '🍄  🌰  🪵  🦉', col: [0.45, 0.3, 0.18], door: [0.6, 1, 0.5], say: 'Hello, forest explorer! Eight adding sums. Off we go!', zone: 'forest' },
+    wwords: { name: 'Woodland Word Lodge', icon: '📚', host: '🦔', hostName: 'Hazel Hedgehog', wall: '#fff0d6', floor: '#b07a3a', props: '🍂  📖  🕯️  🍁', col: [0.85, 0.45, 0.15], door: [1, 0.8, 0.4], say: 'Welcome to the Word Lodge! Find the word that is spelt right.', zone: 'wood' }
   };
   var ROOM_NAMES = { texas: { sums: 'Sums Saloon', words: 'Word Ranch', castle: 'Fort Lone Star' }, spain: { sums: 'Casa de Sumas', words: 'Casa de Palabras', castle: 'El Castillo' }, ice: { castle: 'Ice Palace' }, jungle: { castle: 'Jungle Temple' }, volcano: { castle: 'Dragon Castle' } };
   var CASTLE_STAGES = ['🚪 The Gate', '🗼 The Tall Tower', '💎 The Treasure Room'];
@@ -5808,6 +5878,15 @@ function APP(boot){
       return !used.some(function(u){ return Math.abs(u[0] - x) < 14 && Math.abs(u[1] - z) < 14; });
     }
     ROOM_SPOTS.forEach(function(q){ if (out.length < 2 && ok(q[0], q[1])){ used.push(q); out.push({ k: kinds[out.length], x: q[0], z: q[1], y: I.groundAt(q[0], q[1]) }); } });
+    /* three houses in each of the four lands, spread out so there is a walk between them */
+    if (I.ZONES) I.ZONES.forEach(function(Z){
+      var kk = { sub: 'sub', mult: 'mult', add: 'add', words: 'wwords' }[Z.q], put = 0;
+      [[195, -0.18], [265, 0.2], [330, -0.05], [230, 0.42], [300, -0.4], [250, -0.3]].forEach(function(q){
+        if (put >= 3) return;
+        for (var t2 = 0; t2 < 12 && put < 3; t2++){ var aa = Z.a + q[1] + t2 * 0.03, rr = q[0] + t2 * 3, x2 = Math.round(Math.cos(aa) * rr), z2 = Math.round(Math.sin(aa) * rr);
+          if (I.zoneOf(x2, z2) === Z && ok(x2, z2) && !used.some(function(u){ return Math.abs(u[0] - x2) < 40 && Math.abs(u[1] - z2) < 40; })){ used.push([x2, z2]); out.push({ k: kk, x: x2, z: z2, y: I.groundAt(x2, z2) }); put++; break; } }
+      });
+    });
     /* one big castle far from the middle, and treasure chests hidden all round the edges */
     var far = [], a, d, x, z, k2;
     for (d = 96; d >= 56; d -= 10) for (a = 0; a < 16; a++){ x = Math.round(Math.cos(a / 16 * 6.283 + d) * d); z = Math.round(Math.sin(a / 16 * 6.283 + d) * d); far.push([x, z]); }
@@ -5872,7 +5951,36 @@ function APP(boot){
     }
     return { show: 'Which one is spelt right?', say: 'Which one spells ' + w + '?', num: w, opts: [w].concat(wrong).sort(function(){ return Math.random() - 0.5; }), word: true };
   }
-  function roomQ(){ var S = IS.inside; if (S.room.k === 'castle') return S.i % 3 === 2 ? wordsQ(S.p) : chatQ(S.p, S.i >= 4 || !!(FR && FR.hard)); return S.room.k === 'words' ? wordsQ(S.p) : chatQ(S.p, !!(FR && FR.hard)); }
+  /* Questions for the four lands, at each child's level: Effie's, Harry's, or harder for Emily. */
+  function zoneQ(kind, p){
+    var lv = p.kid === 'effie' ? 0 : (FR && FR.hard) ? 2 : 1, a, b, tb, e = ['❄️', '🍎', '⭐', '🐟', '🌰'][rint(0, 4)];
+    if (kind === 'sub'){
+      if (lv === 0){ a = rint(3, 10); b = rint(1, a - 1); return { show: a + ' − ' + b, pic: rep(e, a), say: 'You have ' + a + '. Take away ' + b + '. How many are left?', num: a - b }; }
+      if (lv === 1){ a = rint(10, 30); b = rint(2, Math.min(12, a - 1)); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b }; }
+      a = rint(30, 100); b = rint(5, 40); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b };
+    }
+    if (kind === 'mult'){
+      if (lv === 0){ tb = [2, 5, 10][rint(0, 2)]; a = rint(1, 5); return { show: a + ' lots of ' + tb, pic: Array(a + 1).join('[' + rep(e, Math.min(tb, 5)) + '] ').trim(), say: 'What is ' + a + ' lots of ' + tb + '?', num: a * tb }; }
+      if (lv === 1){ tb = (p.tables && p.tables.length ? p.tables : [2, 3, 4, 5, 10])[rint(0, (p.tables && p.tables.length ? p.tables.length : 5) - 1)]; a = rint(1, 12); return { show: a + ' × ' + tb, say: 'What is ' + a + ' times ' + tb + '?', num: a * tb }; }
+      a = rint(3, 12); tb = rint(6, 12); return { show: a + ' × ' + tb, say: 'What is ' + a + ' times ' + tb + '?', num: a * tb };
+    }
+    if (lv === 0){ a = rint(1, 6); b = rint(1, 4); return { show: a + ' + ' + b, pic: rep(e, a) + ' ➕ ' + rep(e, b), say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
+    if (lv === 1){ if (rint(0, 2) === 0){ a = rint(1, 19); return { show: a + ' + ? = 20', say: 'What goes with ' + a + ' to make twenty?', num: 20 - a }; } a = rint(5, 30); b = rint(3, 20); return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
+    a = rint(20, 99); b = rint(10, 99); return { show: a + ' + ' + b, say: 'What is ' + a + ' add ' + b + '?', num: a + b };
+  }
+  /* Saying which land you've walked into. */
+  function zoneStep(){
+    var p = IS.g.players[0], Z;
+    if (!p || !p.local || !ISLE.zoneOf) return;
+    Z = ISLE.zoneOf(p.x, p.z); Z = Z ? Z.id : '';
+    if (Z === (IS.zoneIn || '')) return;
+    IS.zoneIn = Z;
+    if (!Z) return;
+    var ZD = ISLE.ZONES.filter(function(q){ return q.id === Z; })[0];
+    isleToast(ZD.icon + ' ' + ZD.name, 3.5); jingle(true);
+    speakAs('Welcome to ' + ZD.name + '! Find the houses and answer the questions for coins!', 'guide');
+  }
+  function roomQ(){ var S = IS.inside; if (ROOM_KINDS[S.room.k].zone) return S.room.k === 'wwords' ? wordsQ(S.p) : zoneQ(S.room.k, S.p); if (S.room.k === 'castle') return S.i % 3 === 2 ? wordsQ(S.p) : chatQ(S.p, S.i >= 4 || !!(FR && FR.hard)); return S.room.k === 'words' ? wordsQ(S.p) : chatQ(S.p, !!(FR && FR.hard)); }
   function roomEnter(p, R){
     var K = ROOM_KINDS[R.k];
     IS.inside = { room: R, p: p, i: 0, right: 0, n: R.big ? 12 : 8, t0: IS.t, left: R.big ? 150 : 90, full: R.big ? 150 : 90, q: null, opts: null, lock: false, coins: 0 };
@@ -5916,7 +6024,7 @@ function APP(boot){
     var S = IS.inside; if (!S || S.lock || S.done) return;
     var pick = S.opts[j], ok = String(pick) === String(S.q.num);
     S.lock = true; S.marks = S.marks || []; S.marks[S.i] = ok;
-    if (ok){ S.right++; S.coins += 3; earn(S.p, 3, 8); mission(S.p, S.room.k === 'words' ? 'write' : 'sums'); isleSfx('yes'); var rb = $('isle-room'); if (rb){ rb.classList.remove('ishk'); void rb.offsetWidth; rb.classList.add('ishk'); } }
+    if (ok){ S.right++; S.coins += 3; earn(S.p, 3, 8); mission(S.p, S.room.k === 'words' || S.room.k === 'wwords' ? 'write' : 'sums'); isleSfx('yes'); var rb = $('isle-room'); if (rb){ rb.classList.remove('ishk'); void rb.offsetWidth; rb.classList.add('ishk'); } }
     else isleSfx('no');
     roomPaint(ok ? pickNew(['Brilliant! ⭐', 'Yes! Well done!', 'Super! 🎉', 'Spot on!'], 'room') : 'Nearly! It was ' + S.q.num + '.', ok);
     setTimeout(function(){ if (IS && IS.inside === S){ S.i++; roomNext(); } }, ok ? 900 : 1700);
@@ -6018,6 +6126,8 @@ function APP(boot){
         return h('li', { class: 'lbr' + (mine ? ' me' : '') + (i === 0 && r.v > 0 ? ' top' : '') }, h('span', { class: 'lbn', text: i === 0 && r.v > 0 ? '👑' : String(i + 1) }), h('span', { class: 'lbname', text: nameOfId(r.id) }), h('b', { text: String(r.v) })); }))]);
   }
   function lbPaint(){ var el = $('lb-box'); if (el) lbFill(el); }
+  /* the ground of the four lands */
+  var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3] };
   function isleMesh(){
     var v = [], P = IS.pal, H = ISLE.heights(), GW = ISLE.GW, GH = ISLE.GH, rnd = ISLE.lcg(5), i, j, h, x0, z0, cx, cz, c, k, lo, nb;
     function mul(c, m){ return [c[0] * m, c[1] * m, c[2] * m]; }
@@ -6045,6 +6155,9 @@ function APP(boot){
       var h2 = H[j2 * GW + i2], cx2 = ISLE.X0 + i2 * 2 + 1, cz2 = ISLE.Z0 + j2 * 2 + 1, c3;
       if (h2 < 0) return h2 > -1 ? mul(P.shore, 0.82) : mul(P.shore, 0.7);
       cx = cx2; cz = cz2; h = h2;
+      if (ISLE.onBridge(cx2, cz2) && h2 >= 1 && cx2 * cx2 + cz2 * cz2 > 100 * 100) return P.path;      /* the long bridges out to the four lands */
+      var ZN = ISLE.zoneOf(cx2, cz2);
+      if (ZN){ c3 = ZONE_GROUND[ZN.id]; if (h2 < 0.5) return ZN.id === 'snow' ? [0.86, 0.92, 1] : P.shore; if (h2 >= 2) return mul(c3, ZN.id === 'snow' ? 1.02 : 0.9); return mul(c3, 0.96 + ((i2 * 7 + j2 * 13) % 5) * 0.015); }
       if (ISLE.spain()){ c3 = txOn() ? texasCellColour(cx2, cz2, h2) : spainCellColour(cx2, cz2, h2); if (c3) return c3; }
       c3 = (cx * cx + cz * cz < 44 && h === 1) ? P.square : isPath(cx, cz) ? P.path : (h === 1 && ISLE.inArea(cx, cz, -1)) ? AREA_FLOOR[((i >> 1) + (j >> 1)) & 1] : h < 0.5 ? P.shore : (h > 0.8 && h < 0.95) ? P.rock : h >= 2 ? mul(P.hill, h >= 4 ? 1.04 : h >= 3 ? 0.985 : 0.93) : P.top;
       return c3;
@@ -6460,12 +6573,12 @@ function APP(boot){
     IS.treeA = u;
     ISLE.decor().forEach(function(o, n){
       var y0, a, kind;
-      if (o.t !== 'pine' || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > 1900) return;        /* about 44 blocks round the middle of the view */
+      if (o.t !== 'pine' || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > (HD && NEW3D ? 4200 : 1900)) return;        /* about 44 blocks round the middle of the view */
       if (roomClear(o.x, o.z)) return;      /* no trees growing through the houses and the castle */
       y0 = ISLE.groundAt(o.x, o.z); a = ghost('p' + n, o.x, o.z, 1.3 * o.s, 3.6 * o.s);
       if (esWorld(IS.island)){ kind = spainTreeKind(o); if (kind >= 9) spainTree(drawPut, kind, o.x, y0, o.z, o.s * 0.95, a < 1 ? a : null); else treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, false, P, a < 1 ? a : null); return; }
-      kind = IS.island === 'jungle' ? [6, 2, 6, 7, 3, 6, 2, 4, 6][n % 9] : P.snow ? [0, 1, 8, 0, 3, 1, 0, 8, 2][n % 9] : (n * 7) % TREE_KINDS;
-      treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, P.snow, P, a < 1 ? a : null);
+      kind = o.k != null ? o.k : IS.island === 'jungle' ? [6, 2, 6, 7, 3, 6, 2, 4, 6][n % 9] : P.snow ? [0, 1, 8, 0, 3, 1, 0, 8, 2][n % 9] : (n * 7) % TREE_KINDS;
+      treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, o.snow != null ? (o.snow || P.snow) : P.snow, P, a < 1 ? a : null);
     });
     /* rings and their snowmen */
     for (i = 0; i < g.rings.length; i++){
@@ -7089,7 +7202,7 @@ function APP(boot){
       if (p.ctl.side && p.ctl.sx == null){ p.ctl.sx = Math.cos(b) * p.ctl.side; p.ctl.sz = -Math.sin(b) * p.ctl.side; }       /* a side step goes left or right on the screen */
     }
     ISLE.tick(g, dt);
-    roomsStep(); roomTick(dt);
+    roomsStep(); roomTick(dt); zoneStep();
     if (IS.net.on) isleLink(dt);
     for (i = IS.balls.length - 1; i >= 0; i--){ b = IS.balls[i]; if (t - b.t0 >= b.dur){ IS.balls.splice(i, 1); IS.aim[b.p] = 0; ISLE.answer(g, b.p, b.j); } }
     isleEvents();
@@ -8330,7 +8443,7 @@ function APP(boot){
       IS.mapImg = document.createElement('canvas'); IS.mapImg.width = W2; IS.mapImg.height = H2;
       H = ISLE.heights(); var m = IS.mapImg.getContext('2d'), j;
       for (j = 0; j < ISLE.GH; j++) for (i = 0; i < ISLE.GW; i++){
-        var hh = H[j * ISLE.GW + i]; col = hh < 0 ? P.sea : hh < 0.5 ? P.shore : hh >= 2 ? P.hill : P.top;
+        var hh = H[j * ISLE.GW + i], zn = hh >= 1 && ISLE.zoneOf(ISLE.X0 + i * 2 + 1, ISLE.Z0 + j * 2 + 1); col = hh < 0 ? P.sea : hh < 0.5 ? P.shore : zn ? ZONE_GROUND[zn.id] : hh >= 2 ? P.hill : P.top;
         m.fillStyle = 'rgb(' + Math.round(col[0] * 255) + ',' + Math.round(col[1] * 255) + ',' + Math.round(col[2] * 255) + ')';
         m.fillRect(Math.floor(i * 2 * sx), Math.floor(j * 2 * sz), Math.ceil(2 * sx) + 1, Math.ceil(2 * sz) + 1);
       }

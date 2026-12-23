@@ -199,6 +199,7 @@
   function islePalBase(){
     var snow = festive(Date.now()) && !NEW3D;      /* the new look is a green summer meadow, like Adam's picture */
     return snow ? { snow: true, top: [0.9, 0.93, 1], hill: [0.84, 0.89, 0.99], shore: [0.74, 0.84, 0.97], path: [0.8, 0.7, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.64, 0.68, 0.8], sideB: [0.4, 0.44, 0.6], rock: [0.7, 0.72, 0.8], pine: [0.06, 0.5, 0.32], cap: [0.97, 0.98, 1], sea: [0.1, 0.5, 0.95], fog: [0.62, 0.82, 1] }
+      : NEW3D ? { snow: false, top: [0.34, 0.6, 0.2], hill: [0.3, 0.54, 0.2], shore: [0.86, 0.78, 0.55], path: [0.56, 0.5, 0.42], square: [0.66, 0.6, 0.5], sideA: [0.5, 0.4, 0.28], sideB: [0.34, 0.26, 0.18], rock: [0.55, 0.55, 0.58], pine: [0.12, 0.42, 0.2], cap: [0.2, 0.5, 0.24], sea: [0.12, 0.45, 0.7], fog: [0.62, 0.76, 0.74] }
       : { snow: false, top: [0.47, 0.76, 0.36], hill: [0.42, 0.7, 0.34], shore: [0.94, 0.86, 0.62], path: [0.82, 0.72, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.62, 0.48, 0.34], sideB: [0.4, 0.3, 0.22], rock: [0.66, 0.66, 0.7], pine: [0.1, 0.5, 0.3], cap: [0.16, 0.58, 0.34], sea: [0.1, 0.55, 0.95], fog: [0.62, 0.83, 1] };
   }
   /* ---------- seamless shapes for the scenery: the same round pieces, baked into the ground mesh or drawn each frame ---------- */
@@ -263,6 +264,8 @@
   /*__FRIEND_UI__*/
   /*__ROOMS_UI__*/
   /*__BOARD_UI__*/
+  /* the ground of the four lands */
+  var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3] };
   function isleMesh(){
     var v = [], P = IS.pal, H = ISLE.heights(), GW = ISLE.GW, GH = ISLE.GH, rnd = ISLE.lcg(5), i, j, h, x0, z0, cx, cz, c, k, lo, nb;
     function mul(c, m){ return [c[0] * m, c[1] * m, c[2] * m]; }
@@ -290,6 +293,9 @@
       var h2 = H[j2 * GW + i2], cx2 = ISLE.X0 + i2 * 2 + 1, cz2 = ISLE.Z0 + j2 * 2 + 1, c3;
       if (h2 < 0) return h2 > -1 ? mul(P.shore, 0.82) : mul(P.shore, 0.7);
       cx = cx2; cz = cz2; h = h2;
+      if (ISLE.onBridge(cx2, cz2) && h2 >= 1 && cx2 * cx2 + cz2 * cz2 > 100 * 100) return P.path;      /* the long bridges out to the four lands */
+      var ZN = ISLE.zoneOf(cx2, cz2);
+      if (ZN){ c3 = ZONE_GROUND[ZN.id]; if (h2 < 0.5) return ZN.id === 'snow' ? [0.86, 0.92, 1] : P.shore; if (h2 >= 2) return mul(c3, ZN.id === 'snow' ? 1.02 : 0.9); return mul(c3, 0.96 + ((i2 * 7 + j2 * 13) % 5) * 0.015); }
       if (ISLE.spain()){ c3 = txOn() ? texasCellColour(cx2, cz2, h2) : spainCellColour(cx2, cz2, h2); if (c3) return c3; }
       c3 = (cx * cx + cz * cz < 44 && h === 1) ? P.square : isPath(cx, cz) ? P.path : (h === 1 && ISLE.inArea(cx, cz, -1)) ? AREA_FLOOR[((i >> 1) + (j >> 1)) & 1] : h < 0.5 ? P.shore : (h > 0.8 && h < 0.95) ? P.rock : h >= 2 ? mul(P.hill, h >= 4 ? 1.04 : h >= 3 ? 0.985 : 0.93) : P.top;
       return c3;
@@ -705,12 +711,12 @@
     IS.treeA = u;
     ISLE.decor().forEach(function(o, n){
       var y0, a, kind;
-      if (o.t !== 'pine' || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > 1900) return;        /* about 44 blocks round the middle of the view */
+      if (o.t !== 'pine' || (o.x - fx) * (o.x - fx) + (o.z - fz) * (o.z - fz) > (HD && NEW3D ? 4200 : 1900)) return;        /* about 44 blocks round the middle of the view */
       if (roomClear(o.x, o.z)) return;      /* no trees growing through the houses and the castle */
       y0 = ISLE.groundAt(o.x, o.z); a = ghost('p' + n, o.x, o.z, 1.3 * o.s, 3.6 * o.s);
       if (esWorld(IS.island)){ kind = spainTreeKind(o); if (kind >= 9) spainTree(drawPut, kind, o.x, y0, o.z, o.s * 0.95, a < 1 ? a : null); else treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, false, P, a < 1 ? a : null); return; }
-      kind = IS.island === 'jungle' ? [6, 2, 6, 7, 3, 6, 2, 4, 6][n % 9] : P.snow ? [0, 1, 8, 0, 3, 1, 0, 8, 2][n % 9] : (n * 7) % TREE_KINDS;
-      treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, P.snow, P, a < 1 ? a : null);
+      kind = o.k != null ? o.k : IS.island === 'jungle' ? [6, 2, 6, 7, 3, 6, 2, 4, 6][n % 9] : P.snow ? [0, 1, 8, 0, 3, 1, 0, 8, 2][n % 9] : (n * 7) % TREE_KINDS;
+      treeShape(drawPut, kind, o.x, y0, o.z, o.s * 0.95, o.snow != null ? (o.snow || P.snow) : P.snow, P, a < 1 ? a : null);
     });
     /* rings and their snowmen */
     for (i = 0; i < g.rings.length; i++){
@@ -1334,7 +1340,7 @@
       if (p.ctl.side && p.ctl.sx == null){ p.ctl.sx = Math.cos(b) * p.ctl.side; p.ctl.sz = -Math.sin(b) * p.ctl.side; }       /* a side step goes left or right on the screen */
     }
     ISLE.tick(g, dt);
-    roomsStep(); roomTick(dt);
+    roomsStep(); roomTick(dt); zoneStep();
     if (IS.net.on) isleLink(dt);
     for (i = IS.balls.length - 1; i >= 0; i--){ b = IS.balls[i]; if (t - b.t0 >= b.dur){ IS.balls.splice(i, 1); IS.aim[b.p] = 0; ISLE.answer(g, b.p, b.j); } }
     isleEvents();
@@ -2575,7 +2581,7 @@
       IS.mapImg = document.createElement('canvas'); IS.mapImg.width = W2; IS.mapImg.height = H2;
       H = ISLE.heights(); var m = IS.mapImg.getContext('2d'), j;
       for (j = 0; j < ISLE.GH; j++) for (i = 0; i < ISLE.GW; i++){
-        var hh = H[j * ISLE.GW + i]; col = hh < 0 ? P.sea : hh < 0.5 ? P.shore : hh >= 2 ? P.hill : P.top;
+        var hh = H[j * ISLE.GW + i], zn = hh >= 1 && ISLE.zoneOf(ISLE.X0 + i * 2 + 1, ISLE.Z0 + j * 2 + 1); col = hh < 0 ? P.sea : hh < 0.5 ? P.shore : zn ? ZONE_GROUND[zn.id] : hh >= 2 ? P.hill : P.top;
         m.fillStyle = 'rgb(' + Math.round(col[0] * 255) + ',' + Math.round(col[1] * 255) + ',' + Math.round(col[2] * 255) + ')';
         m.fillRect(Math.floor(i * 2 * sx), Math.floor(j * 2 * sz), Math.ceil(2 * sx) + 1, Math.ceil(2 * sz) + 1);
       }
