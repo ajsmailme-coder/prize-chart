@@ -114,9 +114,22 @@
   /* ---------- proper 3D models (glTF), placed by the game with hdModel and drawn only in HD ---------- */
   var HD_MODELS = {};          /* name -> { url, scale, y, yaw, h } : filled in as models are added; h = height to stand, in island units */
   /* The new look's people (Quaternius, CC0 – models/LICENSES.txt): each player is a proper animated person. */
-  var HD_PEOPLE = { harry: 'Casual2_Male', effie: 'Casual_Female', marni: 'Casual2_Female', josie: 'Casual3_Female', alfie: 'Casual3_Male', emily: 'Worker_Female' };
+  var HD_PEOPLE = { harry: 'Pirate_Male', effie: 'Ninja_Female', marni: 'Elf', josie: 'Cowboy_Female', alfie: 'Cowboy_Male', emily: 'Soldier_Female' };      /* adventure heroes, like Adam's picture */
   Object.keys(HD_PEOPLE).forEach(function(k){ HD_MODELS[HD_PEOPLE[k]] = { url: 'models/' + HD_PEOPLE[k] + '.glb', h: 1.7 }; });
   var HDA = {};      /* each player's animation clock */
+  /* The Wizard and the walking characters as 3D people too, in the new look. */
+  var HD_NPC = { wiz: 'Wizard', tilly: 'Chef_Female', sevens: 'Knight_Male', counts: 'Suit_Male', wobble: 'Doctor_Male_Old', betty: 'Doctor_Female_Young', fizzy: 'Casual3_Female', dizzy: 'Ninja_Male', sprocket: 'Worker_Male' };
+  Object.keys(HD_NPC).forEach(function(k){ HD_MODELS[HD_NPC[k]] = { url: 'models/' + HD_NPC[k] + '.glb', h: k === 'wiz' ? 1.95 : 1.7 }; });
+  function hdNpcModel(id, x, y, z, yaw, sp, wave){
+    var name = HD_NPC[id], A, dt, anim = 'Idle', rate = 1;
+    if (!NEW3D || !HD || !name || !hdReady(name)) return false;
+    A = HDA['npc:' + id] || (HDA['npc:' + id] = { ph: Math.random() * 3, last: IS.t, anim: 'Idle' }); dt = Math.max(0, Math.min(0.1, IS.t - A.last)); A.last = IS.t;
+    if (sp > (A.anim === 'Idle' ? 0.6 : 0.25)){ anim = sp > 3.4 ? 'Run' : 'Walk'; rate = anim === 'Run' ? 1 : Math.max(0.7, sp / 2.5); }
+    else if (wave) anim = 'Victory';
+    A.anim = anim; A.ph += dt * rate;
+    hdModel(name, x, y, z, yaw, 1, anim, A.ph);
+    return true;
+  }
   function hdReady(name){ if (!HD || !HD_MODELS[name]) return false; var M = hdModelGet(name); return M.ready; }
   /* A player as a 3D person, running, jumping and rolling with the game. False until the model has loaded (the block one shows till then). */
   function hdPerson(p, yy, cheer, rk){
@@ -204,7 +217,9 @@
     var M = HD.models[name], D = HD_MODELS[name];
     if (M) return M;
     M = HD.models[name] = { ready: false, scene: null, clips: [], free: [], used: [] };
-    new window.HD3.GLTFLoader().load(D.url, function(gl){ gl.scene.traverse(function(o){ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ if (m && 'metalness' in m){ m.metalness = 0; m.roughness = Math.max(0.6, m.roughness || 0); } }); } }); M.scene = gl.scene; M.clips = gl.animations || [];
+    new window.HD3.GLTFLoader().load(D.url, function(gl){ gl.scene.traverse(function(o){ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ if (m && 'metalness' in m){ m.metalness = 0; m.roughness = Math.max(0.6, m.roughness || 0);
+        /* the pack leaves skin near-black and clothes very dark: give them a warm skin and brighter clothes */
+        if (/skin/i.test(m.name || '')) m.color.setRGB(0.98, 0.74, 0.6, HD.T.SRGBColorSpace); else if (!/face|eye/i.test(m.name || '')){ var hsl = {}; m.color.getHSL(hsl); m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.min(0.62, hsl.l * 1.8 + 0.06)); } } }); } }); M.scene = gl.scene; M.clips = gl.animations || [];
       M.base = 1; M.y0 = 0;
       if (D.h){ try { gl.scene.updateMatrixWorld(true); var b = new HD.T.Box3().setFromObject(gl.scene), hh = b.max.y - b.min.y; if (hh > 0.01){ M.base = D.h / hh; M.y0 = -b.min.y * M.base; } } catch (e) {} }
       M.ready = true; }, null, function(){ M.failed = true; });

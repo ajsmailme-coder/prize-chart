@@ -610,6 +610,7 @@
     { body: [1, 0.78, 0.24], head: [1, 0.86, 0.42], arm: [0.7, 0.58, 0.3], x: 'sleepy' }
   ];
   function isleNpc(n){
+    if (BOTS[n.i] && hdNpcModel(BOTS[n.i].id, n.x, n.y, n.z, n.yaw || 0, n.speed || 0, n.st === 'meet')) return;
     var t = IS.t, K = NPC_LOOK[n.i], sw = Math.min(1, (n.speed || 0) / 2.5), a = Math.sin(n.walk) * 0.75 * sw, dark = [0.12, 0.1, 0.2], P2, blink, x = K.x, sleepy = x === 'sleepy', y, wob = 0;
     function limb(lx, ly, lz, rx, rz, sx, sy, sz, c){ igPush(); igT(lx, ly, lz); igRX(rx); igRZ(rz); igT(0, -sy / 2, 0); igPush(); igS(sx * 1.05, sy, sz * 1.05); igPrim(2, c); igPop(); igT(0, -sy / 2, 0); igS(sx * 1.05, sx * 1.05, sz * 1.05); igPrim(1, c); igPop(); }
     P2 = actPose(n.act, t, a, false, 0); if (n.st === 'meet' && !n.act){ P2.r = -2.6 + Math.sin(t * 9) * 0.35; }       /* waves hello */
@@ -1986,6 +1987,7 @@
   }
   /* ---------- drawing the Wizard, the teachers and what the children carry ---------- */
   function isleWizard(){
+    if (IS.wiz && hdNpcModel('wiz', IS.wiz.x, IS.wiz.y, IS.wiz.z, IS.wiz.yaw, IS.wiz.st === 'sleep' ? 0 : IS.wiz.speed || 0, (IS.wiz.talk || 0) > IS.t)) return;
     var W = IS.wiz, t = IS.t, robe = WIZ_ROBE[IS.island] || WIZ_ROBE.star, sw = Math.min(1, W.speed / 4), a = Math.sin(W.walk) * 0.6 * sw, sleep = W.st === 'sleep', talk = (W.talk || 0) > t, beard = [0.96, 0.96, 0.98], skin = [0.98, 0.84, 0.72], gold = [1, 0.8, 0.25], k;
     igPush(); igT(W.x, W.y + (sleep ? 0 : Math.abs(Math.sin(W.walk)) * 0.06), W.z); igRY(W.yaw); igS(1.05, 1.05, 1.05);
     if (sleep) igRZ(0.12 + Math.sin(t * 1.5) * 0.04);
