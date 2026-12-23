@@ -1409,7 +1409,10 @@ function APP(boot){
 
   /* ---------- speaking ---------- */
   function friendPlayToken(){ if (!FRIEND_MODE) return ''; var t = lsGet('prizecharts.friend.token'); return typeof t === 'string' ? t : ''; }
-  function canSay(){ return sayOk && (!!TTS || (!!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function')); }
+  /* The friendly Google voices can be used (family code, or the friends' link). */
+  function googleVoice(){ return !!(API && (NET.code || friendPlayToken()) && !GV.off && window.fetch && (window.AudioContext || window.webkitAudioContext)); }
+  /* Something can speak: the Google voices, or the iPad's own voice if it has worked. One failed iPad voice no longer silences everything. */
+  function canSay(){ return googleVoice() || (sayOk && (!!TTS || (!!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'))); }
   var VOICES = { deer: [0.8, 0.95], fairy: [1.5, 1.02], robot: [0.45, 0.85] };   /* pitch and speed for each character, when a device voice speaks */
   /* The friendly Google voice, through the family's own database. Falls back to the iPad's voice if it can't. */
   var GV = { off: false, cache: {}, src: null, n: 0 };
@@ -1418,6 +1421,7 @@ function APP(boot){
     function play(buf){ if (n !== GV.n) return; try { if (GV.src) GV.src.stop(); } catch (e) {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} var s = AC.createBufferSource(); s.buffer = buf; s.connect(AC.destination); if (done) s.onended = function(){ done(); }; s.start(0); GV.src = s; }
     unlockAudio();
     if (!AC){ fallback(); return; }
+    if (AC.state !== 'running'){ try { AC.resume(); } catch (e) {} }
     if (GV.cache[key]){ play(GV.cache[key]); return; }
     fetch(API.url + '/functions/v1/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API.key }, body: JSON.stringify({ code: NET.code || undefined, play: NET.code ? undefined : friendPlayToken(), text: text, who: /^[a-z]{2,12}$/.test(who || '') ? who : 'guide' }) })
       .then(function(r){ if (r.status === 503 || r.status === 403) GV.off = true; return r.ok ? r.json() : null; })
@@ -1433,7 +1437,7 @@ function APP(boot){
   function say(text, who, done){
     var est = 700 + String(text).length * 62;
     function later(){ if (done) setTimeout(done, est); }
-    if (API && (NET.code || friendPlayToken()) && !GV.off && window.fetch){ sayGoogle(text, who, function(){ sayLocal(text, who); later(); }, done); return; }
+    if (googleVoice()){ sayGoogle(text, who, function(){ sayLocal(text, who); later(); }, done); return; }
     sayLocal(text, who); later();
   }
   function sayLocal(text, who){
@@ -1444,6 +1448,7 @@ function APP(boot){
       if (v) u.voice = v;
       u.lang = (v && v.lang) ? String(v.lang).replace('_', '-') : 'en-GB'; u.rate = pr ? pr[1] : 0.95; if (pr) u.pitch = pr[0];
       u.onstart = function(){ began = true; };
+      mediaPause(true); u.onend = u.onerror = function(){ mediaPause(false); }; setTimeout(function(){ mediaPause(false); }, 1200 + String(text).length * 90);
       ss.cancel(); ss.speak(u);
       setTimeout(function(){ if (!began && !ss.speaking && !ss.pending){ sayOk = false; refresh(); } }, 1500);
     } catch (e) { sayOk = false; refresh(); }
@@ -2169,10 +2174,12 @@ function APP(boot){
   /* Older iPads (before iOS 17) mute Web Audio when the silent switch is on or the volume buttons are set to "ringer".
      Playing a tiny silent <audio> clip from a touch moves the page into "media playback", so the game music, sounds
      and voices play like a video would. Every touch also wakes the audio if iOS paused it (phone call, screen locked). */
+  var MEDIA_EL = null;
+  function mediaPause(on){ try { if (!MEDIA_EL) return; if (on) MEDIA_EL.pause(); else if (MEDIA_EL.paused) { var p = MEDIA_EL.play(); if (p && p.catch) p.catch(function(){}); } } catch (e) {} }
   var SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=', MEDIA_ON = false;
   function mediaPlayback(){
     if (MEDIA_ON) return;
-    try { var a = new window.Audio(SILENT_WAV); a.setAttribute('playsinline', ''); a.loop = true; a.volume = 0.01; var p = a.play(); MEDIA_ON = true; if (p && p.catch) p.catch(function(){ MEDIA_ON = false; }); } catch (e) {}
+    try { var a = MEDIA_EL = new window.Audio(SILENT_WAV); a.setAttribute('playsinline', ''); a.loop = true; a.volume = 0.01; var p = a.play(); MEDIA_ON = true; if (p && p.catch) p.catch(function(){ MEDIA_ON = false; }); } catch (e) {}
   }
   function unlockAudio(){
     try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e0) {}
