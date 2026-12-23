@@ -6905,6 +6905,7 @@ function APP(boot){
     var T = tuneOf(MUS.k), g = IS && IS.g, near = g && !g.lit && g.need > 2 && g.got >= g.need - 2, step, i, at, ch, b, bar, n, len, j, duck;
     duck = !!(IS && (IS.chat || IS.inside || IS.qq || IS.book || IS.typing));
     if (MUS.duck !== duck){ MUS.duck = duck; try { MUS.out.gain.setTargetAtTime(duck ? 0.5 : 1, AC.currentTime, 0.25); } catch (e) {} }
+    if (musicTrackStep()) return;      /* the real music tracks; the little tune below only plays if they can't be loaded */
     while (MUS.next < AC.currentTime + 0.5){
       if (MUS.i > 0 && MUS.i % (T.notes.length * 2) === 0){ MUS.k++; MUS.i = 0; T = tuneOf(MUS.k); }
       step = 60 / ((T.bpm || 96) * (near ? 1.12 : 1)) / 2;
@@ -6926,8 +6927,33 @@ function APP(boot){
       MUS.i++; MUS.next += step;
     }
   }
+  /* Proper music (Dec 2026, made with vidIQ, royalty-free): one track for Star Island, and one for each kind of land.
+     Loaded once, looped, and crossfaded when you walk from one land into another. */
+  var TRACKS = {};
+  function trackFor(){
+    var z = IS && IS.zoneIn, isl = IS && IS.island;
+    if (z === 'snow' || isl === 'ice') return 'snow';
+    if (z === 'mega' || isl === 'volcano') return 'mega';
+    if (z === 'forest' || z === 'wood' || isl === 'jungle') return 'woods';
+    return 'star';
+  }
+  function musicTrackStep(){
+    var k = trackFor(), T = TRACKS[k], src, g, old;
+    if (!T){ T = TRACKS[k] = { loading: true };
+      try { fetch('music/' + k + '.mp3').then(function(r){ if (!r.ok) throw new Error('no'); return r.arrayBuffer(); }).then(function(ab){ return new Promise(function(res, rej){ AC.decodeAudioData(ab, res, rej); }); }).then(function(b){ T.buf = b; T.loading = false; }).catch(function(){ T.failed = true; }); } catch (e) { T.failed = true; } }
+    if (T.failed) return !!MUS.src;
+    if (!T.buf) return true;                 /* quiet for a moment while it loads */
+    if (MUS.trackK === k) return true;
+    old = MUS.src; MUS.trackK = k;
+    if (old){ try { old.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.6); old.s.stop(AC.currentTime + 3); } catch (e) {} }
+    src = AC.createBufferSource(); src.buffer = T.buf; src.loop = true; g = AC.createGain(); g.gain.value = 0.0001; src.connect(g); g.connect(MUS.out);
+    g.gain.setTargetAtTime(0.42, AC.currentTime + 0.05, 0.6); src.start(AC.currentTime + 0.05);
+    MUS.src = { s: src, g: g };
+    return true;
+  }
   function isleMusic(on){
     var d, fb, wet, i, data;
+    if (MUS && MUS.src){ try { MUS.src.s.stop(AC.currentTime + 1); } catch (e) {} }
     if (MUS){ clearInterval(MUS.timer); try { MUS.out.gain.setTargetAtTime(0.0001, AC.currentTime, 0.3); } catch (e) {} MUS = null; }
     if (!on || !V.sound || still()) return;
     try {
