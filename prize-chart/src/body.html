@@ -89,10 +89,10 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 .club[data-s="asked"]{border-style:dashed}
 .club[data-s="asked"] .cd{background:var(--gold);color:var(--ink)}
 
+/* no page zoom from a double tap or a pinch: the game keeps its own zoom buttons */
+html,body{touch-action:manipulation}
 /* tidy game screen (Dec 2026): fewer buttons, smaller banners, nothing covering the middle */
-#isle .izoom{display:none}
 #isle .istars{margin-right:auto}
-#isle .imove{display:none}
 #isle .itoast{top:calc(max(10px,env(safe-area-inset-top)) + 58px);padding:7px 16px 6px;font:800 clamp(14px,2.1vw,19px)/1.2 var(--display);max-width:min(78vw,560px);white-space:normal;text-align:center;box-shadow:0 3px 10px rgba(10,26,92,.18)}
 #isle .iq{top:calc(max(10px,env(safe-area-inset-top)) + 58px);min-width:0;max-width:min(40%,360px);padding:6px 12px 6px 10px;border-left-width:5px;border-radius:12px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
 #isle .iq .isub{font-size:15px;margin-top:0}
@@ -106,8 +106,6 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
   #isle .iq{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
   #isle .imiss{top:calc(max(6px,env(safe-area-inset-top)) + 92px)}
   #isle .imap{width:64px;height:66px}
-  #isle .ijump{width:76px;height:76px;font-size:17px;bottom:24px}
-  #isle .ijump[data-two="0"]{width:80px;height:80px;bottom:28px;font-size:18px}
   #isle .iinvb{width:40px;height:40px;font-size:19px}
   #isle .iinvn{font-size:13px}
 }

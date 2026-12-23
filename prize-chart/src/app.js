@@ -2186,6 +2186,11 @@ function APP(boot){
     mediaPlayback();
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running' && AC.resume) AC.resume(); } catch (e) {}
   }
+  /* iPhone: a double tap or a pinch zoomed the whole page in, with no way back out. Stop the page zooming; the game has its own zoom. */
+  try {
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(ev){ document.addEventListener(ev, function(e){ e.preventDefault(); }, { passive: false }); });
+    document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false });
+  } catch (e) {}
   try {
     ['touchend', 'pointerdown', 'keydown'].forEach(function(ev){ document.addEventListener(ev, function(){ if (!AC || AC.state !== 'running' || !MEDIA_ON) unlockAudio(); }, true); });
     document.addEventListener('visibilitychange', function(){ if (!document.hidden && AC && AC.state !== 'running' && AC.resume) try { AC.resume(); } catch (e) {} });
