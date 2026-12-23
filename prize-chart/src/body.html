@@ -89,6 +89,14 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 .club[data-s="asked"]{border-style:dashed}
 .club[data-s="asked"] .cd{background:var(--gold);color:var(--ink)}
 
+/* less clutter (Adam, Dec 2026): the missions pill sits up in the top bar, the talking bubble is smaller and has no name on it */
+#isle button.imiss{top:max(10px,env(safe-area-inset-top));left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 168px);padding:9px 12px;font-size:13px}
+#isle div.imisslist{top:calc(max(10px,env(safe-area-inset-top)) + 54px);left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 168px)}
+#isle .iinv{padding:4px 6px;gap:6px}
+#isle .iinvn{font-size:26px;line-height:1}
+#isle .iinvb{width:44px;height:44px;font-size:22px}
+#isle .ibub{max-width:min(330px,70vw)}
+#isle .itoast{transition:opacity .2s}
 /* a character's offer: one picture, ✅ and ❌ */
 .ioffer{justify-content:center}
 .ioffi{font-size:34px;line-height:1;margin-right:4px}
@@ -107,7 +115,7 @@ html,body{touch-action:manipulation}
   #isle .istars{min-height:40px;padding:4px 12px;font-size:13px;border-radius:14px}
   #isle .itoast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px;padding:5px 12px 4px}
   #isle .iq{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
-  #isle .imiss{top:calc(max(6px,env(safe-area-inset-top)) + 92px)}
+  #isle button.imiss{top:max(6px,env(safe-area-inset-top));padding:8px 10px;font-size:12px}
   #isle .imap{width:64px;height:66px}
   #isle .iinvb{width:40px;height:40px;font-size:19px}
   #isle .iinvn{font-size:13px}

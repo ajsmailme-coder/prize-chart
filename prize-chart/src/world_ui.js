@@ -1206,6 +1206,7 @@
     igPop();
   }
   function isleToast(text, ms){ var el = $('isle-toast'); if (!el) return; el.textContent = text; el.hidden = false; IS.toastT = IS.t + (ms || 2.4); }
+  function bubbleUp(){ var b = document.querySelector('#isle .ibub'); return !!(b && b.childNodes.length && b.style.display !== 'none' && !b.hidden); }
   /* What happened in the last moment, turned into sparkles, sounds and words. */
   function isleEvents(){
     var g = IS.g, t = IS.t, T = ISLE.TREE, gy = ISLE.groundAt(T.x, T.z), ev, p, R, m, i, s, L, c, n;
@@ -1957,7 +1958,7 @@
       var top = [h('p', { class: 'ibn', text: T.icon + ' ' + T.name }), C.line && !(V.sound && canSay()) ? h('p', { class: 'ibl', id: 'isle-bub-line', text: C.line }) : null];      /* with sound on, the words are spoken, not written */
       if (C.step === 'quiz') return top.concat([C.q.pic ? h('p', { class: 'ibpic', text: C.q.pic }) : null, h('p', { class: 'ibq', text: (tgt.p.kid === 'effie' && C.q.pic ? '' : C.q.show) + (C.round ? '  ' + (C.round.n + 1) + '/10' : '') }), h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return b((C.pay ? 'pay' : 'a') + k, String(v) + (C.pay ? ' 🪙' : ''), 'ans', C.busy); }))]);
       if (C.step === 'go') return top.concat([h('div', { class: 'ibr' }, WIZ_PLACES.map(function(q){ return b('go:' + q[0], q[1], 'act'); }))]);
-      if (C.step === 'menu' && offersFor(tgt.key, tgt.p)) return [h('p', { class: 'ibn', text: T.icon + ' ' + T.name })].concat(offerRow(tgt, C, sl, give));
+      if (C.step === 'menu' && offersFor(tgt.key, tgt.p)) return offerRow(tgt, C, sl, give);
       if (/^n\d$/.test(tgt.key)) return top.concat([h('div', { class: 'ibr' }, [['sum', '🔢 Ask me a sum'], ['ten', '🔟 Ten sums!'], ['words', tgt.p.kid === 'effie' ? '🔤 Read a word' : '🔤 Word game'], ['hello', '👋 Hello!'], ['joke', '😂 Joke'], ['like', '❓ What do you like?'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : [])),
         h('div', { class: 'ibr' }, [['hi5', '✋ High five'], ['arm', '💪 Arm wrestle'], ['race', '🏁 Race'], ['dance', '💃 Dance']].map(function(q){ return act(q[0], q[1]); }))]);
       if (tgt.key === 'wiz') return top.concat([h('div', { class: 'ibr' }, [['lead', '⭐ Help me find a star'], ['hard', '🧙 A harder one!'], ['hardten', '🔟 Ten wizard sums'], ['words', '🔤 Word game'], ['go', '🗺 Take me somewhere'], ['silly', '😂 Be silly!'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], q[0] === 'lead' || q[0] === 'hard' ? 'act' : '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : []))]);
@@ -1990,7 +1991,7 @@
   function inviteCard(tgt){
     var T = tgt.key ? talker(tgt.key) : { icon: '👋', name: nameOf(tgt.o) }, k = tgt.inv, sl = String(tgt.i);
     return [h('div', { class: 'iinv', id: 'isle-inv' },
-      h('span', { class: 'iinvn', text: T.icon + ' ' + T.name }),
+      h('span', { class: 'iinvn', 'aria-label': T.name, text: T.icon }),      /* just their picture: they say their name out loud */
       h('button', { type: 'button', class: 'iinvb yes', id: 'isle-inv-yes', 'data-act': 'isle-inv', 'data-k': k, 'data-slot': sl, 'data-v': 'yes', 'aria-label': 'Yes, talk to ' + T.name, text: '✅' }),
       h('button', { type: 'button', class: 'iinvb no', id: 'isle-inv-no', 'data-act': 'isle-inv', 'data-k': k, 'data-slot': sl, 'data-v': 'no', 'aria-label': 'No thanks', text: '❌' }))];
   }
@@ -2662,6 +2663,7 @@
       if (o.arrow){ el = $('isle-arr' + i); if (el) el.style.transform = 'rotate(' + Math.round(Math.atan2(o.arrow.z - p.z, o.arrow.x - p.x) * 57.3) + 'deg)'; }
     }
     el = $('isle-toast'); if (el && !el.hidden && t >= IS.toastT) el.hidden = true;
+    if (el && !el.hidden){ var bu = bubbleUp() ? '0' : ''; if (el.style.opacity !== bu) el.style.opacity = bu; }      /* one thing at a time: the banner waits while someone's talking to you */
     isleMeetCard();
   }
   function isleEdge(el, p, s){

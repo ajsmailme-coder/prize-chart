@@ -57,7 +57,7 @@
     igCube(x, y + 2.3, z + 8.75, 3, 4.6, 0.1, K.door, 0.6 + Math.sin(t * 3) * 0.3); igCube(x, y + 0.03, z + 10.4, 4, 0.04, 3, K.door, 0.4 + Math.sin(t * 3) * 0.2);
     igLabel(x, y + 10.4, z + 9.2, 1.6, 'p:🏰 ' + roomName('castle'), 'p', false, 1);
   }
-  function roomClear(x, z){ return (IS.rooms || []).some(function(R){ return R.big ? (Math.abs(x - R.x) < 13 && z > R.z - 11 && z < R.z + 14) : (Math.abs(x - R.x) < 5.5 && z > R.z - 4.5 && z < R.z + 6); }); }
+  function roomClear(x, z){ var w = HD && NEW3D ? 9 : 5.5, b = HD && NEW3D ? 8 : 4.5, f = HD && NEW3D ? 10 : 6; return (IS.rooms || []).some(function(R){ return R.big ? (Math.abs(x - R.x) < 13 && z > R.z - 11 && z < R.z + 14) : (Math.abs(x - R.x) < w && z > R.z - b && z < R.z + f); }); }
   function roomsDraw(fx, fz){
     (IS.chests || []).forEach(function(c){ if (Math.abs(c.x - fx) > 45 || Math.abs(c.z - fz) > 45) return; var y = c.y, w = [0.55, 0.34, 0.16], gd = [1, 0.8, 0.22];
       igCube(c.x, y + 0.45, c.z, 1.4, 0.9, 0.9, w); igCube(c.x, y + 0.92, c.z, 1.46, 0.12, 0.96, gd);
@@ -67,7 +67,7 @@
       if (Math.abs(R.x - fx) > (R.big ? 80 : 50) || Math.abs(R.z - fz) > (R.big ? 80 : 50)) return;
       if (R.big){ castleDraw(R); return; }
       var K = ROOM_KINDS[R.k], x = R.x, y = R.y, z = R.z, t = IS.t, gl = 0.6 + Math.sin(t * 3) * 0.3;
-      if (HD && NEW3D){ igCube(x, y + 0.03, z + 3.6, 2.2, 0.04, 1.8, K.door, 0.4 + Math.sin(t * 3) * 0.2); igLabel(x, y + 7.6, z + 2.6, 1.3, 'p:' + K.icon + ' ' + roomName(R.k), 'p', false, 1); return; }      /* the new look has a proper cottage (hdCottage) */
+      if (HD && NEW3D){ igCube(x, y + 0.03, z + 3.6, 2.2, 0.04, 1.8, K.door, 0.4 + Math.sin(t * 3) * 0.2); igLabel(x, y + 7.9, z + 2.6, 1.1, 'p:' + K.icon, 'p', false, 1); return; }      /* the new look has a proper cottage (hdCottage) */
       igCube(x, y + 1.8, z, 6, 3.6, 5, [0.98, 0.95, 0.88]); igCube(x, y + 0.2, z, 6.3, 0.4, 5.3, [0.6, 0.55, 0.5]);
       igPush(); igT(x, y + 4.4, z); igRY(Math.PI / 4); igCone(0, 0, 0, 5.4, 2, 5.4, K.col); igPop();
       igCube(x + 1.8, y + 4.5, z - 1, 0.7, 1.6, 0.7, [0.7, 0.4, 0.3]);
