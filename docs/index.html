@@ -3488,6 +3488,7 @@ function APP(boot){
   function syncStash(){ ssSet(STASH, stashNow()); }
 
   /* ---------- speaking ---------- */
+  function friendPlayToken(){ if (!FRIEND_MODE) return ''; var t = lsGet('prizecharts.friend.token'); return typeof t === 'string' ? t : ''; }
   function canSay(){ return sayOk && (!!TTS || (!!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function')); }
   var VOICES = { deer: [0.8, 0.95], fairy: [1.5, 1.02], robot: [0.45, 0.85] };   /* pitch and speed for each character, when a device voice speaks */
   /* The friendly Google voice, through the family's own database. Falls back to the iPad's voice if it can't. */
@@ -3498,7 +3499,7 @@ function APP(boot){
     unlockAudio();
     if (!AC){ fallback(); return; }
     if (GV.cache[key]){ play(GV.cache[key]); return; }
-    fetch(API.url + '/functions/v1/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API.key }, body: JSON.stringify({ code: NET.code, text: text, who: /^[a-z]{2,12}$/.test(who || '') ? who : 'guide' }) })
+    fetch(API.url + '/functions/v1/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: API.key }, body: JSON.stringify({ code: NET.code || undefined, play: NET.code ? undefined : friendPlayToken(), text: text, who: /^[a-z]{2,12}$/.test(who || '') ? who : 'guide' }) })
       .then(function(r){ if (r.status === 503 || r.status === 403) GV.off = true; return r.ok ? r.json() : null; })
       .then(function(d){
         if (!d || !d.audio) throw new Error('no audio');
@@ -3512,7 +3513,7 @@ function APP(boot){
   function say(text, who, done){
     var est = 700 + String(text).length * 62;
     function later(){ if (done) setTimeout(done, est); }
-    if (API && NET.code && !GV.off && window.fetch){ sayGoogle(text, who, function(){ sayLocal(text, who); later(); }, done); return; }
+    if (API && (NET.code || friendPlayToken()) && !GV.off && window.fetch){ sayGoogle(text, who, function(){ sayLocal(text, who); later(); }, done); return; }
     sayLocal(text, who); later();
   }
   function sayLocal(text, who){
@@ -8729,7 +8730,23 @@ function APP(boot){
   /* Sound on an iPad has to be started by a whole tap. After that the game can make its noises on any touch. */
   /* iPhones and iPads: play sound even when the silent switch is on (Safari 17+), and wake the audio on the first touch. */
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  function unlockAudio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended' && AC.resume) AC.resume(); } catch (e) {} }
+  /* Older iPads (before iOS 17) mute Web Audio when the silent switch is on or the volume buttons are set to "ringer".
+     Playing a tiny silent <audio> clip from a touch moves the page into "media playback", so the game music, sounds
+     and voices play like a video would. Every touch also wakes the audio if iOS paused it (phone call, screen locked). */
+  var SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=', MEDIA_ON = false;
+  function mediaPlayback(){
+    if (MEDIA_ON) return;
+    try { var a = new window.Audio(SILENT_WAV); a.setAttribute('playsinline', ''); a.loop = true; a.volume = 0.01; var p = a.play(); MEDIA_ON = true; if (p && p.catch) p.catch(function(){ MEDIA_ON = false; }); } catch (e) {}
+  }
+  function unlockAudio(){
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e0) {}
+    mediaPlayback();
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running' && AC.resume) AC.resume(); } catch (e) {}
+  }
+  try {
+    ['touchend', 'pointerdown', 'keydown'].forEach(function(ev){ document.addEventListener(ev, function(){ if (!AC || AC.state !== 'running' || !MEDIA_ON) unlockAudio(); }, true); });
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden && AC && AC.state !== 'running' && AC.resume) try { AC.resume(); } catch (e) {} });
+  } catch (e) {}
   function placeOpen(id){ var i; for (i = 0; i < PRO.route.open; i++) if (ROUTE[i].id === id) return true; return false; }
   function placeOf(id){ var i; for (i = 0; i < ROUTE.length; i++) if (ROUTE[i].id === id) return ROUTE[i]; return ROUTE[0]; }
   function snowOpen(place){
