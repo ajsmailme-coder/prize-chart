@@ -197,7 +197,7 @@
     return islePalBase();
   }
   function islePalBase(){
-    var snow = festive(Date.now());
+    var snow = festive(Date.now()) && !NEW3D;      /* the new look is a green summer meadow, like Adam's picture */
     return snow ? { snow: true, top: [0.9, 0.93, 1], hill: [0.84, 0.89, 0.99], shore: [0.74, 0.84, 0.97], path: [0.8, 0.7, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.64, 0.68, 0.8], sideB: [0.4, 0.44, 0.6], rock: [0.7, 0.72, 0.8], pine: [0.06, 0.5, 0.32], cap: [0.97, 0.98, 1], sea: [0.1, 0.5, 0.95], fog: [0.62, 0.82, 1] }
       : { snow: false, top: [0.47, 0.76, 0.36], hill: [0.42, 0.7, 0.34], shore: [0.94, 0.86, 0.62], path: [0.82, 0.72, 0.58], square: [0.88, 0.8, 0.69], sideA: [0.62, 0.48, 0.34], sideB: [0.4, 0.3, 0.22], rock: [0.66, 0.66, 0.7], pine: [0.1, 0.5, 0.3], cap: [0.16, 0.58, 0.34], sea: [0.1, 0.55, 0.95], fog: [0.62, 0.83, 1] };
   }
@@ -554,6 +554,7 @@
     if (rk && !p.act){ aL = aR = rk === 'pram' ? -1.35 : -1.15; if (rk === 'bike'){ yy += 0.5; a = Math.sin(IS.wheelSpin[p.id] || 0) * 0.7; } else if (rk === 'scooter'){ yy += 0.26; a = 0.25; } else if (rk === 'plane'){ yy += 0.42; a = 0; aL = aR = -1.4; } else if (rk === 'boat'){ yy = p.y + 0.38 + Math.sin(t * 3) * 0.05; a = 0; aL = aR = -1.3; } }
     if (p.dead > 0) return;
     if (p.trick && p.trick.k === 'roll') yy = p.y;
+    if (hdPerson(p, yy, cheer, rk)) return;      /* the new look: an animated 3D person instead of the block one */
     if (p.slip > 0){ aL = aR = -2.6 + Math.sin(t * 20) * 0.5; }
     else if (p.ice && (p.speed || 0) > 1.5){ aL = -1.6 + Math.sin(t * 12) * 0.6; aR = -1.6 - Math.sin(t * 12) * 0.6; }
     igPush(); igT(p.x, yy + P2.bob * AV, p.z); igRY(p.yaw + (cheer ? Math.sin(t * 8) * 0.6 : 0) + P2.turn + (p.slip > 0 ? (1.1 - p.slip) * 9 : 0)); igS(AV, AV, AV); igTrick(p.trick); if (p.slip > 0 && p.slip < 0.6) igRX(-Math.min(1.3, (0.6 - p.slip) * 5)); if (P2.lean) igRX(P2.lean); igS(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
@@ -796,15 +797,17 @@
   function isleCam(dt){
     var YW, PT, g = IS.g, C = IS.cam, n = 0, x = 0, y = 0, z = 0, sep = 0, a = null, i, p, d, asp = IG.w / IG.h, k = dt <= 0 ? 1 : Math.min(1, dt * 5), hs;
     for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (!p.local) continue; x += p.x; z += p.z; y += Math.max(0, p.dead > 0 ? p.safe.y : p.y); n++; if (a) sep = Math.sqrt((a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)); a = p; }
-    x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch || IPITCH; x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6);      /* look a little ahead, the way the camera faces */
+    x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch || (HD && NEW3D ? 0.3 : IPITCH); if (!(HD && NEW3D)){ x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6); }      /* look a little ahead, the way the camera faces */
     d = (n > 1 ? Math.max(14.5, Math.min(40, 12.5 + sep * 0.95)) : 12.5) * (IS.zoom || 1);
+    if (HD && NEW3D) d = (n > 1 ? Math.max(9, Math.min(30, 8 + sep * 0.8)) : 7.2) * (IS.zoom || 1);      /* the new look: close behind the player */
     if (IS.fired){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
     if (asp < 1.15) d *= 1.15 / Math.max(0.5, asp);
     if (!C){ C = IS.cam = { x: x, y: y, z: z, d: d }; k = 1; }
     C.x += (x - C.x) * k; C.y += (y - C.y) * k * 0.6; C.z += (z - C.z) * k; C.d += (d - C.d) * k * 0.7;
     IG.fx = C.x; IG.fz = C.z;
     IG.eye[0] = C.x + Math.sin(YW) * Math.cos(PT) * C.d; IG.eye[1] = C.y + Math.sin(PT) * C.d; IG.eye[2] = C.z + Math.cos(YW) * Math.cos(PT) * C.d;
-    igLook(IG.V, IG.eye[0], IG.eye[1], IG.eye[2], C.x, C.y + 1, C.z);
+    if (HD && NEW3D){ var gy = ISLE.groundAt(IG.eye[0], IG.eye[2]); if (gy > -5 && IG.eye[1] < gy + 1.2) IG.eye[1] = gy + 1.2; }      /* never under a hill */
+    igLook(IG.V, IG.eye[0], IG.eye[1], IG.eye[2], C.x, C.y + (HD && NEW3D ? 1.7 : 1), C.z);
     igPersp(IG.P, IFOV, asp, 0.5, 260);
     igMul(IG.VP, IG.P, IG.V);
     IS.px = IG.ch / (2 * Math.tan(IFOV / 2)) / C.d;

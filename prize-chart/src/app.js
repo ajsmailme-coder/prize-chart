@@ -10,6 +10,13 @@ function APP(boot){
   /* The friends' link (…/?friends): Star Island only, for Harry and Effie's friends far away. No chart, no points, nothing saved but on their own iPad. */
   var FRIEND_MODE = !!boot && typeof window !== 'undefined' && !!window.location && (/(^|[?&#])friends\b/.test(String(window.location.search || '')) || /\/friends\/?$/.test(String(window.location.pathname || '')));
 
+  /* The new look (test, Dec 2026): a low camera behind the player, animated 3D people, long grass, flowers and mist, like Adam's
+     picture. Only on a device that opened a link with ?new3d (remembered); ?old3d turns it off again. */
+  var NEW3D = false;
+  try { (function(){ var q = String(window.location.search || '') + String(window.location.hash || ''), k = 'prizecharts.new3d';
+    if (/(^|[?&#])new3d\b/.test(q)) window.localStorage.setItem(k, '1'); else if (/(^|[?&#])old3d\b/.test(q)) window.localStorage.removeItem(k);
+    NEW3D = window.localStorage.getItem(k) === '1'; })(); } catch (e) {}
+
   /* ================= dates and small helpers ================= */
   function pad(n){ return (n < 10 ? '0' : '') + n; }
   function dayKey(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }

@@ -4,7 +4,7 @@
      proper 3D models (hdModel). three.js is a separate file (vendor/hd3.js), only fetched when HD is wanted, and the old
      drawing carries on if it cannot load. The old canvas stays on top, see-through, so touches work exactly as before. */
   var HD = null, HDQ = null, HDM = { n: 0, list: [] };
-  function hdWanted(island){ return (island === 'spain' || island === 'texas') && V.hd !== false; }
+  function hdWanted(island){ return (NEW3D || island === 'spain' || island === 'texas') && V.hd !== false; }
   function hdLoad(done){
     if (window.HD3){ done(true); return; }
     if (HDQ){ HDQ.push(done); return; }
@@ -103,7 +103,71 @@
     mesh = new T.Mesh(g, m); mesh.frustumCulled = false; g.instanceCount = 0; HD.sc.add(mesh); HD.labels = { mesh: mesh, g: g, tex: tex };
   }
   /* ---------- proper 3D models (glTF), placed by the game with hdModel and drawn only in HD ---------- */
-  var HD_MODELS = {};          /* name -> { url, scale, y, yaw } : filled in as models are added */
+  var HD_MODELS = {};          /* name -> { url, scale, y, yaw, h } : filled in as models are added; h = height to stand, in island units */
+  /* The new look's people (Quaternius, CC0 – models/LICENSES.txt): each player is a proper animated person. */
+  var HD_PEOPLE = { harry: 'Casual2_Male', effie: 'Casual_Female', marni: 'Casual2_Female', josie: 'Casual3_Female', alfie: 'Casual3_Male', emily: 'Worker_Female' };
+  Object.keys(HD_PEOPLE).forEach(function(k){ HD_MODELS[HD_PEOPLE[k]] = { url: 'models/' + HD_PEOPLE[k] + '.glb', h: 1.7 }; });
+  function hdReady(name){ if (!HD || !HD_MODELS[name]) return false; var M = hdModelGet(name); return M.ready; }
+  /* A player as a 3D person, running, jumping and rolling with the game. False until the model has loaded (the block one shows till then). */
+  function hdPerson(p, yy, cheer, rk){
+    if (!NEW3D || !HD) return false;
+    var name = HD_PEOPLE[p.id] || HD_PEOPLE[p.kid] || 'Casual_Male', sp = p.speed || 0, anim = 'Idle', t = IS.t + p.slot * 0.37;
+    if (!hdReady(name)) return false;
+    if (p.trick && p.trick.k === 'roll'){ anim = 'Roll'; t = Math.min(0.99, p.trick.t / 0.5) * 0.9; }
+    else if (!p.ground && !rk){ anim = 'Jump'; t = Math.min(0.55, 0.12 + (p.air || 0) * 0.6); }
+    else if (cheer){ anim = 'Victory'; }
+    else if (rk){ anim = 'Idle'; }
+    else if (sp > 3.2){ anim = 'Run'; t = IS.t * Math.min(1.3, sp / 6); }
+    else if (sp > 0.3){ anim = 'Walk'; t = IS.t * Math.max(0.6, sp / 2.5); }
+    hdModel(name, p.x, yy, p.z, p.yaw, 1, anim, t);
+    return true;
+  }
+  /* ---------- the meadow: long grass that sways and little flowers, scattered round the player ---------- */
+  function hdGrassOk(x, z){
+    var h = ISLE.groundAt(x, z);
+    if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
+    if (Math.abs(z) < 3.2 || (Math.abs(x) < 3.2 && z < 11) || x * x + z * z < 70) return false;     /* the paths and the square stay clear */
+    return true;
+  }
+  function hdMeadowInit(){
+    var T = HD.T, G = 8000, F = 900, g, m, i, pos = [], k, a, w, hgt;
+    /* a clump: five thin blades leaning out a little */
+    for (k = 0; k < 5; k++){ a = k * 1.256 + 0.3; w = 0.045; hgt = 0.3 + (k % 3) * 0.09;
+      var cx = Math.cos(a) * 0.08, cz = Math.sin(a) * 0.08, px = -Math.sin(a) * w, pz = Math.cos(a) * w, lx = Math.cos(a) * 0.16, lz = Math.sin(a) * 0.16;
+      pos.push(cx - px, 0, cz - pz, cx + px, 0, cz + pz, cx + lx, hgt, cz + lz); }
+    g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    var nor = g.getAttribute('normal'); for (i = 0; i < nor.count; i++) nor.setXYZ(i, 0, 1, 0);       /* lit like the ground, so it doesn't flicker */
+    m = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: false });
+    m.onBeforeCompile = function(sh){ sh.uniforms.uTime = HD.windT; sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n float sway = position.y * position.y * 0.55; vec4 wp = instanceMatrix * vec4(0.0,0.0,0.0,1.0); transformed.x += sin(uTime * 1.7 + wp.x * 0.35 + wp.z * 0.2) * sway; transformed.z += cos(uTime * 1.3 + wp.z * 0.3) * sway * 0.6;'); };
+    HD.windT = { value: 0 };
+    var gm = new T.InstancedMesh(g, m, G); gm.instanceMatrix.setUsage(T.DynamicDrawUsage); gm.frustumCulled = false; gm.receiveShadow = true; gm.count = 0;
+    gm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(G * 3), 3); HD.sc.add(gm);
+    /* flowers: a small round head on a short stem */
+    var fg = new T.SphereGeometry(0.1, 8, 4); fg.scale(1, 0.45, 1); fg.translate(0, 0.36, 0);
+    var fm = new T.InstancedMesh(fg, new T.MeshLambertMaterial({ emissive: 0x111111 }), F); fm.frustumCulled = false; fm.count = 0;
+    fm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(F * 3), 3); HD.sc.add(fm);
+    HD.meadow = { grass: gm, flowers: fm, G: G, F: F, cx: 1e9, cz: 1e9 };
+  }
+  function hdMeadow(cx, cz){
+    var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
+    var FL = [[1, 1, 1], [1, 0.62, 0.15], [1, 0.86, 0.2], [0.95, 0.5, 0.7], [0.75, 0.6, 1]];
+    if (Math.abs(cx - Md.cx) < 9 && Math.abs(cz - Md.cz) < 9) return;
+    Md.cx = cx; Md.cz = cz;
+    /* the same spots every time for the same place (a grid, nudged by a hash), so the grass doesn't jump about */
+    function hsh(a, b){ var h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
+    for (x = Math.floor(cx - R); x < cx + R && n < Md.G; x += 0.7) for (z = Math.floor(cz - R); z < cz + R && n < Md.G; z += 0.7){
+      var gx = Math.round(x / 0.7), gz = Math.round(z / 0.7), jx = gx * 0.7 + hsh(gx, gz) * 0.65, jz = gz * 0.7 + hsh(gz, gx) * 0.65;
+      if ((jx - cx) * (jx - cx) + (jz - cz) * (jz - cz) > R * R || !hdGrassOk(jx, jz)) continue;
+      y = ISLE.groundAt(jx, jz); r = hsh(gx + 3, gz - 7); s = 0.8 + r * 0.9;
+      e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y - 0.02, jz); sc3.set(s, s * (0.7 + hsh(gx, gz + 9) * 0.7), s);
+      M4.compose(v, q, sc3); Md.grass.setMatrixAt(n, M4);
+      c = 0.5 + r * 0.35; Md.grass.instanceColor.setXYZ(n, base[0] * c * 0.95, base[1] * c * 1.05, base[2] * c * 0.7); n++;
+      if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > 0.8){ var fc = FL[Math.floor(hsh(gx, gz * 5) * FL.length)]; v.set(jx + 0.25, y, jz - 0.2); sc3.set(1, 0.8 + r * 0.6, 1); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
+    }
+    Md.grass.count = n; Md.grass.instanceMatrix.needsUpdate = true; Md.grass.instanceColor.needsUpdate = true;
+    Md.flowers.count = f; Md.flowers.instanceMatrix.needsUpdate = true; Md.flowers.instanceColor.needsUpdate = true;
+  }
   function hdModel(name, x, y, z, yaw, s, anim, t){
     if (!HD || !HD_MODELS[name]) return false;
     var L = HDM.list[HDM.n] || (HDM.list[HDM.n] = {}); L.name = name; L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; L.s = s || 1; L.anim = anim || ''; L.t = t || 0; HDM.n++;
@@ -113,7 +177,10 @@
     var M = HD.models[name], D = HD_MODELS[name];
     if (M) return M;
     M = HD.models[name] = { ready: false, scene: null, clips: [], free: [], used: [] };
-    new window.HD3.GLTFLoader().load(D.url, function(gl){ gl.scene.traverse(function(o){ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); M.scene = gl.scene; M.clips = gl.animations || []; M.ready = true; }, null, function(){ M.failed = true; });
+    new window.HD3.GLTFLoader().load(D.url, function(gl){ gl.scene.traverse(function(o){ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ if (m && 'metalness' in m){ m.metalness = 0; m.roughness = Math.max(0.6, m.roughness || 0); } }); } }); M.scene = gl.scene; M.clips = gl.animations || [];
+      M.base = 1; M.y0 = 0;
+      if (D.h){ try { gl.scene.updateMatrixWorld(true); var b = new HD.T.Box3().setFromObject(gl.scene), hh = b.max.y - b.min.y; if (hh > 0.01){ M.base = D.h / hh; M.y0 = -b.min.y * M.base; } } catch (e) {} }
+      M.ready = true; }, null, function(){ M.failed = true; });
     return M;
   }
   function hdModels(){
@@ -124,7 +191,7 @@
       if (!M.ready) continue;
       o = M.free.pop();
       if (!o){ o = window.HD3.SkeletonUtils.clone(M.scene); o.userData.mixer = M.clips.length ? new T.AnimationMixer(o) : null; HD.sc.add(o); }
-      o.visible = true; o.position.set(L.x, L.y + (D.y || 0), L.z); o.rotation.set(0, L.yaw + (D.yaw || 0), 0); o.scale.setScalar(L.s * (D.scale || 1));
+      o.visible = true; o.position.set(L.x, L.y + (D.y || 0) + (M.y0 || 0), L.z); o.rotation.set(0, L.yaw + (D.yaw || 0), 0); o.scale.setScalar(L.s * (D.scale || 1) * (M.base || 1));
       if (o.userData.mixer && L.anim){ var clip = T.AnimationClip.findByName(M.clips, L.anim) || M.clips[0]; if (o.userData.clip !== clip){ o.userData.mixer.stopAllAction(); o.userData.mixer.clipAction(clip).play(); o.userData.clip = clip; } o.userData.mixer.setTime(L.t); }
       M.used.push(o); used[L.name] = 1;
     }
@@ -134,8 +201,9 @@
   function hdFrame(){
     var T = HD.T, C = IS.cam, w = IG.cw, h = IG.ch, i, k, o, im, gm, c, a, gl, n, P = IS.pal;
     if (HD.w !== w || HD.h !== h){ HD.r.setSize(w, h, false); HD.w = w; HD.h = h; }
-    HD.cam.aspect = w / h; HD.cam.fov = IFOV * 180 / Math.PI; HD.cam.position.set(IG.eye[0], IG.eye[1], IG.eye[2]); HD.cam.lookAt(C.x, C.y + 1, C.z); HD.cam.updateProjectionMatrix();
-    HD.sc.fog.near = C.d + 40; HD.sc.fog.far = C.d + 170;
+    HD.cam.aspect = w / h; HD.cam.fov = IFOV * 180 / Math.PI; HD.cam.position.set(IG.eye[0], IG.eye[1], IG.eye[2]); HD.cam.lookAt(C.x, C.y + (NEW3D ? 1.7 : 1), C.z); HD.cam.updateProjectionMatrix();
+    if (NEW3D){ HD.sc.fog.near = 22; HD.sc.fog.far = 110; HD.r.toneMappingExposure = 0.82; if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; hdMeadow(C.x, C.z); }      /* soft mist and the meadow round the player */
+    else { HD.sc.fog.near = C.d + 40; HD.sc.fog.far = C.d + 170; }
     HD.sun.position.set(C.x + HD.sunDir.x * 90, C.y + HD.sunDir.y * 90, C.z + HD.sunDir.z * 90); HD.sun.target.position.set(C.x, C.y, C.z); HD.sun.target.updateMatrixWorld();
     var cnt = [0, 0, 0, 0, 0], gcnt = [0, 0, 0, 0, 0];
     HD.used = 0;

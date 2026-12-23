@@ -1,0 +1,14 @@
+3D models in this folder (.glb)
+
+All of these are CC0 1.0 Universal (public domain dedication), so they can be used
+freely, including commercially, without attribution:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Source: Quaternius (https://quaternius.com)
+  - Ultimate Animated Character Pack
+  - Ultimate Animals
+
+Original glTF files were converted to .glb format (gltf-pipeline).
+
+Kenney (kenney.nl) packs were not included: the kenney.nl site could not be
+downloaded from this environment.
