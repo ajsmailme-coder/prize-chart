@@ -28,7 +28,7 @@
     return L;
   }
   /* Rides and rescue stations add themselves here. */
-  function mapExtras(put, free){ void put; void free; }
+  function mapExtras(put, free){ var M = IS.mineAt, T = M && mineTheme(); void free; if (M) put(T.icon === '⛏️' ? '🛒' : T.icon, T.name, M.x - 2.3, M.z + 8.5, { big: true }); }
   function heroIcon(p){ var id = (!p.local && IS.look[p.id] && IS.look[p.id].hero) || heroOf(p.id), H = HEROES.filter(function(q){ return q[0] === id; })[0]; return H ? H[1] : '🧒'; }
   function mapOpen(){
     var root = $('isle');

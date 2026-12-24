@@ -47,7 +47,7 @@
       if (I.groundAt(x, z) < 0.4 || (I.blockedAt && I.blockedAt(g, x, z, I.groundAt(x, z))) || (I.spain && I.spain() && I.onRoad && (I.onRoad(x, z, 1) || I.onRail(x, z, 1))) || out.some(function(o){ return Math.abs(o.x - x) < 12 && Math.abs(o.z - z) < 14; }) || IS.chests.some(function(c){ return Math.hypot(c.x - x, c.z - z) < 30; })) continue;
       IS.chests.push({ x: x, z: z, y: I.groundAt(x, z), open: false }); }
     IS.rooms = out; IS.inside = null; IS.roomCool = null;
-    if (I.setWalls) wallsInit();
+    mineInit(); if (I.setWalls) wallsInit();
     unstick();
   }
   function castleDraw(R){
@@ -61,7 +61,7 @@
     igCube(x, y + 2.3, z + 8.75, 3, 4.6, 0.1, K.door, 0.6 + Math.sin(t * 3) * 0.3); igCube(x, y + 0.03, z + 10.4, 4, 0.04, 3, K.door, 0.4 + Math.sin(t * 3) * 0.2);
     igLabel(x, y + 10.4, z + 9.2, 1.6, 'p:🏰 ' + roomName('castle'), 'p', false, 1);
   }
-  function roomClear(x, z){ var w = HD && NEW3D ? 9 : 5.5, b = HD && NEW3D ? 8 : 4.5, f = HD && NEW3D ? 10 : 6; return (IS.rooms || []).some(function(R){ return R.big ? (Math.abs(x - R.x) < 13 && z > R.z - 11 && z < R.z + 14) : (Math.abs(x - R.x) < w && z > R.z - b && z < R.z + f); }); }
+  function roomClear(x, z){ var w = HD && NEW3D ? 9 : 5.5, b = HD && NEW3D ? 8 : 4.5, f = HD && NEW3D ? 10 : 6; return (IS.rooms || []).some(function(R){ return R.big ? (Math.abs(x - R.x) < 13 && z > R.z - 11 && z < R.z + 14) : (Math.abs(x - R.x) < w && z > R.z - b && z < R.z + f); }) || !!(IS.mineAt && Math.abs(x - IS.mineAt.x) < 9 && z > IS.mineAt.z - 11 && z < IS.mineAt.z + 11); }
   function roomsDraw(fx, fz){
     questDraw(fx, fz); zooDraw(fx, fz);
     (IS.chests || []).forEach(function(c){ if (Math.abs(c.x - fx) > 45 || Math.abs(c.z - fz) > 45) return; var y = c.y, w = [0.55, 0.34, 0.16], gd = [1, 0.8, 0.22];

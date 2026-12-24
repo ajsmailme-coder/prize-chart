@@ -18,7 +18,7 @@
   function hdTry(){
     var isl = IS && IS.island;
     if (!IS || IS.step !== 'play' || HD || !hdWanted(isl)) return;
-    if (!IG.atlas.full){ IG.atlas.full = document.createElement('canvas'); IG.atlas.full.width = IG.atlas.full.height = 1024; }
+    if (!IG.atlas.full){ IG.atlas.full = document.createElement('canvas'); IG.atlas.full.width = IG.atlas.full.height = 1024; IG.atlas.map = {}; IG.atlas.keys = []; IG.atlas.used = []; }      /* anything already painted on the old sheet is painted again on this one, or its sign stays blank */
     hdLoad(function(ok){ if (!ok || !IS || IS.step !== 'play' || IS.island !== isl || HD) return; if (hdInit()) hdLand(IG.landArr); });
   }
   function hdLin(c){ return [c[0] * c[0], c[1] * c[1], c[2] * c[2]]; }            /* the old colours are screen colours; three.js wants light amounts */
@@ -759,7 +759,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
       (ISLE.GEMS || []).forEach(function(g){ add(g[0], g[1], 1.7); }); (ISLE.RINGS || []).forEach(function(r){ add(r.x, r.z, 6.6); add(r.x, r.z - 4, 6); });
       (IS.g.rides || []).forEach(function(r){ add(r.x, r.z, 2.4); }); (ISLE.NPC_HOMES || []).forEach(function(n){ add(n[0], n[1], 1.8); }); (ISLE.TEACHERS || []).forEach(function(n){ add(n.x, n.z, 3); });
       (ISLE.STANDS || []).forEach(function(s){ add(s.x, s.z + 1, 3.4); }); (ISLE.AREAS || []).forEach(function(a){ add(a.x, a.z, 4); }); (IS.chests || []).forEach(function(c){ add(c.x, c.z, 2.4); });
-      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
+      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); if (IS.mineAt){ add(IS.mineAt.x, IS.mineAt.z - 2, 9.5); add(IS.mineAt.x - 1, IS.mineAt.z + 6, 6); } (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
       (ISLE.SPAWN || []).forEach(function(s){ add(s[0] != null ? s[0] : s.x, s[1] != null ? s[1] : s.z, 4); }); (ISLE.ISLE_PORTALS || ISLE.TELES || []).forEach(function(s){ add(s.x, s.z, 3); });
     }
     for (i = 0; i < K.length; i++){ q = K[i]; if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2] * q[2]) return false; }
@@ -1184,7 +1184,8 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     var T = HD.T, C = IS.cam, w = IG.cw, h = IG.ch, i, k, o, im, gm, c, a, gl, n, P = IS.pal;
     if (HD.w !== w || HD.h !== h){ HD.r.setSize(w, h, false); HD.w = w; HD.h = h; }
     HD.cam.aspect = w / h; HD.cam.fov = IFOV * 180 / Math.PI; HD.cam.position.set(IG.eye[0], IG.eye[1], IG.eye[2]); HD.cam.lookAt(C.x, C.y + (IS.lookUp != null ? IS.lookUp : NEW3D ? 1.7 : 1), C.z); HD.cam.updateProjectionMatrix();
-    if (NEW3D){ hdLook(); HD.sc.fog.near = 45; HD.sc.fog.far = 170; if (!HD.paths && IS.rooms) hdPathsInit(); if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; HD.heroAt.value.set(C.x, C.y, C.z); hdMeadow(C.x, C.z); if (hdOwnTrees()){ if (!HD.trees) hdTreesInit(); hdTrees(C.x, C.z); hdTreeClear(); } hdCottages(C.x, C.z); if (!/nolife/.test(location.search)){ if (!HD.far) hdFarInit(); if (!HD.life) hdLifeInit(); hdLife(C.x, C.z); } if (HD.land && !HD.land.material.userData.painted){ HD.land.material.userData.painted = true; hdGroundPaint(HD.land.material); } }      /* soft mist and the meadow round the player */
+    if (NEW3D && IS.ridePlay) hdMineOn();
+    else if (NEW3D){ if (HD.mine) hdMineOff(); hdLook(); HD.sc.fog.near = 45; HD.sc.fog.far = 170; if (!HD.paths && IS.rooms) hdPathsInit(); if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; HD.heroAt.value.set(C.x, C.y, C.z); hdMeadow(C.x, C.z); if (hdOwnTrees()){ if (!HD.trees) hdTreesInit(); hdTrees(C.x, C.z); hdTreeClear(); } hdCottages(C.x, C.z); if (!/nolife/.test(location.search)){ if (!HD.far) hdFarInit(); if (!HD.life) hdLifeInit(); hdLife(C.x, C.z); } if (HD.land && !HD.land.material.userData.painted){ HD.land.material.userData.painted = true; hdGroundPaint(HD.land.material); } }      /* soft mist and the meadow round the player */
     else { HD.sc.fog.near = C.d + 40; HD.sc.fog.far = C.d + 170; }
     HD.sun.position.set(C.x + HD.sunDir.x * 90, C.y + HD.sunDir.y * 90, C.z + HD.sunDir.z * 90); HD.sun.target.position.set(C.x, C.y, C.z); HD.sun.target.updateMatrixWorld();
     var cnt = [0, 0, 0, 0, 0], gcnt = [0, 0, 0, 0, 0];
@@ -1207,7 +1208,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     if (IG.atlasDirty){ Lb.tex.needsUpdate = true; IG.atlasDirty = false; }
     if (HD.sea && HD.sea.material.uniforms){ var SU = HD.sea.material.uniforms; SU.uT.value = IS.t; SU.uSunDir.value.copy(HD.sunDir); }
     if (HD.sky){ HD.sky.position.copy(HD.cam.position); HD.sky.material.uniforms.uTime.value = IS.t; }
-    hdBanner();
+    if (!IS.ridePlay) hdBanner();
     hdModels();
     hdRender();
     hdGovern();

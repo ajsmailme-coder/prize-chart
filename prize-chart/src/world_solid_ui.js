@@ -15,6 +15,7 @@
     });
     (IS.chests || []).forEach(function(c){ A.push([c.x - 0.72, c.x + 0.72, c.z - 0.47, c.z + 0.47, c.y, c.y + 1.35]); });
     if (I.ZOO) zooWalls(A);
+    mineWalls(A);
     I.setWalls(function(o){ return o.t === 'pine' && roomClear(o.x, o.z); }, A);
     if (HD) HD.keep = null;
   }
@@ -32,7 +33,7 @@
     var g = IS.g, L = g.round || (g.round = []), K = [], t = IS.t;
     L.length = 0;
     g.players.forEach(function(p){ if (p.local && !(p.dead > 0)) K.push(p); });
-    if (!K.length || IS.inside) return;
+    if (!K.length || IS.inside || IS.ridePlay) return;
     function near(x, z, r){ if (IS.solidAll) return true; for (var j = 0; j < K.length; j++) if (Math.abs(K[j].x - x) < r && Math.abs(K[j].z - z) < r) return true; return false; }
     function dot(x, z, r, y0, h, kind){ if (near(x, z, r + 3)) L.push({ x: x, z: z, r: r, y0: y0, y1: y0 + h, k: kind }); }
     function box(x, z, yaw, hw, hl, y0, h, kind){ if (near(x, z, hw + hl + 3)) L.push({ x: x, z: z, yaw: yaw, hw: hw, hl: hl, y0: y0, y1: y0 + h, k: kind }); }

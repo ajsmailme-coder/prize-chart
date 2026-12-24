@@ -283,6 +283,7 @@
   /*__SOLID_UI__*/
   /*__SKY_UI__*/
   /*__MAP_UI__*/
+  /*__MINE_UI__*/
   /* the ground of the four lands */
   var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3], zoo: [0.78, 0.72, 0.62] };
   function isleMesh(){
@@ -697,6 +698,7 @@
     if (out < 0.05) igLabel(x + shake, y + 1.12 * k, z + 0.74 * k, 1.16 * k, 'p:' + text, 'p', false, 1);
   }
   function isleScene(){
+    if (IS.ridePlay){ mineDraw(); return; }
     var g = IS.g, t = IS.t, P = IS.pal, blue = [0.14, 0.28, 1], gold = [1, 0.78, 0.24], teal = [0.05, 0.65, 0.63], cream = [0.99, 0.97, 0.9], grey = [0.56, 0.64, 0.76], T = ISLE.TREE, gy = ISLE.groundAt(T.x, T.z);
     var loc = g.players.filter(function(p){ return p.local; }), i, j, k, R, L, c, s, m, u, y, key, need, col, H = g.hill, lit, fx = IG.fx, fz = IG.fz;
     function wants(id){ return loc.some(function(p){ return !ISLE.has(g, p, id); }); }
@@ -717,7 +719,7 @@
     g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? (NEW3D && HD ? RF.pram.fw : 0.95 * AV + 0.25) : 0; if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
     shopDraw(); prickDraw(); swirlDraw(); skyDraw();      /* pets, and rides from the coin shop; prickles from a cactus */
     if (IS.flag){ var fy = ISLE.groundAt(IS.flag.x, IS.flag.z); igCube(IS.flag.x, fy + 1.6, IS.flag.z, 0.12, 3.2, 0.12, [0.9, 0.9, 0.95]); igPush(); igT(IS.flag.x, fy + 2.8, IS.flag.z); igRY(Math.sin(t * 3) * 0.3); igT(0.5, 0, 0); for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) igCube(-0.375 + j * 0.25, 0.25 - k * 0.25, 0, 0.25, 0.25, 0.04, (j + k) % 2 ? [0.1, 0.1, 0.12] : [1, 1, 1]); igPop(); igCube(IS.flag.x, fy + 0.03, IS.flag.z, 3.2, 0.05, 3.2, [1, 0.78, 0.24], 0.7, 0.35 + Math.sin(t * 4) * 0.1, true); beam(IS.flag.x, fy, IS.flag.z, [1, 0.78, 0.24]); }
-    islePlaces(fx, fz);
+    islePlaces(fx, fz); mineOutside(fx, fz);
     g.players.forEach(function(p){ if (p.swim && p.dead <= 0) isleRing(p); });
     if (IS.wiz) isleWizard();
     (IS.pets || []).forEach(function(P2){ if (Math.abs(P2.x - fx) < 30 && Math.abs(P2.z - fz) < 30) islePet(P2); });
@@ -856,6 +858,7 @@
     return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * IG.cw, (1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5 + 0.5)) * IG.ch];
   }
   function isleCam(dt){
+    if (IS.ridePlay){ mineCam(dt); return; }
     var YW, PT, g = IS.g, C = IS.cam, n = 0, x = 0, y = 0, z = 0, sep = 0, a = null, i, p, d, asp = IG.w / IG.h, k = dt <= 0 ? 1 : Math.min(1, dt * 5), hs, a0;
     for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (!p.local) continue; x += p.x; z += p.z; y += Math.max(0, p.dead > 0 ? p.safe.y : p.y); n++; if (a) sep = Math.sqrt((a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)); a = p; }
     x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch != null ? IS.pitch : (HD && NEW3D ? 0.3 : IPITCH); if (!(HD && NEW3D)){ x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6); }      /* look a little ahead, the way the camera faces */
@@ -897,6 +900,7 @@
     IS.ddt = IS.camDt || 0; isleCam(IS.ddt); IS.camDt = 0; C = IS.cam;
     IB.n = 0; IL.n = 0; igIdent(); HDM.n = 0;
     isleScene(); IS.boxes = IB.n;
+    if (HD && IS.ridePlay){ hdFrame(); return; }
     if (HD){ hdFrame(); isleTags(); isleNpcTags(); isleEmoTags(); isleSayTags(); isleBubPlace(); isleCoinPops(); isleNpcSays(); return; }
     sh = IS.q.sh && IG.shOk;
     gl.disable(gl.BLEND); gl.depthMask(true);
@@ -1078,7 +1082,7 @@
      a little when the Star Tree is nearly lit. */
   function musicStep(){
     var T = tuneOf(MUS.k), g = IS && IS.g, near = g && !g.lit && g.need > 2 && g.got >= g.need - 2, step, i, at, ch, b, bar, n, len, j, duck;
-    duck = !!(IS && (IS.chat || IS.inside || IS.qq || IS.book || IS.typing));
+    duck = !!(IS && (IS.chat || IS.ridePlay || IS.inside || IS.qq || IS.book || IS.typing));
     if (MUS.duck !== duck){ MUS.duck = duck; try { MUS.out.gain.setTargetAtTime(duck ? 0.5 : 1, AC.currentTime, 0.25); } catch (e) {} }
     if (musicTrackStep()) return;      /* the real music tracks; the little tune below only plays if they can't be loaded */
     while (MUS.next < AC.currentTime + 0.5){
@@ -1493,14 +1497,14 @@
       p = g.players[i]; pd = IS.pad[i]; if (!p.local || !pd) continue; mx = pd.mx; mz = pd.mz;
       if (i === 0 || !two){ mx += (K.d ? 1 : 0) - (K.a ? 1 : 0); mz += (K.s ? 1 : 0) - (K.w ? 1 : 0); }
       if (i === 1 || !two){ mx += (K.arrowright ? 1 : 0) - (K.arrowleft ? 1 : 0); mz += (K.arrowdown ? 1 : 0) - (K.arrowup ? 1 : 0); }
-      if (IS.inside || IS.zooUI || IS.title || IS.shopUI || IS.mapUI){ mx = 0; mz = 0; }
+      if (IS.inside || IS.zooUI || IS.title || IS.shopUI || IS.mapUI || IS.ridePlay){ mx = 0; mz = 0; }
       b = IS.yaw || 0; p.ctl.mx = mx * Math.cos(b) + mz * Math.sin(b); p.ctl.mz = -mx * Math.sin(b) + mz * Math.cos(b);      /* push up = away from the camera, wherever it faces */
       if (p.ctl.side && p.ctl.sx == null){ p.ctl.sx = Math.cos(b) * p.ctl.side; p.ctl.sz = -Math.sin(b) * p.ctl.side; }       /* a side step goes left or right on the screen */
     }
     if (IS.title) titleStep(dt);
     solidStep();
     ISLE.tick(g, dt);
-    roomsStep(); roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt);
+    if (IS.ridePlay) mineStep(dt); else { roomsStep(); mineNear(); } roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt);
     if (IS.net.on) isleLink(dt);
     for (i = IS.balls.length - 1; i >= 0; i--){ b = IS.balls[i]; if (t - b.t0 >= b.dur){ IS.balls.splice(i, 1); IS.aim[b.p] = 0; ISLE.answer(g, b.p, b.j); } }
     isleEvents();
@@ -1973,7 +1977,7 @@
   /* ---------- the Wizard: leads the way, helps with the answer, and keeps nodding off ---------- */
   function wizInit(){ IS.wiz = { x: 7, z: 5, hx: 7, hz: 5, y: ISLE.groundAt(7, 5), yaw: 0, st: 'idle', walk: 0, speed: 0, nap: 60 + Math.random() * 40, talk: 0 }; }
   /* Someone is already being talked to (or doing a quiz, a race, an arm wrestle): nobody else chips in. */
-  function busyNow(){ var g = IS.g; return !!(IS.chat || IS.team || IS.book || IS.typing || g.players.some(function(q){ return q.local && (q.act || q.race || q.task); })); }
+  function busyNow(){ var g = IS.g; return !!(IS.ridePlay || IS.chat || IS.team || IS.book || IS.typing || g.players.some(function(q){ return q.local && (q.act || q.race || q.task); })); }
   function wizLead(p){
     var g = IS.g, best = null, bd = 1e9, kid = p.kid, n;
     g.rings.forEach(function(R){ var d = (R.x - p.x) * (R.x - p.x) + (R.z - p.z) * (R.z - p.z); if (!ISLE.has(g, p, R.id) && d < bd){ bd = d; best = R; } });
@@ -2942,7 +2946,7 @@
     if (!IS || IS.step !== 'play' || !t || !t.closest) return;
     if (t.id === 'isle-map'){ ev.preventDefault(); mapOpen(); return; }
     if (t.closest('[data-act]')) return;
-    if (IS.title || IS.shopUI || IS.mapUI) return;
+    if (IS.title || IS.shopUI || IS.mapUI || IS.ridePlay) return;
     b = t.closest('.ijump');
     if (b){ i = +b.getAttribute('data-slot'); if (IS.g.players[i]){ if (IS.g.players[i].ctl.jump) IS.g.players[i].ctl.jump2 = true; IS.g.players[i].ctl.jump = true; } ev.preventDefault(); return; }
     b = t.closest('.imove');
@@ -3014,6 +3018,7 @@
     var k = String(ev.key || '').toLowerCase(), g, two, n;
     if (!IS || IS.step !== 'play') return false;
     if (IS.title){ if ((k === 'enter' || k === ' ') && down) titlePlay(false); return true; }
+    if (IS.ridePlay && down && (k === 'arrowleft' || k === 'a' || k === 'arrowright' || k === 'd')) minePick(k === 'arrowleft' || k === 'a' ? 'L' : 'R');      /* on the mine cart: the arrow keys pick the way (and lean) */
     g = IS.g; two = IS.who.length > 1;
     if (k === ' ' || k === 'spacebar'){ if (down && !ev.repeat){ if (g.players[0].ctl.jump) g.players[0].ctl.jump2 = true; g.players[0].ctl.jump = true; } return true; }
     if (k === 'enter'){ if (down && !ev.repeat){ var pj = g.players[two ? 1 : 0]; if (pj.ctl.jump) pj.ctl.jump2 = true; pj.ctl.jump = true; } return true; }
