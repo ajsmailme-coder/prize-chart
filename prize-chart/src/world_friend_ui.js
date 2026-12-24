@@ -2,13 +2,14 @@
      They open the friends' link, pick their name, make a character and play. Everything they win stays on their own iPad:
      no chart, no points, nothing written to the family's database. On the island they meet Harry and Effie (and each other)
      through the same live room the family's iPads use, and can only "talk" with the ready-made lines and emotes. */
-  /* band: which questions suit them – Marni (5) like Effie, Josie and Alfie (7) like Harry, Emily (10) like Harry but harder. */
-  var FRIENDS = { marni: { name: 'Marni', band: 'effie' }, josie: { name: 'Josie', band: 'harry' }, alfie: { name: 'Alfie', band: 'harry' }, emily: { name: 'Emily', band: 'harry', hard: true } };
-  /* Emily is 10: bigger times tables and division everywhere, harder spellings on Jungle Island. */
+  /* band: whose game board they share – Marni (5) with Effie, Josie and Alfie (7) with Harry; Emily and Olivia (10) get Year 5 work
+     (hard). What each one is asked goes by their age: see the questions by school year (world_curr_ui.js). */
+  var FRIENDS = { marni: { name: 'Marni', band: 'effie' }, josie: { name: 'Josie', band: 'harry' }, alfie: { name: 'Alfie', band: 'harry' }, emily: { name: 'Emily', band: 'harry', hard: true }, olivia: { name: 'Olivia', band: 'harry', hard: true } };
+  /* Emily and Olivia are 10: Year 5 work at the rings (and the six to twelve times tables for the counting stones). */
   function friendLevel(k, lv){
     if (!FR || !FR.hard || k !== FR.band) return lv;
     if (lv && lv.spell) return lv;
-    return { tables: [6, 7, 8, 9, 11, 12], op: 'both', steps: [6, 7, 8, 9], skills: [] };
+    return { tables: [6, 7, 8, 9, 11, 12], op: 'both', steps: [6, 7, 8, 9], skills: [], qgen: function(n){ return currRing(n); } };      /* the rings ask Year 5 work */
   }
   function friendSetupBits(){
     return h('div', { class: 'fsetup' }, h('div', { class: 'fme fsm' }, friendDoll()),
@@ -52,7 +53,7 @@
       h('div', { class: 'ihero', 'data-island': 'star' }, h('h2', { text: 'Star Island 🏝️' }), h('p', { text: 'Who is playing?' }), hear('friend-who-hear', 4, 'Who is playing? Tap your name.')),
       h('div', { class: 'ibody' },
         h('div', { class: 'iwho fwho', role: 'group', 'aria-label': 'Who is playing' }, Object.keys(FRIENDS).map(function(id){
-          return h('button', { type: 'button', id: 'friend-is-' + id, 'data-act': 'friend-is', 'data-v': id, 'aria-pressed': String(!!FR && FR.id === id) }, h('span', { class: 'fbig', 'aria-hidden': 'true', text: ({ marni: '🌸', josie: '⭐', alfie: '🚀', emily: '🌈' })[id] || '⭐' }), FRIENDS[id].name);
+          return h('button', { type: 'button', id: 'friend-is-' + id, 'data-act': 'friend-is', 'data-v': id, 'aria-pressed': String(!!FR && FR.id === id) }, h('span', { class: 'fbig', 'aria-hidden': 'true', text: ({ marni: '🌸', josie: '⭐', alfie: '🚀', emily: '🌈', olivia: '🦋' })[id] || '⭐' }), FRIENDS[id].name);
         })))));
   }
   /* The home screen on a friend's iPad. */
@@ -148,6 +149,7 @@
     if (p.isleLv && typeof p.isleLv === 'object') Object.keys(p.isleLv).forEach(function(k){ if (/^(harry|effie)\|(ice|jungle|volcano)$/.test(k) && isNum(p.isleLv[k])) V.isleLv[k] = Math.max(1, Math.min(9, Math.round(p.isleLv[k]))); });
     if (p.worlds && typeof p.worlds === 'object' && !Array.isArray(p.worlds)) V.worlds = { spain: p.worlds.spain === true };
     if (p.stats && typeof p.stats === 'object' && !Array.isArray(p.stats)) V.stats = p.stats;
+    prefsGame(p);      /* their hero, their zoo and the things they've bought */
     setFriend(p.fid);
     document.body.classList.add('friendmode');
     Object.keys(FRIEND_ACTS).forEach(function(k){ ACTS[k] = FRIEND_ACTS[k]; });

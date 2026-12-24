@@ -92,6 +92,8 @@
     });
   }
   function wordsQ(p){
+    var Y = yearOf(p);
+    if (Y >= 5 || (Y === 2 && p.kid !== 'effie' && rint(0, 1))) return currWords(p);      /* spelling, grammar and word work for their school year */
     var pool = (FR && FR.hard) ? HARRY_WORDS.concat(TYPE_WORDS.harry) : TYPE_WORDS[p.kid] || TYPE_WORDS.effie, w, wrong = [], tries = 0, v, i;
     pool = pool.filter(function(x){ return /^[a-z]{3,10}$/.test(x); });
     w = pool[rint(0, pool.length - 1)];
@@ -103,6 +105,7 @@
   }
   /* Questions for the four lands, at each child's level: Effie's, Harry's, or harder for Emily. */
   function zoneQ(kind, p){
+    if (yearOf(p) >= 5) return currZone(kind);      /* the ten-year-olds: Year 5 adding, taking away and multiplying */
     var lv = p.kid === 'effie' ? 0 : (FR && FR.hard) ? 2 : 1, a, b, tb, e = ['❄️', '🍎', '⭐', '🐟', '🌰'][rint(0, 4)];
     if (kind === 'sub'){
       if (lv === 0){ a = rint(3, 10); b = rint(1, a - 1); return { show: a + ' − ' + b, pic: rep(e, a), say: 'You have ' + a + '. Take away ' + b + '. How many are left?', num: a - b }; }
@@ -137,7 +140,7 @@
     IS.inside = { room: R, p: p, i: 0, right: 0, n: R.big ? 12 : 8, t0: IS.t, left: R.big ? 150 : 90, full: R.big ? 150 : 90, q: null, opts: null, lock: false, coins: 0 };
     p.vx = p.vz = 0;
     isleSfx('', [[523, 523, 0.1, 'triangle', 0.06], [659, 659, 0.1, 'triangle', 0.06, 0.1], [784, 784, 0.16, 'triangle', 0.06, 0.2]]);
-    speakAs(K.say, K.voice || 'guide');
+    speakOk(K.say, K.voice || 'guide');      /* you have walked into a teacher's house: they say hello */
     roomNext();
   }
   function roomNext(){
@@ -159,7 +162,7 @@
         h('button', { type: 'button', class: 'irout', id: 'isle-room-out', text: '🚪 Go outside' })),
       h('div', { class: 'irhost', 'aria-hidden': 'true' }, h('span', { text: K.host }), h('small', { text: K.hostName })),
       S.done ? h('div', { class: 'irboard', id: 'isle-room-end' }, h('p', { class: 'irq', text: S.right === S.n ? '🏆 All ' + S.n + ' right!' : S.right + ' out of ' + S.n + ' right!' }), h('p', { class: 'irsub', text: '+' + S.coins + ' coins 🪙' + (S.room.big ? (S.right >= 10 ? ' and the golden crown! 👑' : ' — get 10 right to win the crown!') : S.right === S.n ? ' — including a 10 coin bonus!' : '') }))
-        : h('div', { class: 'irboard' }, h('p', { class: 'irn', text: (S.room.big ? CASTLE_STAGES[Math.min(2, Math.floor(S.i / 4))] + ' · ' : '') + 'Question ' + (S.i + 1) + ' of ' + S.n }), S.q.pic ? h('p', { class: 'irpic', text: S.q.pic }) : null, h('p', { class: S.q.word ? 'irsub' : 'irq', text: S.q.show }),
+        : h('div', { class: 'irboard' }, h('p', { class: 'irn', text: (S.room.big ? CASTLE_STAGES[Math.min(2, Math.floor(S.i / 4))] + ' · ' : '') + 'Question ' + (S.i + 1) + ' of ' + S.n }), S.q.pic ? h('p', { class: 'irpic', text: S.q.pic }) : null, h('p', { class: (S.q.word ? 'irsub' : 'irq') + (S.q.show.length > 26 ? ' long' : ''), text: S.q.show }, earBtn(S.q)),
           msg ? h('p', { class: 'irmsg ' + (good ? 'ok' : 'no'), text: msg }) : null),
       S.done ? h('div', { class: 'irans' }, h('button', { type: 'button', class: 'iransb go', id: 'isle-room-again', text: '🔁 Play again' }), h('button', { type: 'button', class: 'iransb', id: 'isle-room-bye', text: '🚪 Back outside' }))
         : h('div', { class: 'irans' }, S.opts.map(function(o, j){ return h('button', { type: 'button', class: 'iransb', id: 'isle-room-a' + j, 'data-j': String(j), disabled: S.lock, text: String(o) }); })),
@@ -185,7 +188,7 @@
     S.done = true;
     if (S.room.big && S.right >= 10){ S.coins += 30; earn(S.p, 30, 50); var LK = IS.look[S.p.id]; if (LK){ LK.wear = Object.assign({}, LK.wear, { hat: 'crown' }); IS.net.dirty = true; } jingle(true); isleSfx('boom'); }
     else if (!S.room.big && S.right === S.n){ S.coins += 10; earn(S.p, 10, 20); jingle(true); } else jingle(false);
-    speakAs(S.right === S.n ? 'Amazing! All ' + S.n + ' right! Here is a bonus!' : 'Well done! You got ' + S.right + ' out of ' + S.n + '!', ROOM_KINDS[S.room.k].voice || 'guide');
+    speakOk(S.right === S.n ? 'Amazing! All ' + S.n + ' right! Here is a bonus!' : 'Well done! You got ' + S.right + ' out of ' + S.n + '!', ROOM_KINDS[S.room.k].voice || 'guide');
     roomPaint();
   }
   function roomLeave(){
@@ -219,7 +222,7 @@
     if (!Q || !p) return;
     var pts = [[p.x, p.z]].concat(Q.via || []).concat([Q.to]);
     IS.quest = { q: Q, p: p, pts: pts, i: 1, t0: IS.t };
-    speakAs(Q.say, who || talker('wiz').voice); isleToast(Q.icon + ' Follow the sparkles!', 3.5); jingle(true);
+    speakOk(Q.say, who || talker('wiz').voice); isleToast(Q.icon + ' Follow the sparkles!', 3.5); jingle(true);
   }
   function questStep(){
     var S = IS.quest, p, tx, tz;
@@ -231,7 +234,7 @@
       if (S.q.wiz && IS.wiz){ IS.wiz.x = p.x + 2.2; IS.wiz.z = p.z + 1.5; IS.wiz.y = ISLE.groundAt(IS.wiz.x, IS.wiz.z); IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t + 20; isleConfetti(IS.wiz.x, IS.wiz.y + 2, IS.wiz.z, 40); }
       isleConfetti(p.x, p.y + 2.5, p.z, 110); isleSfx('boom'); jingle(true); p.emo = { k: 'party', t: 0, icon: '🎉' };
       earn(p, S.q.coins || 15, 0, S.q.icon + ' Quest done'); isleToast(S.q.icon + ' Quest done! +' + (S.q.coins || 15) + ' coins', 3.5);
-      speakAs(S.q.done, S.q.wiz ? talker('wiz').voice : 'guide');
+      if (S.q.wiz) speakOk(S.q.done, talker('wiz').voice);      /* the Wizard is waiting for you there; other quests end with the banner */
     }
   }
   /* The trail: golden sparkles every few steps from you to the next stop, and a glowing ring at the end. */

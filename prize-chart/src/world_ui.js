@@ -277,6 +277,7 @@
   /*__ROOMS_UI__*/
   /*__BOARD_UI__*/
   /*__ZOO_UI__*/
+  /*__CURR_UI__*/
   /* the ground of the four lands */
   var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3], zoo: [0.78, 0.72, 0.62] };
   function isleMesh(){
@@ -829,7 +830,7 @@
     var box = $('isle-taps'), me = IS.g.players.filter(function(q){ return q.local; })[0], L = [], i, el, s;
     if (!box || !me) return;
     if (!busyK){
-      ['wiz'].concat((IS.g.npcs || []).map(function(n){ return 'n' + n.i; })).concat(Object.keys(IS.teach || {})).concat(zooTalkKeys(me)).forEach(function(k){ var q = talkPos(k); if (!q) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 16 && d > 2.5) L.push({ k: k, q: q, d: d }); });
+      ['wiz'].concat((IS.g.npcs || []).map(function(n){ return 'n' + n.i; })).concat(Object.keys(IS.teach || {})).concat(zooTalkKeys(me)).forEach(function(k){ var q = talkPos(k); if (!q) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 16) L.push({ k: k, q: q, d: d }); });      /* right up close too: on Mild the circle is the only way to start a chat */
       L.sort(function(a, b){ return a.d - b.d; }); L = L.slice(0, 3);
     }
     for (i = 0; i < 3; i++){
@@ -1273,8 +1274,8 @@
         else if (ev.a === 'dance'){ IS.music = t + 4.3; isleToast('Dance time with ' + L.name + '! 💃', 2); }
         else if (ev.a === 'arm') isleToast('Arm wrestle! Tap as fast as you can! 💪', 2.2);
       }
-      else if (ev.k === 'race'){ L = NPC_NAMES[ev.n]; IS.flag = { x: ev.x, z: ev.z, t: t }; isleToast('Ready… steady… GO! 🏁 Race ' + L.name + ' to the flag!', 2.4); speakAs('Ready, steady, go!', BOTS[ev.n].id); }
-      else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(nameOf(p) + ' won the race! 🏆', 3); speakAs('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakAs('I won! Want to race again?', BOTS[ev.n].id); } }
+      else if (ev.k === 'race'){ L = NPC_NAMES[ev.n]; IS.flag = { x: ev.x, z: ev.z, t: t }; isleToast('Ready… steady… GO! 🏁 Race ' + L.name + ' to the flag!', 2.4); speakOk('Ready, steady, go!', BOTS[ev.n].id); }
+      else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(nameOf(p) + ' won the race! 🏆', 3); speakOk('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakOk('I won! Want to race again?', BOTS[ev.n].id); } }
       else if (ev.k === 'wheee'){ isleSfx('', [[500, 1400, 0.6, 'sine', 0.06]]); if (p.local) kidSay(p, pickNew(['Wheeeee!', 'Woohoo! So fast!', 'Zoooom!', 'Faster faster!'], 'whee'), false); }
       else if (ev.k === 'slip'){ IS.slips = (IS.slips || 0) + 1; isleSfx('', [[700, 300, 0.5, 'sine', 0.07], [300, 900, 0.3, 'sine', 0.05, 0.45]]); if (p.local) kidSay(p, pickNew(['Whoaaa!', 'Wheeee! Oops!', 'Slippy slidey!', 'Woah, it’s icy!', 'Uh-oh! Bump!'], 'slip'), false); islePuff(p.x, p.y + 0.2, p.z, 10, [0.9, 0.96, 1], 2, 0.3, 0.12); }
       else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ IS.rode = (IS.rode || 0) + 1; if (ev.r === 'plane') isleToast('✈️ Go fast to take off! Tap Jump to fly higher. Slow down to land.', 4); else if (ev.r === 'boat') isleToast('🚤 Vroom! Tap Jump to go faster!', 3); else if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' && IS.island === 'texas' ? 'Giddy up! 🐎 Yee-haw!' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
@@ -1404,7 +1405,7 @@
     IS.t += dt; t = IS.t; IS.camDt = (IS.camDt || 0) + dt;
     lbSync(false);
     if (t - (IS.lobT || -9) > 4){ IS.lobT = t; lobbyCast(g.players.filter(function(q){ return q.local; }).map(function(q){ return q.id; }), IS.island); }
-    if (!IS.freeTold && t > 2){ IS.freeTold = 1; isleToast(IS.free ? '🏃 Free play! Say ✅ to win coins 🪙' : '🎉 Run, ride and explore for ' + Math.round(freeT() / 60) + ' minutes!', 4.5); }
+    if (!IS.freeTold && t > 2){ IS.freeTold = 1; isleToast(IS.free ? '🏃 Free play! Say ✅ to win coins 🪙' : qLevel() === 0 ? '🙂 Explore and play! Tap someone’s circle to talk' : '🎉 Run, ride and explore for ' + Math.round(freeT() / 60) + ' minutes!', 4.5); }
     else if (IS.freeTold === 1 && !IS.free && t >= freeT()){ IS.freeTold = 2; isleToast('⭐ Question time! Find blue rings and gems to win stars', 4); }
     for (i = 0; i < g.players.length; i++){
       p = g.players[i]; pd = IS.pad[i]; if (!p.local || !pd) continue; mx = pd.mx; mz = pd.mz;
@@ -1442,7 +1443,7 @@
     }
     for (i = IS.parts.length - 1; i >= 0; i--){ q = IS.parts[i]; q.life -= dt; if (q.life <= 0){ IS.parts.splice(i, 1); continue; } q.vy -= 9 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
     for (i = IS.fly.length - 1; i >= 0; i--) if (t - IS.fly[i].t0 >= IS.fly[i].dur){ q = IS.fly[i]; islePuff(q.x1, q.y1, q.z1, 10, [1, 0.9, 0.4], 2.5, 1, 0.14); isleSfx('gem'); IS.fly.splice(i, 1); }
-    if (IS.fire && t >= IS.fire && !IS.fired){ IS.fired = true; jingle(true); isleToast('You lit the Star Tree!', 5); g.players.forEach(function(q2){ IS.cheer[q2.id] = t + 6; }); if (V.sound && canSay()) say('You lit the Star Tree! Well done!'); }
+    if (IS.fire && t >= IS.fire && !IS.fired){ IS.fired = true; jingle(true); isleToast('You lit the Star Tree!', 5); g.players.forEach(function(q2){ IS.cheer[q2.id] = t + 6; }); }
     if (IS.fired && t < IS.endAt - 0.6 && t >= (IS.nextFire || 0)){
       IS.nextFire = t + 0.32;
       islePuff(T.x + (Math.random() - 0.5) * 18, 6 + Math.random() * 5, T.z + 1 + (Math.random() - 0.5) * 7, 30, [[1, 0.78, 0.24], [0.14, 0.4, 1], [0.05, 0.75, 0.6], [1, 0.4, 0.5], [0.56, 0.4, 0.96]][Math.floor(Math.random() * 5)], 5, 1, 0.42);
@@ -1551,7 +1552,10 @@
   var SHAPES = [['🔺', 'triangle', 3], ['🟥', 'square', 4], ['⭐', 'star', 5], ['⬢', 'hexagon', 6]];
   /* Questions: Harry's are Year 2 work and a bit beyond, with real-life problems; Effie's are for a five-year-old, with pictures to count. hard = the Wizard pushing a step further. */
   function chatQ(p, hard){
-    var t, a, b, c, x, e, s2;
+    var t, a, b, c, x, e, s2, Y = yearOf(p);
+    if (Y >= 5) return currMaths(p, hard);                                       /* the ten-year-olds: Year 5 work, a little Year 6 */
+    if (Y === 2 && p.kid !== 'effie' && rint(0, 2) === 0) return currMaths(p, hard);      /* the sevens: the wider Year 2 topics beside tables and sums */
+    if (Y === 1 && p.kid === 'effie' && rint(0, 3) === 0) return currMaths(p, hard);      /* the fives: time, coins, shapes, halves */
     if (p.kid === 'effie'){
       e = EMO[rint(0, EMO.length - 1)];
       t = hard ? rint(0, 5) : rint(0, 11);
@@ -1559,7 +1563,7 @@
         if (t === 0){ a = rint(3, 9); b = rint(2, 6); return { show: a + ' + ' + b, pic: rep(e, a) + ' ➕ ' + rep(e, b), say: 'What is ' + a + ' add ' + b + '?', num: a + b }; }
         if (t === 1){ a = rint(2, 10); return { show: 'Double ' + a, pic: rep(e, a) + ' ' + rep(e, a), say: 'What is double ' + a + '?', num: a * 2 }; }
         if (t === 2){ a = rint(1, 9) * 5; return { show: a + ', ' + (a + 5) + ', ?', pic: '🖐️ 5s', say: 'Count in fives. ' + a + ', ' + (a + 5) + '. What comes next?', num: a + 10 }; }
-        if (t === 3){ a = rint(2, 6) * 2; return { show: 'Share ' + a + ' between 2', pic: rep(e, a) + ' ➗ 👧👦', say: 'Share ' + a + ' ' + EMO_NAME[e] + ' between two friends. How many does each one get?', num: a / 2 }; }
+        if (t === 3){ a = rint(2, 6) * 2; return { show: 'Share between 2. How many each?', pic: rep(e, a) + ' ➗ 👧👦', say: 'Share ' + a + ' ' + EMO_NAME[e] + ' between two friends. How many does each one get?', num: a / 2 }; }
         if (t === 4){ a = rint(8, 15); b = rint(2, 6); return { show: a + ' − ' + b, pic: rep(e, Math.min(a, 15)), say: 'You have ' + a + ' ' + EMO_NAME[e] + '. ' + b + ' go away. How many are left?', num: a - b }; }
         a = rint(11, 19); return { show: 'One more than ' + a, pic: '➕1️⃣', say: 'What is one more than ' + a + '?', num: a + 1 };
       }
@@ -1572,9 +1576,9 @@
       if (t === 6){ a = rint(1, 9); return { show: a + ' and ? make 10', pic: rep('🔵', a) + rep('⚪', 10 - a), say: a + ' and what make ten? Count the white ones!', num: 10 - a }; }
       if (t === 7){ a = rint(1, 7) * 10; return { show: (a > 10 ? (a - 10) + ', ' : '') + a + ', ?', pic: '🔟', say: 'Count in tens. ' + (a > 10 ? (a - 10) + ', ' : '') + a + '. What comes next?', num: a + 10 }; }
       if (t === 8){ a = rint(1, 8) * 2; return { show: a + ', ' + (a + 2) + ', ?', pic: '👟👟', say: 'Count in twos. ' + a + ', ' + (a + 2) + '. What comes next?', num: a + 4 }; }
-      if (t === 9){ s2 = SHAPES[rint(0, SHAPES.length - 1)]; return { show: s2[1], pic: s2[0], say: 'How many sides does a ' + s2[1] + ' have?', num: s2[2] }; }
+      if (t === 9){ s2 = SHAPES[rint(0, SHAPES.length - 1)]; return { show: 'How many sides?', pic: s2[0], say: 'How many sides does a ' + s2[1] + ' have?', num: s2[2] }; }
       if (t === 10){ a = rint(1, 9); b = rint(1, 9); if (a === b) b = a === 9 ? 8 : a + 1; return { show: 'Which is more?', pic: a + ' 🆚 ' + b, say: 'Which number is bigger, ' + a + ' or ' + b + '?', num: Math.max(a, b), opts: [a, b, Math.min(a, b) === 1 ? 10 : Math.min(a, b) - 1].sort(function(){ return Math.random() - 0.5; }) }; }
-      a = rint(1, 3); b = rint(1, 3); return { show: a + ' + ' + b + ' legs?', pic: rep('🐔', a), say: 'A chicken has two legs. How many legs do ' + a + (a === 1 ? ' chicken' : ' chickens') + ' have?', num: a * 2 };
+      a = rint(1, 3); b = rint(1, 3); return { show: 'How many legs?', pic: rep('🐔', a), say: 'A chicken has two legs. How many legs do ' + a + (a === 1 ? ' chicken' : ' chickens') + ' have?', num: a * 2 };
     }
     if (hard){
       t = rint(0, 7); x = [6, 7, 8, 9, 11, 12, 4, 3];
@@ -1584,7 +1588,7 @@
       if (t === 4){ a = rint(41, 99); b = rint(12, 29); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b }; }
       if (t === 5){ a = rint(2, 9) * 4; return { show: 'A quarter of ' + a, say: 'What is a quarter of ' + a + '?', num: a / 4 }; }
       if (t === 6){ a = rint(1, 9) * 10; return { show: a + ' + ? = 100', say: a + ' and what make one hundred?', num: 100 - a }; }
-      a = rint(3, 6); b = rint(2, 4); c = a * b; return { show: '£' + c + ' for ' + b, say: b + ' comics cost ' + c + ' pounds altogether. How much is one comic?', num: a };
+      a = rint(3, 6); b = rint(2, 4); c = a * b; return { show: b + ' comics cost £' + c + '. One costs £?', say: b + ' comics cost ' + c + ' pounds altogether. How much is one comic?', num: a };
     }
     t = rint(0, 15); x = (p.tables && p.tables.length ? p.tables : [2, 3, 4, 5, 10]).concat([2, 5, 10, 3, 4]);
     if (t <= 2){ a = x[rint(0, x.length - 1)]; b = rint(2, 12); return { show: b + ' × ' + a, say: 'What is ' + b + ' times ' + a + '?', num: a * b }; }
@@ -1593,20 +1597,21 @@
     if (t === 5){ a = rint(31, 95); b = rint(2, 9); return { show: a + ' − ' + b, say: 'What is ' + a + ' take away ' + b + '?', num: a - b }; }
     if (t === 6){ a = rint(11, 25); return { show: 'Double ' + a, say: 'What is double ' + a + '?', num: a * 2 }; }
     if (t === 7){ a = rint(5, 25) * 2; return { show: 'Half of ' + a, say: 'What is half of ' + a + '?', num: a / 2 }; }
-    if (t === 8){ a = rint(3, 9); b = rint(2, 5); return { show: b + ' bags of ' + a, say: 'There are ' + b + ' bags with ' + a + ' sweets in each. How many sweets altogether?', num: a * b }; }
+    if (t === 8){ a = rint(3, 9); b = rint(2, 5); return { show: b + ' bags of ' + a + ' 🍬', say: 'There are ' + b + ' bags with ' + a + ' sweets in each. How many sweets altogether?', num: a * b }; }
     if (t === 9){ a = rint(12, 88); return { show: '10 more than ' + a, say: 'What is ten more than ' + a + '?', num: a + 10 }; }
-    if (t === 10){ a = rint(1, 4); b = rint(2, 9) * 10; return { show: a + 'p change', say: 'A lolly costs ' + b + 'p. You pay with one pound. How much change do you get, in pence?', num: 100 - b }; }
-    if (t === 11){ a = rint(1, 11); b = rint(1, 3); return { show: a + ' o’clock + ' + b + 'h', say: 'It is ' + a + ' o’clock. What time will it be in ' + b + (b === 1 ? ' hour?' : ' hours?') + ' Just say the number.', num: (a + b - 1) % 12 + 1 }; }
+    if (t === 10){ a = rint(1, 4); b = rint(2, 9) * 10; return { show: '🍭 costs ' + b + 'p. Pay £1. Change in pence?', say: 'A lolly costs ' + b + 'p. You pay with one pound. How much change do you get, in pence?', num: 100 - b }; }
+    if (t === 11){ a = rint(1, 11); b = rint(1, 3); return { show: a + ' o’clock ➡ ' + b + (b === 1 ? ' hour' : ' hours') + ' later?', say: 'It is ' + a + ' o’clock. What time will it be in ' + b + (b === 1 ? ' hour?' : ' hours?') + ' Just say the number.', num: (a + b - 1) % 12 + 1 }; }
     if (t === 12){ a = rint(21, 98); return { show: 'Tens in ' + a, say: 'How many tens are in ' + a + '?', num: Math.floor(a / 10) }; }
-    if (t === 13){ a = rint(2, 6); return { show: a + ' dogs’ legs', say: 'A dog has four legs. How many legs do ' + a + ' dogs have?', num: a * 4 }; }
-    if (t === 14){ a = rint(2, 5); b = a * rint(2, 4); return { show: b + ' slices, ' + a + ' friends', say: 'There are ' + b + ' slices of pizza shared fairly between ' + a + ' friends. How many slices each?', num: b / a }; }
-    a = rint(15, 45); b = rint(5, 15); return { show: a + ' on the bus − ' + b, say: 'There are ' + a + ' people on a bus. ' + b + ' get off. How many are left on the bus?', num: a - b };
+    if (t === 13){ a = rint(2, 6); return { show: rep('🐶', a) + ' How many legs?', say: 'A dog has four legs. How many legs do ' + a + ' dogs have?', num: a * 4 }; }
+    if (t === 14){ a = rint(2, 5); b = a * rint(2, 4); return { show: b + ' 🍕 slices ÷ ' + a + ' friends', say: 'There are ' + b + ' slices of pizza shared fairly between ' + a + ' friends. How many slices each?', num: b / a }; }
+    a = rint(15, 45); b = rint(5, 15); return { show: '🚌 ' + a + ' people. ' + b + ' get off. Left?', say: 'There are ' + a + ' people on a bus. ' + b + ' get off. How many are left on the bus?', num: a - b };
   }
   /* English: Effie reads simple words with a picture and hears first sounds; Harry spells, rhymes and makes plurals. */
   var READ_WORDS = [['🐱', 'cat'], ['🐶', 'dog'], ['☀️', 'sun'], ['🎩', 'hat'], ['🐷', 'pig'], ['🛏️', 'bed'], ['🚌', 'bus'], ['🦊', 'fox'], ['🐸', 'frog'], ['⭐', 'star'], ['🍎', 'apple'], ['🐟', 'fish'], ['🥚', 'egg'], ['🦆', 'duck'], ['🌳', 'tree']];
   var HARRY_WORDS = ['friend', 'because', 'school', 'people', 'water', 'again', 'house', 'where', 'animal', 'Christmas', 'beautiful', 'garden', 'children', 'clothes', 'money'];
   function wordQ(p){
-    var t = rint(0, 2), w, o, a, k;
+    var t = rint(0, 2), w, o, a, k, Y = yearOf(p);
+    if (Y >= 5 || (Y === 2 && p.kid !== 'effie' && rint(0, 1)) || (Y === 1 && p.kid === 'effie' && rint(0, 2) === 0)) return currWords(p);      /* spelling, grammar and word work for their school year */
     if (p.kid === 'effie'){
       if (t <= 1){ w = READ_WORDS[rint(0, READ_WORDS.length - 1)]; o = READ_WORDS.filter(function(x){ return x !== w; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2).map(function(x){ return x[1]; }); return { show: 'Which word?', pic: w[0], say: 'Which word says ' + w[1] + '?', num: w[1], opts: o.concat([w[1]]).sort(function(){ return Math.random() - 0.5; }) }; }
       w = READ_WORDS[rint(0, READ_WORDS.length - 1)]; a = w[1].charAt(0); o = 'satpinmdgocbfhr'.split('').filter(function(c){ return c !== a; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2); return { show: 'First sound?', pic: w[0], say: 'What sound does ' + w[1] + ' start with?', num: a, opts: o.concat([a]).sort(function(){ return Math.random() - 0.5; }) };
@@ -1616,6 +1621,7 @@
     w = [['fox', 'foxes', ['foxs', 'foxies']], ['baby', 'babies', ['babys', 'babyes']], ['mouse', 'mice', ['mouses', 'meese']], ['child', 'children', ['childs', 'childes']], ['box', 'boxes', ['boxs', 'boxen']], ['puppy', 'puppies', ['puppys', 'pupps']], ['tooth', 'teeth', ['tooths', 'toothes']]][rint(0, 6)];
     return { show: 'One ' + w[0] + ', two…', say: 'One ' + w[0] + '. Two what?', num: w[1], opts: w[2].concat([w[1]]).sort(function(){ return Math.random() - 0.5; }) };
   }
+  function earBtn(q){ return q && (q.say || q.show) && V.sound && canSay() ? h('button', { class: 'iear2', type: 'button', 'data-act': 'hear', 'data-say': spoken(q.say || q.show), 'aria-label': 'Hear the question' }, icon('say')) : null; }
   function chatOpts(q){ if (q.opts) return q.opts.slice(); var o = [q.num], d = [1, -1, 2, -2, 10, -10, 3], k = 0, v; while (o.length < 3 && k < 30){ v = typeof q.num === 'number' ? q.num + d[k % d.length] * (k > 6 ? 2 : 1) : null; k++; if (v != null && v >= 0 && o.indexOf(v) < 0) o.push(v); } return o.sort(function(){ return Math.random() - 0.5; }); }
   /* Harry and Effie together: ten questions on a topic they pick. Both iPads make the same questions from one seed. */
   var TEAM_TOPICS = [['x2', '✖️ 2 times tables'], ['x3', '✖️ 3 times tables'], ['x5', '✖️ 5 times tables'], ['x10', '✖️ 10 times tables'], ['add', '➕ Adding'], ['c10', '🔟 Counting in tens'], ['dbl', '✌️ Doubles']];
@@ -1645,15 +1651,19 @@
     ice: [['ic', '🍦', 'ice cream', 2], ['su', '🍨', 'sundae', 4]], pop: [['pc', '🍿', 'popcorn', 1], ['tp', '🍯', 'toffee popcorn', 2]]
   };
   var THANKS = ['Ooh, {item}! Thank you so much, {name}!', 'For me? {item}! You’re the kindest, {name}!', 'Yummy! I love {item}! Thank you!', 'Wow, {item}! You’re a super friend, {name}!'];
-  /* Only one voice at a time (Adam, 24 Dec 2026): while someone is talking, anyone else's line is skipped – except the one you're chatting with. */
+  /* Nothing is said out of the blue (Adam, 24 Dec 2026): words are only spoken when the player has gone to someone – a chat with
+     the Wizard, a teacher or another character, a teacher's house, a story, or a 'hear it' button. Everything else is quiet
+     (it still shows as a message on the screen). ask: 1 = the player asked for this (it waits its turn if someone else is
+     talking); 2 = the one they are talking to (always heard). Only one voice at a time. */
   var SAY = { end: 0, who: '' };
-  function speakAs(text, who, done, force){
-    var clean = text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(), now = Date.now(), est = 700 + clean.length * 62;
-    if (V.sound && clean && !force && SAY.end > now && SAY.who !== who){ if (done) setTimeout(done, 400); return; }
-    if (V.sound && clean){ SAY.end = now + est; SAY.who = who; say(clean, who, done); } else if (done) setTimeout(done, 700 + text.length * 55);
+  function speakAs(text, who, done, ask){
+    var clean = text.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim(), now = Date.now();
+    if (!ask || !V.sound || !clean || (ask < 2 && SAY.end > now && SAY.who !== who)){ if (done) setTimeout(done, 700 + text.length * 55); return; }
+    SAY.end = now + 700 + clean.length * 62; SAY.who = who; say(clean, who, done);
   }
+  function speakOk(text, who, done){ speakAs(text, who, done, 1); }
   /* each child speaks with their own voice – a girl's voice for the girls, a boy's for the boys – whatever character they've picked */
-  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1 };
+  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1, olivia: 1 };
   function voiceOf(p){ var L = IS.look[p.id] || {}; return OWN_VOICE[p.id] ? p.id : L.skin || L.base || p.kid; }
   function whatOf(p){ var L = IS.look[p.id] || {}; return L.skin ? ANIMALS[L.skin].name.toLowerCase() : (L.base || p.kid) === 'harry' ? 'reindeer' : 'snow fairy'; }
   function fill(s, p){ return s.replace(/\{name\}/g, nameOf(p)).replace(/\{what\}/g, whatOf(p)); }
@@ -1688,9 +1698,10 @@
     var C = IS.chat, T;
     if (!C || C.key !== key) return;
     T = talker(key); C.line = text; C.busy = true; if (T.ent) T.ent.talk = IS.t + 0.7 + text.length * 0.06;
+    if (C.quiet){ setTimeout(function(){ if (IS && IS.chat === C){ C.busy = false; if (then) then(); } }, 150); return; }      /* a sign: nothing said, the card just appears */
     var spoken = text;      /* questions come up in the box; they aren't read out (Adam, 24 Dec 2026) */
-    if (C.step === 'quiz' && C.q && C.q.say && text.indexOf(C.q.say) >= 0) spoken = text.replace(C.q.say, '').trim() || 'Have a go!';
-    speakAs(spoken, T.voice, function(){ if (IS && IS.chat === C){ C.busy = false; if (then) then(); } }, true);
+    if (C.step === 'quiz' && C.q && C.q.say && text.indexOf(C.q.say) >= 0) spoken = text.replace(C.q.say, '').trim();
+    speakAs(spoken, T.voice, function(){ if (IS && IS.chat === C){ C.busy = false; if (then) then(); } }, C.quiet ? 0 : 2);
   }
   function startChat(key, slot){
     var p = IS.g.players[slot], again = (IS.met[key] || -99) > IS.t - 90, n, L, T;
@@ -1698,7 +1709,7 @@
     IS.met[key] = IS.t;
     if (/^n\d$/.test(key)){ T = BOT_TALK[BOTS[+key.slice(1)].id]; line(key, again ? fill(pickNew(AGAIN, 'again'), p) : fill(T.greet[Math.floor(Math.random() * T.greet.length)], p)); }
     else if (key === 'wiz') line(key, again ? fill('Hello {name}!', p) : fill('Hello {name}! I am Wizard Whizzbang.', p));
-    else if (key.indexOf('zoo:') === 0) line(key, zooGreet(key));
+    else if (key.indexOf('zoo:') === 0){ IS.chat.quiet = true; line(key, zooGreet(key)); }
     else if (LANG[key]) line(key, again ? fill(pickNew(['Ah, {name}! Again! Très bien!', 'Welcome back, {name}!', '{name}! My favourite student!'], 'langagain'), p) : fill(LANG[key].hi, p));
     else if (key.indexOf('st:') === 0){ L = talker(key); line(key, fill(pickNew(['Hello {name}! Welcome to the ' + L.name + '! What would you like?', 'Hi {name}! What can I get you today?', 'Ooh, a customer! Hello {name}! Have a look at the menu!'], 'shop'), p)); }
     else if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; petNoise(n); C0line(key, n); }
@@ -1746,7 +1757,7 @@
     if (v === 'qqyes' && IS.qq){ IS.qq.ask = false; qqPaint(); return; }
     if (/^zp:/.test(v)){ zooPanelAct(p, v.slice(3)); return; }
     if (v === 'missions'){ IS.missOpen = !IS.missOpen; missPaint(); return; }
-    if (v === 'qlevel'){ var nl = QLEVELS[(qLevel() + 1) % 3]; try { localStorage.setItem('prizecharts.qlevel', nl[0]); } catch (e) {} var qb = $('isle-qlev'); if (qb){ qb.textContent = nl[1]; qb.setAttribute('aria-label', 'Questions: ' + nl[0]); } isleToast(['🙂 Mild questions – normal coins', '😊 Medium questions – 1½ × coins!', '🔥 Max questions – double coins!'][(qLevel())], 2.6); isleSfx('pop'); if (nl[0] === 'mild') IS.quiet = IS.t + 60; return; }
+    if (v === 'qlevel'){ IS.qlev = (qLevel() + 1) % 3; var nl = QLEVELS[IS.qlev], qb = $('isle-qlev'); if (qb){ qb.textContent = nl[1]; qb.setAttribute('aria-label', 'Questions: ' + nl[0]); qb.setAttribute('data-lv', nl[0]); } isleToast(['🙂 Mild – just play. Tap someone’s circle to talk', '😊 Medium – more questions, 1½ × coins!', '🔥 Max – lots of questions, double coins!'][IS.qlev], 3); isleSfx('pop'); if (IS.qlev === 0) IS.quiet = IS.t + 60; return; }
     if (/^say\d$/.test(v)){ kidSay(p, KID_SAY[+v.slice(3)], true); return; }
     if (/^team:/.test(v)){ teamStart(p, v.slice(5), Math.floor(Math.random() * 1e9), true); return; }
     if (/^ta\d$/.test(v)){ teamAnswer(p, +v.slice(2), true); return; }
@@ -1754,9 +1765,9 @@
     if (v === 'give'){ giveHeld(p); return; }
     if (v === 'release'){ release(p); return; }
     if (v === 'offno' && C && offersFor(C.key, p)){ var OL = offersFor(C.key, p); C.offer = (C.offer || 0) + 1; isleSfx('pop'); if (C.offer >= OL.length){ C.offer = 0; v = 'bye'; } else { C.busy = false; line(C.key, OL[C.offer][1]); return; } }
-    if (v === 'bye' && C){ IS.byeKey = C.key; kidSay(p, 'Bye bye!', false); if (C.key === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } speakAs(pickNew(['Bye bye! See you soon!', 'Goodbye! Have fun!', 'Bye! Come back any time!'], 'bye'), talker(C.key).voice); IS.chat = null; return; }
+    if (v === 'bye' && C){ IS.byeKey = C.key; kidSay(p, 'Bye bye!', false); if (C.key === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } speakOk(pickNew(['Bye bye! See you soon!', 'Goodbye! Have fun!', 'Bye! Come back any time!'], 'bye'), talker(C.key).voice); IS.chat = null; return; }
     if (!C || C.busy) return;
-    if (C.key.indexOf('zoo:') === 0 && /^z[a-z]+$/.test(v) && zooChat(v, C, p)) return;
+    if (C.key.indexOf('zoo:') === 0 && /^z[a-z]+$/.test(v)){ C.quiet = false; if (zooChat(v, C, p)) return; }
     if (v === 'quest'){ var qk = C.key; IS.byeKey = qk; IS.chat = null; if (qk === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } kidSay(p, 'Yes please!', false); questStart(p, talker(qk).voice); return; }
     if (/^pay\d$/.test(v) && C.pay){ payAnswer(p, C.opts[+v.slice(3)]); return; }
     if (v === 'tap' && C.step === 'tap'){ C.taps++; isleSfx('', [[220, 120, 0.1, 'square', 0.06]]); if (/^oak:/.test(C.key)) IS.shake[+C.key.slice(4)] = IS.t; else islePuff(p.x, p.y + 1, p.z, 5, [0.6, 0.55, 0.5], 2, 0, 0.1); if (C.taps >= 3){ C.step = 'menu'; C.onTaps(); } return; }
@@ -1868,11 +1879,11 @@
     kidSay(p, String(v), false);
     if (T.n >= 10){
       a = ISLE.byId(g, T.by); b = ISLE.byId(g, T.with); T.done = true;
-      setTimeout(function(){ if (!IS || !IS.team) return; isleToast('Team work! ' + T.right + ' out of 10! ✋', 3); speakAs('Ten done! ' + T.right + ' out of ten! High five!', 'wizard'); if (a && b) hi5Pair(a, b, false); isleConfetti(p.x, p.y + 2.5, p.z, 50); IS.team = null; }, 900);
+      setTimeout(function(){ if (!IS || !IS.team) return; isleToast('Team work! ' + T.right + ' out of 10! ✋', 3); speakOk('Ten done! ' + T.right + ' out of ten! High five!', 'wizard'); if (a && b) hi5Pair(a, b, false); isleConfetti(p.x, p.y + 2.5, p.z, 50); IS.team = null; }, 900);
       return;
     }
     T.wait = true;
-    setTimeout(function(){ if (!IS || IS.team !== T) return; T.wait = false; teamNext(); speakAs((ok ? pickNew(['Yes! ', 'Correct! ', 'Great team work! '], 'tyes') : 'It was ' + T.q.num + '. ') + T.q.say, 'wizard'); }, 900);
+    setTimeout(function(){ if (!IS || IS.team !== T) return; T.wait = false; teamNext(); speakOk(ok ? pickNew(['Yes!', 'Correct!', 'Great team work!'], 'tyes') : 'It was ' + T.q.num + '.', 'wizard'); }, 900);
   }
   /* ---------- the Wizard: leads the way, helps with the answer, and keeps nodding off ---------- */
   function wizInit(){ IS.wiz = { x: 7, z: 5, hx: 7, hz: 5, y: ISLE.groundAt(7, 5), yaw: 0, st: 'idle', walk: 0, speed: 0, nap: 60 + Math.random() * 40, talk: 0 }; }
@@ -1917,11 +1928,11 @@
       tx = W.to.x - W.x; tz = W.to.z - W.z; f = Math.sqrt(tx * tx + tz * tz);
       if (f < 0.8){
         W.st = 'idle';
-        if (W.to.ring){ R = g.rings.filter(function(q){ return q.id === W.to.ring; })[0]; if (R && !R.owner) speakAs('Here we are! Stand in the blue ring!', 'wizard'); }
-        else speakAs('Here we are! The ' + W.to.place + '!', 'wizard');
+        if (W.to.ring){ R = g.rings.filter(function(q){ return q.id === W.to.ring; })[0]; if (R && !R.owner) speakOk('Here we are! Stand in the blue ring!', 'wizard'); }
+        else speakOk('Here we are! The ' + W.to.place + '!', 'wizard');
         W.to = null; return;
       }
-      if (d > 9){ W.yaw = Math.atan2(dx, dz); if (d > 40){ W.st = 'idle'; W.to = null; return; } if (t2(W, 'wait', 25) && !busyNow()) speakAs(fill(pickNew(['Come on, {name}! This way!', 'Over here, {name}!', 'Follow me! Not far now!'], 'come'), p), 'wizard'); return; }
+      if (d > 9){ W.yaw = Math.atan2(dx, dz); if (d > 40){ W.st = 'idle'; W.to = null; return; } if (t2(W, 'wait', 25) && !busyNow()) speakOk(fill(pickNew(['Come on, {name}! This way!', 'Over here, {name}!', 'Follow me! Not far now!'], 'come'), p), 'wizard'); return; }
       sp = 5.6; W.x += tx / f * Math.min(f, sp * dt); W.z += tz / f * Math.min(f, sp * dt); W.yaw = Math.atan2(tx, tz);
     } else if (!(IS.chat && IS.chat.key === 'wiz')){
       /* he wanders about on his own, never far from the middle of things, and pops up now and then */
@@ -1975,7 +1986,7 @@
       if (!key) (IS.pets || []).forEach(function(P2){ if (!key && !P2.owner && Math.abs(P2.x - p.x) < 2.8 && Math.abs(P2.z - p.z) < 2.8) key = 'pet:' + P2.i; });
       if (!key && Math.abs(p.x - LIB().x) < 4 && p.z > LIB().z - 2 && p.z < LIB().z + 4) key = 'lib';
       if (!key && Math.abs(p.x - WALL().x) < 7.5 && p.z > WALL().z - 4 && p.z < WALL().z) key = 'wall';
-      if (key && key !== IS.callKey && (PEOPLE_KEY.test(key) || key === 'wiz' || LANG[key]) && (IS.quiet || 0) > IS.t) key = '';      /* a quiet spell after a chat or a ❌ – nobody comes up asking (Adam, 24 Dec 2026) */
+      if (key && key !== IS.callKey && (PEOPLE_KEY.test(key) || key === 'wiz' || LANG[key]) && (qLevel() === 0 || (IS.quiet || 0) > IS.t)) key = '';      /* on Mild nobody pops up – tap the circle over their head to talk; on the others there's a quiet spell after a chat or a ❌ (Adam, 24 Dec 2026) */
       if (key && key === IS.byeKey) key = '';
       else if (!key && IS.byeKey) IS.byeKey = '';
       if (key){ tgt = { p: p, i: i, key: key }; break; }
@@ -2028,7 +2039,7 @@
         h('div', { class: 'ibr' }, act('pal', '✋ High five'), tgt.p.hold ? b('give', '🎁 Give ' + tgt.p.hold.icon) : null, KID_SAY.map(function(t2, k){ return b('say' + k, t2); }))];
       T = talker(tgt.key);
       var top = [h('p', { class: 'ibn', text: T.icon + ' ' + T.name }), C.line && !(V.sound && canSay()) ? h('p', { class: 'ibl', id: 'isle-bub-line', text: C.line }) : null];      /* with sound on, the words are spoken, not written */
-      if (C.step === 'quiz') return top.concat([C.q.pic ? h('p', { class: 'ibpic', text: C.q.pic }) : null, h('p', { class: 'ibq', text: (tgt.p.kid === 'effie' && C.q.pic ? '' : C.q.show) + (C.round ? '  ' + (C.round.n + 1) + '/10' : '') }), h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return b((C.pay ? 'pay' : 'a') + k, String(v) + (C.pay ? ' 🪙' : ''), 'ans', C.busy); }))]);
+      if (C.step === 'quiz') return top.concat([C.q.pic ? h('p', { class: 'ibpic', text: C.q.pic }) : null, h('p', { class: 'ibq' + (C.q.show.length > 26 ? ' long' : ''), text: C.q.show + (C.round ? '  ' + (C.round.n + 1) + '/10' : '') }, earBtn(C.q)), h('div', { class: 'ibr' }, C.opts.map(function(v, k){ return b((C.pay ? 'pay' : 'a') + k, String(v) + (C.pay ? ' 🪙' : ''), 'ans', C.busy); }))]);
       if (C.step === 'go') return top.concat([h('div', { class: 'ibr' }, WIZ_PLACES.map(function(q){ return b('go:' + q[0], q[1], 'act'); }))]);
       if (C.step === 'menu' && offersFor(tgt.key, tgt.p)) return offerRow(tgt, C, sl, give);
       if (/^n\d$/.test(tgt.key)) return top.concat([h('div', { class: 'ibr' }, [['sum', '🔢 Ask me a sum'], ['ten', '🔟 Ten sums!'], ['words', tgt.p.kid === 'effie' ? '🔤 Read a word' : '🔤 Word game'], ['hello', '👋 Hello!'], ['joke', '😂 Joke'], ['like', '❓ What do you like?'], ['bye', '👋 Bye!']].map(function(q){ return b(q[0], q[1], '', C.busy); }).concat(give ? [b('give', '🎁 Give ' + tgt.p.hold.icon)] : [])),
@@ -2056,9 +2067,7 @@
     var T;
     if (tgt.o || !tgt.key) return;
     T = talker(tgt.key);
-    if (PEOPLE_KEY.test(tgt.key)) speakAs(pickNew(['Hi! I’m ' + T.name + '!', 'Hello! I’m ' + T.name + '!', 'Hiya! It’s me, ' + T.name + '!'], 'hello'), T.voice);
-    else if (tgt.key.indexOf('st:') === 0) speakAs('Hello! Welcome to the ' + T.name + '!', T.voice);
-    if (T.ent) T.ent.talk = IS.t + 1.2;
+    if (T.ent) T.ent.talk = IS.t + 1.2;      /* a little wave – they only speak once you say ✅ (Adam, 24 Dec 2026) */
   }
   function inviteCard(tgt){
     var T = tgt.key ? talker(tgt.key) : { icon: '👋', name: nameOf(tgt.o) }, k = tgt.inv, sl = String(tgt.i);
@@ -2226,12 +2235,14 @@
   /* The first three minutes are free play: run, ride and explore. After that a question pops up only now and then. */
   var FREE_T = 360, RIDE_COST = { bike: 2, scooter: 2, pram: 1, plane: 5, boat: 4 };
   function freePlay(){ return !!IS && !IS.free && IS.t < freeT(); }
-  /* How many questions: Mild / Medium / Max, picked with the button at the top (Adam, 24 Dec 2026). Kept on this iPad. */
+  /* How many questions: Mild / Medium / Max, picked with the button at the top (Adam, 24 Dec 2026).
+     Every game starts on Mild, so nobody is swamped: no pop-up questions, nobody talks until you go to them. Medium and Max
+     bring more questions and win more coins. */
   var QLEVELS = [['mild', '🙂 Mild'], ['medium', '😊 Medium ×1.5'], ['max', '🔥 Max ×2']];
-  function qLevel(){ var v; try { v = localStorage.getItem('prizecharts.qlevel'); } catch (e) {} return v === 'mild' ? 0 : v === 'max' ? 2 : 1; }
+  function qLevel(){ return IS && IS.qlev ? IS.qlev : 0; }
   function qv(a, b, c){ return [a, b, c][qLevel()]; }
-  function freeT(){ return qv(600, 360, 120); }
-  function qLevelBtn(){ var L = QLEVELS[qLevel()]; return h('button', { class: 'iqlev', type: 'button', id: 'isle-qlev', 'data-act': 'isle-chat', 'data-slot': '0', 'data-v': 'qlevel', 'aria-label': 'Questions: ' + L[0], text: L[1] }); }
+  function freeT(){ return qv(1e9, 360, 120); }
+  function qLevelBtn(){ var L = QLEVELS[qLevel()]; return h('button', { class: 'iqlev', type: 'button', id: 'isle-qlev', 'data-act': 'isle-chat', 'data-slot': '0', 'data-v': 'qlevel', 'aria-label': 'Questions: ' + L[0], 'data-lv': L[0], text: L[1] }); }
   function qqStart(p, why, then){
     var q = chatQ(p, false);
     IS.lastQQ = IS.t;
@@ -2247,7 +2258,7 @@
     if (Q.ask){ add(el, [h('h4', { text: Q.why === 'ride' ? '🎟 Ride ticket?' : '💎 Gem question?' }), h('div', { class: 'row' }, h('button', { type: 'button', class: 'iinvb yes', id: 'isle-qq-yes', 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'qqyes', text: '✅' }), h('button', { type: 'button', class: 'iinvb no', id: 'isle-qq-skip', 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'qqskip', text: '❌' }))]); return; }
     add(el, [h('h4', { text: Q.why === 'ride' ? '🎟 Ride ticket · ' + (Q.right + 1) + ' of 2' : '💎 Gem question!' }),
       Q.q.pic ? h('p', { class: 'qpic', text: Q.q.pic }) : null,
-      h('p', { class: 'q', text: p && p.kid === 'effie' && Q.q.pic ? (Q.q.say || Q.q.show) : Q.q.show }),
+      h('p', { class: 'q', text: Q.q.show }, earBtn(Q.q)),
       Q.msg ? h('p', { class: 'msg', text: Q.msg }) : h('div', { class: 'row' }, Q.opts.map(function(v, k){ return h('button', { type: 'button', id: 'isle-qq' + k, 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'qq' + k, disabled: Q.wait, text: String(v) }); })),
       Q.why === 'gem' && !Q.msg ? h('button', { type: 'button', class: 'skip', id: 'isle-qq-skip', 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'qqskip', text: 'Not now' }) : null]);
   }
@@ -2351,14 +2362,14 @@
     p = IS.g.players[B.slot]; S = B.story ? STORIES.filter(function(s2){ return s2.id === B.story; })[0] : null;
     if (v === 'close'){ bookClose(); return; }
     if (v === 'again'){ B.story = null; B.page = 0; B.qi = 0; B.right = 0; bookPaint(); return; }
-    if (/^pick:/.test(v)){ B.story = v.slice(5); B.page = 0; S = STORIES.filter(function(s2){ return s2.id === B.story; })[0]; speakAs(S.title + '. ' + S.pages[0], 'guide'); bookPaint(); return; }
-    if (v === 'hear' && S){ speakAs(S.pages[B.page], 'guide'); return; }
-    if (v === 'next' && S){ B.page++; if (B.page < S.pages.length) speakAs(S.pages[B.page], 'guide'); else { B.opts = null; speakAs(S.qs[0][0], 'guide'); } bookPaint(); return; }
+    if (/^pick:/.test(v)){ B.story = v.slice(5); B.page = 0; S = STORIES.filter(function(s2){ return s2.id === B.story; })[0]; speakOk(S.title + '. ' + S.pages[0], 'guide'); bookPaint(); return; }
+    if (v === 'hear' && S){ speakOk(S.pages[B.page], 'guide'); return; }
+    if (v === 'next' && S){ B.page++; if (B.page < S.pages.length) speakOk(S.pages[B.page], 'guide'); else { B.opts = null; speakOk(S.qs[0][0], 'guide'); } bookPaint(); return; }
     if (/^a\d$/.test(v) && S && !B.wait){
       Q = S.qs[B.qi]; ok = B.opts[+v.slice(1)] === Q[1];
       if (ok){ B.right++; isleSfx('yes'); earn(p, 2, 6); mission(p, 'read'); B.msg = 'Yes! ' + Q[1] + '.'; } else { isleSfx('no'); B.msg = 'Not quite. It was ' + Q[1] + '.'; }
-      B.wait = true; bookPaint(); speakAs(B.msg, 'guide');
-      setTimeout(function(){ if (IS.book !== B) return; B.wait = false; B.msg = ''; B.qi++; B.opts = null; if (B.qi < S.qs.length) speakAs(S.qs[B.qi][0], 'guide'); else { earn(p, 3, 10); speakAs('Well done! You read the whole story!', 'guide'); isleConfetti(p.x, p.y + 2, p.z, 30); } bookPaint(); }, 1600);
+      B.wait = true; bookPaint(); speakOk(B.msg, 'guide');
+      setTimeout(function(){ if (IS.book !== B) return; B.wait = false; B.msg = ''; B.qi++; B.opts = null; if (B.qi < S.qs.length) speakOk(S.qs[B.qi][0], 'guide'); else { earn(p, 3, 10); speakOk('Well done! You read the whole story!', 'guide'); isleConfetti(p.x, p.y + 2, p.z, 30); } bookPaint(); }, 1600);
     }
   }
   /* ---------- the writing wall: write your name with a finger; it stays on the wall ---------- */
@@ -2579,18 +2590,18 @@
     $('isle').appendChild(el);
     T = IS.typing = { slot: slot, kid: p.kid, word: '', at: 0, done: 0 };
     inp = $('isle-type-in');
-    function next(){ var list = TYPE_WORDS[p.kid], w; do { w = list[rint(0, list.length - 1)]; } while (w === T.word && list.length > 1); T.word = w; T.at = 0; paintWord(); speakAs('Type ' + w + '.', 'guide'); }
+    function next(){ var list = TYPE_WORDS[p.kid], w; do { w = list[rint(0, list.length - 1)]; } while (w === T.word && list.length > 1); T.word = w; T.at = 0; paintWord(); speakOk('Type ' + w + '.', 'guide'); }
     function paintWord(){ var box = $('isle-type-word'); box.textContent = ''; add(box, T.word.split('').map(function(ch, k){ return h('span', { class: k < T.at ? 'on' : k === T.at ? 'next' : '', text: ch }); })); $('isle-type-score').textContent = T.done ? '⭐ ' + T.done + (T.done === 1 ? ' word' : ' words') + ' typed' : ''; }
     inp.addEventListener('input', function(){
       var v = inp.value, ch = v.slice(-1); inp.value = '';
       if (!ch || !T.word) return;
       if (ch.toLowerCase() === T.word.charAt(T.at).toLowerCase()){
         T.at++; isleSfx('', [[600 + T.at * 90, 700 + T.at * 90, 0.09, 'triangle', 0.06]]); paintWord();
-        if (T.at >= T.word.length){ T.done++; earn(p, 2, 6); mission(p, 'write'); isleSfx('yes'); speakAs(T.word + '! ' + pickNew(['Well done!', 'Brilliant typing!', 'Super speedy fingers!', 'You spelled it!'], 'type'), 'guide', function(){ if (IS && IS.typing === T) next(); }); }
+        if (T.at >= T.word.length){ T.done++; earn(p, 2, 6); mission(p, 'write'); isleSfx('yes'); speakOk(T.word + '! ' + pickNew(['Well done!', 'Brilliant typing!', 'Super speedy fingers!', 'You spelled it!'], 'type'), 'guide', function(){ if (IS && IS.typing === T) next(); }); }
       } else { isleSfx('no'); var box = $('isle-type-word'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
     });
     el.addEventListener('click', function(ev){ if (ev.target.tagName !== 'BUTTON') inp.focus(); });
-    $('isle-type-hear').addEventListener('click', function(){ speakAs(T.word, 'guide'); inp.focus(); });
+    $('isle-type-hear').addEventListener('click', function(){ speakOk(T.word, 'guide'); inp.focus(); });
     $('isle-type-x').addEventListener('click', function(){ el.remove(); IS.typing = null; });
     inp.focus(); next();
   }
@@ -2622,7 +2633,7 @@
     function inside(q){ var d = mctx.getImageData(Math.max(0, Math.min(W2 - 1, Math.round(q[0] * W2))), Math.max(0, Math.min(H2 - 1, Math.round(q[1] * H2))), 1, 1).data; return d[3] > 0; }
     function at(ev){ var r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height]; }
     function draw(){ ctx.clearRect(0, 0, W2, H2); ctx.lineWidth = Math.max(8, fs * 0.08); strokes.forEach(function(s2){ ctx.beginPath(); s2.forEach(function(q, i){ ctx.strokeStyle = IHEX[p.kid]; if (i) ctx.lineTo(q[0] * W2, q[1] * H2); else ctx.moveTo(q[0] * W2, q[1] * H2); }); ctx.stroke(); }); }
-    function say2(t){ $('isle-write-say').textContent = t; speakAs(t, 'guide'); }
+    function say2(t){ $('isle-write-say').textContent = t; speakOk(t, 'guide'); }
     function showHow(){ var x0 = W2 / 2 - fs * name.length * 0.32, x1 = W2 / 2 + fs * name.length * 0.32, st = performance.now(); demo++; var me = demo; say2('Watch me! Start at the left and follow the grey letters.');
       (function step(){ if (me !== demo || !document.getElementById('isle-write')) return; var u = Math.min(1, (performance.now() - st) / 3500); guide(x0 + (x1 - x0) * u); if (u < 1) requestAnimationFrame(step); else setTimeout(function(){ if (me === demo){ guide(0); say2('Now you try! Stay inside the lines.'); } }, 900); })(); }
     cv.addEventListener('pointerdown', function(ev){ demo++; guide(0); cur = [at(ev)]; strokes.push(cur); ev.preventDefault(); if (cv.setPointerCapture) cv.setPointerCapture(ev.pointerId); });
@@ -2640,7 +2651,7 @@
       demo++; el.remove();
       V.wall = (V.wall || []).concat([{ kid: p.kid, s: keep.slice(0, 30), at: Date.now() }]).slice(-8); savePrefs();
       earn(p, 5, 15); mission(p, 'write', 3); isleConfetti(WALL().x, ISLE.groundAt(WALL().x, WALL().z - 2) + 3, WALL().z - 3.4, 40); isleSfx('yes');
-      speakAs(ins / all.length > 0.9 ? 'Wow! Perfect writing! You stayed inside the lines! It’s on the wall now!' : 'Lovely writing! It’s on the wall now!', 'guide');
+      speakOk(ins / all.length > 0.9 ? 'Wow! Perfect writing! You stayed inside the lines! It’s on the wall now!' : 'Lovely writing! It’s on the wall now!', 'guide');
     });
   }
   /* ---------- the friends chat to each other when they meet, with a sum or two in it ---------- */
@@ -2979,7 +2990,7 @@
     who.forEach(function(k){ opts[k] = friendLevel(k, isleLevel(k)); });
     V.isleLast = island; ISLE.setIsland(island);
     IS = { step: 'play', island: island, who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
-      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, warp: function(id){ isleWarp(id); } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
+      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, warp: function(id){ isleWarp(id); }, ask: function(k, a){ var p0 = IS.g.players[0]; return k === 'chat' ? chatQ(p0, a) : k === 'word' ? wordQ(p0) : k === 'words' ? wordsQ(p0) : k === 'zone' ? zoneQ(a, p0) : k === 'zoo' ? zooQ(a, zooPens()[a === 'build' ? 0 : rint(0, 29)], p0) : k === 'year' ? yearOf(p0) : null; } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
     IS.free = free; IS.okKey = ''; IS.inv = {};

@@ -263,6 +263,7 @@
     var Z = ISLE.ZOO, t = IS.t;
     if (!Z || fx < Z.x0 - 80 || fx > Z.x1 + 80 || fz < Z.z0 - 80 || fz > Z.z1 + 80) return;
     var gy = 1, wood = [0.55, 0.38, 0.22], green = [0.2, 0.55, 0.25];
+    if (!IS.zooAn) zooInit();      /* the camera can reach the zoo before the player does */
     /* the big entrance gate on the south side */
     var gx = ZGATE, gz = Z.z1;
     igCube(gx - 7, gy + 3.5, gz, 1.6, 7, 1.6, [0.75, 0.55, 0.32]); igCube(gx + 7, gy + 3.5, gz, 1.6, 7, 1.6, [0.75, 0.55, 0.32]);
@@ -307,11 +308,36 @@
     zooFolkDraw(fx, fz);
   }
   /* ---- how many questions in the zoo follows the Mild / Medium / Max button ---- */
-  function zooLevel(p){ return p.kid === 'effie' && !(FR && FR.hard) ? 0 : (FR && FR.hard) ? 2 : 1; }
+  function zooLevel(p){ var Y = yearOf(p); return Y >= 5 ? 2 : Y === 2 ? 1 : 0; }
   function zooAsk(){ var L = qLevel(); return L === 2 ? true : L === 1 ? Math.random() < 0.34 : false; }
+  /* The zoo's sums, by school year: counting and small sums for the fives, tables and two-digit sums for the sevens, and
+     Year 5 work for the tens – decimals, area and perimeter (every pen is 17 m square), percentages and scaling. */
   function zooQ(kind, P, p){
-    var A = P.a, lv = zooLevel(p), a, b, n = Math.min(P.n, lv === 0 ? 3 : 8);
-    if (kind === 'feed'){ b = lv === 0 ? rint(1, 2) : lv === 1 ? rint(2, 5) : rint(3, 9); return { show: n + ' ' + A[2] + ' × ' + b + ' ' + A[6], say: n + ' ' + A[1] + ', ' + b + ' ' + A[5] + ' each. How many altogether?', num: n * b }; }
+    var A = P.a, lv = zooLevel(p), a, b, n = Math.min(P.n, lv === 0 ? 3 : 8), k = rint(0, 2);
+    if (lv === 2){
+      if (kind === 'feed'){
+        if (k === 0){ a = cpick([15, 25, 35, 45, 12, 18]); return cq('Each ' + A[2] + ' eats ' + cdec(a / 10) + ' kg a day. ' + n + ' ' + A[2] + ' eat?', 'Each one eats ' + cdec(a / 10) + ' kilograms a day. How much do ' + n + ' of them eat?', cdec(a * n / 10) + ' kg', [cdec(a * n / 10 + 1) + ' kg', cdec(a * n / 100) + ' kg', cdec(a * (n + 1) / 10) + ' kg']); }
+        if (k === 1){ a = cpick([20, 40, 60, 80, 120]); b = cpick([[1, 4, '¼'], [3, 4, '¾'], [1, 2, '½'], [3, 5, '⅗'], [2, 5, '⅖']]); return cq('A sack of ' + A[6] + ' weighs ' + a + ' kg. ' + b[2] + ' of it is?', 'A sack weighs ' + a + ' kilograms. How much is ' + b[0] + ' over ' + b[1] + ' of it?', (a / b[1] * b[0]) + ' kg', [(a / b[1]) + ' kg', (a / b[1] * b[0] + 10) + ' kg', (a - b[0] * 10) + ' kg']); }
+        a = rint(12, 24); b = rint(3, 9); return cq(a + ' ' + A[6] + ' in a box. ' + b + ' boxes?', 'There are ' + a + ' in a box. How many in ' + b + ' boxes?', a * b, [a * b + b, a * b - 10, a * b + 10]);
+      }
+      if (kind === 'wash'){
+        if (k === 0){ a = cpick([12, 15, 18, 25]); b = cpick([5, 10, 15, 20]); return cq('🚿 ' + a + ' litres a minute for ' + b + ' minutes?', 'The hose uses ' + a + ' litres a minute. How many litres in ' + b + ' minutes?', cnum(a * b), [cnum(a * b + a), cnum(a + b), cnum(a * b - b)]); }
+        if (k === 1){ a = cpick([15, 25, 35, 45, 75]); return cq('🪣 ' + cdec(a / 10) + ' litres = ? ml', 'How many millilitres are in ' + cdec(a / 10) + ' litres?', cnum(a * 100), [cnum(a * 10), cnum(a * 1000), cnum(a * 100 + 500)]); }
+        a = cpick([10, 20, 25, 50]); b = cpick([40, 60, 80, 120, 200]); return cq('🧼 ' + a + '% of ' + b + ' litres of soap?', 'What is ' + a + ' per cent of ' + b + ' litres?', (b * a / 100) + ' litres', [(b * a / 100 + 5) + ' litres', (b / (a === 50 ? 4 : 2)) + ' litres', (b - a) + ' litres']);
+      }
+      if (kind === 'poo'){
+        if (k === 0){ a = rint(8, 20); b = rint(5, 12); return cq('Hose down a yard ' + a + ' m by ' + b + ' m. Its area?', 'The yard is ' + a + ' metres by ' + b + ' metres. What is its area?', (a * b) + ' m²', [(2 * (a + b)) + ' m²', (a + b) + ' m²', (a * b + a) + ' m²']); }
+        if (k === 1){ a = cpick([25, 20, 15]); b = a * rint(3, 8); return cq('🛒 A barrow holds ' + a + ' kg. Loads for ' + b + ' kg?', 'A wheelbarrow holds ' + a + ' kilograms. How many loads to move ' + b + ' kilograms?', b / a, [b / a + 1, b / a - 1, b / a + 2]); }
+        a = rint(30, 90); b = rint(11, a - 9); return cq(a + ' kg to clear. ' + b + ' kg done. Left?', 'There are ' + a + ' kilograms to clear and ' + b + ' kilograms are done. How much is left?', (a - b) + ' kg', [(a - b + 10) + ' kg', (a - b - 1) + ' kg', (a + b) + ' kg']);
+      }
+      if (kind === 'add'){ a = cpick([125, 250, 375, 450, 620]); return cq('A new ' + A[2] + ' costs £' + a + ' to bring here. Two of them?', 'It costs ' + a + ' pounds to bring one new animal here. How much for two?', '£' + (a * 2), ['£' + (a * 2 + 100), '£' + (a + 2), '£' + (a * 2 - 50)]); }
+      if (kind === 'count') return A[7] ? cq(P.n + ' ' + A[2] + ' × ' + A[7] + ' legs, + ' + P.n + ' tails?', 'Count every leg and every tail. How many altogether?', P.n * A[7] + P.n, [P.n * A[7], P.n * A[7] + 1, P.n * (A[7] + 2)]) : cq('How many ' + A[2] + '?', 'How many ' + A[1] + ' can you see?', P.n, [P.n + 1, P.n + 2, P.n > 1 ? P.n - 1 : 4]);
+      if (k === 0){ a = cpick([12, 15, 17, 20, 25]); return cq('Fence all 4 sides of a ' + a + ' m square pen?', 'How much fence goes all the way round a square pen with sides of ' + a + ' metres?', (a * 4) + ' m', [(a * 2) + ' m', (a * a) + ' m', (a * 4 - 4) + ' m']); }
+      if (k === 1){ a = cpick([25, 20, 5]); b = a * rint(2, 6); return cq('Panels are ' + cdec(a / 10) + ' m long. How many for ' + cdec(b / 10) + ' m?', 'Each fence panel is ' + cdec(a / 10) + ' metres long. How many panels for ' + cdec(b / 10) + ' metres?', b / a, [b / a + 1, b / a + 2, b / a > 1 ? b / a - 1 : 5]); }
+      a = rint(4, 9); b = cpick([12, 15, 18, 24]); return cq(a + ' posts at £' + b + ' each?', a + ' fence posts cost ' + b + ' pounds each. How much altogether?', '£' + (a * b), ['£' + (a * b + b), '£' + (a * b - 10), '£' + (a + b)]);
+    }
+    if (kind === 'feed' && lv === 0){ b = rint(1, 2); return { show: n + ' lots of ' + b, pic: Array(n + 1).join('[' + rep(A[6], b) + '] ').trim(), say: n + ' ' + A[1] + ', ' + b + ' ' + A[5] + ' each. How many altogether?', num: n * b }; }
+    if (kind === 'feed'){ b = rint(2, 5); return { show: n + ' ' + A[2] + ' × ' + b + ' ' + A[6], say: n + ' ' + A[1] + ', ' + b + ' ' + A[5] + ' each. How many altogether?', num: n * b }; }
     if (kind === 'wash'){ a = lv === 0 ? rint(1, 4) : rint(5, 15); b = lv === 0 ? rint(1, 4) : rint(4, 15); return { show: a + ' 🪣 + ' + b + ' 🪣', say: 'How many buckets of water?', num: a + b }; }
     if (kind === 'poo'){ a = lv === 0 ? rint(4, 8) : rint(10, 30); b = rint(1, a - 1); return { show: a + ' 💩 − ' + b, say: 'How many are left to scoop?', num: a - b }; }
     if (kind === 'add'){ return { show: P.n + ' ' + A[2] + ' + 1', say: 'How many will there be?', num: P.n + 1 }; }
@@ -359,11 +385,11 @@
     if (!el && root){ el = h('div', { class: 'izoo', id: 'isle-zoo' }); root.appendChild(el); }
     if (!el) return;
     var kids = [], b = function(v, text, off, big){ return h('button', { type: 'button', class: 'izb' + (big ? ' big' : ''), 'data-act': 'isle-chat', 'data-slot': '0', 'data-v': 'zp:' + v, disabled: !!off, text: text }); };
-    if (U.q){ kids.push(h('p', { class: 'izq', text: U.q.show }), h('div', { class: 'izr' }, U.q.opts.map(function(v, j){ return b('a' + j, String(v), false, true); }))); }
+    if (U.q){ kids.push(U.q.pic ? h('p', { class: 'izpic', text: U.q.pic }) : null, h('p', { class: 'izq' + (U.q.show.length > 22 ? ' long' : ''), text: U.q.show }, earBtn(U.q)), h('div', { class: 'izr' }, U.q.opts.map(function(v, j){ return b('a' + j, String(v), false, true); }))); }
     else if (U.mode === 'pen'){
       var P = zooPen(U.i); if (!P){ zooClose(); return; }
       var hp = zooHappy(P), poo = IS.zooPoo[P.i] || 0;
-      kids.push(h('p', { class: 'izt', text: P.a[2] + ' ' + P.a[1].charAt(0).toUpperCase() + P.a[1].slice(1) + '  ' + rep('❤️', hp) + rep('🤍', 5 - hp) }),
+      kids.push(h('p', { class: 'izt', text: P.a[2] + ' ' + P.a[1].charAt(0).toUpperCase() + P.a[1].slice(1) + '  ' + rep('❤️', hp) + rep('🤍', 5 - hp) }, U.won ? h('b', { class: 'izwon', text: U.won.text }) : null),
         h('div', { class: 'izr' }, b('feed', '🍽 Feed ' + P.a[6]), b('wash', '🚿 Wash'), b('poo', '💩 Scoop' + (poo ? ' (' + poo + ')' : ''), !poo), b('stroke', '✋ Stroke'), b('fact', '📖'), b('add', '➕ ' + P.a[2] + ' 5🪙', P.n >= 8), b('leave', '🚪')));
     } else if (U.mode === 'build'){
       var have = zooSave(), took = {}; Object.keys(have.built).forEach(function(k){ took[have.built[k]] = 1; });
@@ -374,18 +400,25 @@
       kids.push(h('p', { class: 'izt', text: '🔨 Build the ' + (zooAnimal(B.a) || ZOO_EXTRA[0])[1] + '’ pen  ' + rep('🟩', B.step) + rep('⬜', 3 - B.step) }), h('div', { class: 'izr' }, b('hammer', ['🪵 Put the posts in', '🪚 Fix the rails', '🚪 Hang the gate'][B.step] || '🔨', false, true), b('leave', '🚪')));
     }
     while (el.firstChild) el.removeChild(el.firstChild);
-    kids.forEach(function(k){ el.appendChild(k); });
+    kids.forEach(function(k){ if (k) el.appendChild(k); });
   }
   function zooDo(kind, p, then){
     var U = IS.zooUI, P = U.mode === 'pen' ? zooPen(U.i) : { n: 0, a: ZOO_EXTRA[0] };
-    if (kind !== 'stroke' && zooAsk()){ var q = zooQ(kind, P, p); U.q = { show: q.show, num: q.num, opts: zooOpts(q.num), then: then, kind: kind }; zooPaint(); return; }
+    if (kind !== 'stroke' && zooAsk()){ var q = zooQ(kind, P, p); U.q = { show: q.show, pic: q.pic || '', say: q.say, num: q.num, opts: q.opts ? q.opts.slice() : zooOpts(q.num), own: !!q.opts, then: then, kind: kind }; zooPaint(); return; }
     then(true);
   }
   function zooAnswer(p, j){
     var U = IS.zooUI, Q = U && U.q; if (!Q) return;
-    var ok = Q.opts[j] === Q.num;
-    if (!ok){ isleSfx('no'); isleToast('Not quite – try again!', 1.6); Q.opts = zooOpts(Q.num); Q.miss = (Q.miss || 0) + 1; if (Q.miss >= 2){ isleToast('It’s ' + Q.num + '!', 2); U.q = null; zooPaint(); Q.then(false); return; } zooPaint(); return; }
+    var ok = String(Q.opts[j]) === String(Q.num);
+    if (!ok){ isleSfx('no'); isleToast('Not quite – try again!', 1.6); Q.opts = Q.own ? cshuf(Q.opts) : zooOpts(Q.num); Q.miss = (Q.miss || 0) + 1; if (Q.miss >= 2){ isleToast('It’s ' + Q.num + '!', 2); U.q = null; zooPaint(); Q.then(false); return; } zooPaint(); return; }
     isleSfx('yes'); earn(p, 2, 3); U.q = null; zooPaint(); Q.then(true);
+  }
+  /* You win coins for looking after the animals (Adam, 24 Dec 2026): each kind of care in each pen pays once a minute, so
+     the animals get looked after all round the zoo rather than one being fed over and over. */
+  function zooPay(p, P, kind, coins, msg){
+    var key = P.i + ':' + kind, was = (IS.zooPaid = IS.zooPaid || {})[key], U = IS.zooUI, got = 0;
+    if (was == null || IS.t - was > 60){ IS.zooPaid[key] = IS.t; got = Math.round(coins * qv(1, 1.5, 2)); earn(p, coins, coins * 2); IS.coinPop.push({ x: P.cx, y: 3.2, z: P.cz, t: IS.t, n: got }); }
+    if (U && msg){ U.won = { text: msg + (got ? '  +' + got + ' 🪙' : ''), t: IS.t }; setTimeout(function(){ if (IS && IS.zooUI === U && U.won && IS.t - U.won.t > 1.2){ U.won = null; zooPaint(); } }, 2200); }
   }
   function zooPanelAct(p, v){
     var U = IS.zooUI; if (!U) return;
@@ -393,17 +426,17 @@
     if (v === 'leave'){ zooClose(); return; }
     if (U.mode === 'pen'){
       var P = zooPen(U.i), A = P.a;
-      if (v === 'feed') zooDo('feed', p, function(){ (IS.zooFed = IS.zooFed || {})[P.i] = IS.t; (IS.zooAn || []).forEach(function(An){ if (An.pen === P){ An.wait = 0; An.tx = An.x; An.tz = An.z; } }); var B = zooBowl(P); islePuff(B[0], 1.6, B[1], 14, [1, 0.85, 0.3], 2, 1, 0.15); isleSfx('pop'); speakAs(pickNew(['Yum! The ' + A[1] + ' love ' + A[5] + '!', 'Dinner time for the ' + A[1] + '!'], 'zfeed'), 'guide'); zooJobDone(P.i, 'feed', p); earn(p, 1, 2); zooPaint(); });
-      else if (v === 'wash') zooDo('wash', p, function(){ (IS.zooWash = IS.zooWash || {})[P.i] = IS.t + 5; (IS.zooWashed = IS.zooWashed || {})[P.i] = IS.t; isleSfx('', [[500, 900, 0.3, 'sine', 0.04], [600, 1000, 0.3, 'sine', 0.04, 0.3]]); speakAs(pickNew(['Splish splash! Squeaky clean ' + A[1] + '!', 'Bubbles everywhere!'], 'zwash'), 'guide'); zooJobDone(P.i, 'wash', p); earn(p, 1, 2); zooPaint(); });
-      else if (v === 'poo' && IS.zooPoo[P.i] > 0) zooDo('poo', p, function(){ IS.zooPoo[P.i] = Math.max(0, IS.zooPoo[P.i] - 1); islePuff(P.cx, 1.4, P.cz, 10, [0.5, 0.32, 0.15], 2, 0, 0.12); isleSfx('pop'); if (!IS.zooPoo[P.i]){ speakAs('All clean! Well done, zookeeper!', 'guide'); zooJobDone(P.i, 'poo', p); earn(p, 1, 2); } zooPaint(); });
-      else if (v === 'stroke'){ (IS.zooStroke = IS.zooStroke || {})[P.i] = IS.t; var An = (IS.zooAn || []).filter(function(x){ return x.pen === P; })[0]; if (An){ islePuff(An.x, ISLE.groundAt(An.x, An.z) + 2, An.z, 12, [1, 0.4, 0.6], 2, 1, 0.16); An.wait = 3; } isleSfx('', [[700, 900, 0.12, 'triangle', 0.05], [900, 1200, 0.15, 'triangle', 0.05, 0.12]]); speakAs(pickNew(['Aww, they like that!', 'Gently does it. They love you!'], 'zstroke'), 'guide'); zooJobDone(P.i, 'stroke', p); zooPaint(); }
-      else if (v === 'fact'){ speakAs(A[8], 'guide'); isleToast(A[2] + ' ' + A[8], 6); }
-      else if (v === 'add' && P.n < 8){ if (coinsOf(p.kid) < 5){ isleToast('You need 5 🪙 – do some zoo jobs!', 2.5); return; } zooDo('add', p, function(){ if (!spend(p, 5)) return; var S = zooSave(); S.extra[A[0]] = (S.extra[A[0]] || 0) + 1; IS.saveAt = IS.t + 1; IS.zooPens = null; zooInit(); isleConfetti(P.cx, 2, P.cz, 40); speakAs('A new ' + A[0] + ' has joined the zoo!', 'guide'); zooPaint(); }); }
+      if (v === 'feed') zooDo('feed', p, function(){ (IS.zooFed = IS.zooFed || {})[P.i] = IS.t; (IS.zooAn || []).forEach(function(An){ if (An.pen === P){ An.wait = 0; An.tx = An.x; An.tz = An.z; } }); var B = zooBowl(P); islePuff(B[0], 1.6, B[1], 14, [1, 0.85, 0.3], 2, 1, 0.15); isleSfx('pop'); zooPay(p, P, 'feed', 2, 'Yum! ' + A[6]); zooJobDone(P.i, 'feed', p); zooPaint(); });
+      else if (v === 'wash') zooDo('wash', p, function(){ (IS.zooWash = IS.zooWash || {})[P.i] = IS.t + 5; (IS.zooWashed = IS.zooWashed || {})[P.i] = IS.t; isleSfx('', [[500, 900, 0.3, 'sine', 0.04], [600, 1000, 0.3, 'sine', 0.04, 0.3]]); zooPay(p, P, 'wash', 2, 'Squeaky clean! 🫧'); zooJobDone(P.i, 'wash', p); zooPaint(); });
+      else if (v === 'poo' && IS.zooPoo[P.i] > 0) zooDo('poo', p, function(){ IS.zooPoo[P.i] = Math.max(0, IS.zooPoo[P.i] - 1); islePuff(P.cx, 1.4, P.cz, 10, [0.5, 0.32, 0.15], 2, 0, 0.12); isleSfx('pop'); zooPay(p, P, 'poo' + IS.zooPoo[P.i], 1, IS.zooPoo[P.i] ? 'Scooped! 💩' : 'All clean! ✨'); if (!IS.zooPoo[P.i]){ zooPay(p, P, 'clean', 2, ''); zooJobDone(P.i, 'poo', p); } zooPaint(); });
+      else if (v === 'stroke'){ (IS.zooStroke = IS.zooStroke || {})[P.i] = IS.t; var An = (IS.zooAn || []).filter(function(x){ return x.pen === P; })[0]; if (An){ islePuff(An.x, ISLE.groundAt(An.x, An.z) + 2, An.z, 12, [1, 0.4, 0.6], 2, 1, 0.16); An.wait = 3; } isleSfx('', [[700, 900, 0.12, 'triangle', 0.05], [900, 1200, 0.15, 'triangle', 0.05, 0.12]]); zooPay(p, P, 'stroke', 1, 'They like that! ❤️'); zooJobDone(P.i, 'stroke', p); zooPaint(); }
+      else if (v === 'fact'){ speakOk(A[8], 'guide'); isleToast(A[2] + ' ' + A[8], 6); }      /* they tapped the book: read the fact out */
+      else if (v === 'add' && P.n < 8){ if (coinsOf(p.kid) < 5){ isleToast('You need 5 🪙 – do some zoo jobs!', 2.5); return; } zooDo('add', p, function(){ if (!spend(p, 5)) return; var S = zooSave(); S.extra[A[0]] = (S.extra[A[0]] || 0) + 1; IS.saveAt = IS.t + 1; IS.zooPens = null; zooInit(); isleConfetti(P.cx, 2, P.cz, 40); isleToast(A[2] + ' A new one has joined the zoo!', 3); zooPaint(); }); }
       return;
     }
     if (U.mode === 'build' && v.indexOf('pick:') === 0){ if (coinsOf(p.kid) < 20){ isleToast('A new pen costs 20 🪙 – do some zoo jobs to earn more!', 3); return; } if (!spend(p, 20)) return; IS.zooBuild = { k: U.k, a: v.slice(5), step: 0 }; U.mode = 'hammer'; speakAs('Great choice! Let’s build the pen.', 'guide'); zooPaint(); return; }
     if (U.mode === 'hammer' && v === 'hammer') zooDo('build', p, function(){ var B = IS.zooBuild; B.step++; isleSfx('', [[180, 120, 0.06, 'square', 0.06], [180, 120, 0.06, 'square', 0.06, 0.18]]); var PL = zooPlots()[B.k]; islePuff(PL.cx, 1.5, PL.cz, 16, [0.7, 0.55, 0.35], 2, 0, 0.14);
-      if (B.step >= 3){ var S = zooSave(); S.built[B.k] = B.a; IS.saveAt = IS.t + 1; IS.zooBuild = null; IS.zooPens = null; zooInit(); isleConfetti(PL.cx, 3, PL.cz, 120); jingle(true); earn(p, 10, 10, '🏗️ New pen built'); var NA = zooAnimal(S.built[B.k]); speakAs('You built a new pen! Welcome to the zoo, ' + NA[1] + '!', 'guide'); IS.zooUI = { mode: 'pen', i: 30 + B.k, q: null, pid: p.id }; }
+      if (B.step >= 3){ var S = zooSave(); S.built[B.k] = B.a; IS.saveAt = IS.t + 1; IS.zooBuild = null; IS.zooPens = null; zooInit(); isleConfetti(PL.cx, 3, PL.cz, 120); jingle(true); earn(p, 10, 10, '🏗️ New pen built'); var NA = zooAnimal(S.built[B.k]); isleToast('🏗️ You built a new pen! Welcome, ' + NA[1] + '! ' + NA[2], 4); IS.zooUI = { mode: 'pen', i: 30 + B.k, q: null, pid: p.id }; }
       zooPaint(); });
   }
   /* ---- talking at a sign, a plot or a kiosk ---- */
@@ -433,7 +466,7 @@
     if (v === 'zin'){ zooOpen('pen', P.i, p); speakAs('In we go! Look after the ' + A[1] + '.', 'guide'); return true; }
     if (v === 'zfact'){ C.busy = true; line(C.key, A[8], function(){ C.busy = false; if (qLevel() === 0) return; var opts = ['meat', 'fish', 'bamboo', 'bananas', 'hay', 'leaves', 'seeds', 'carrots'].filter(function(f){ return A[5].indexOf(f) < 0; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2).concat([A[5]]).sort(function(){ return Math.random() - 0.5; });
         C.q = { show: 'What do ' + A[1] + ' eat?', say: 'What do ' + A[1] + ' eat?', num: A[5] }; C.opts = opts; C.step = 'quiz'; C.after = function(ok){ line(C.key, ok ? 'Yes! ' + A[1] + ' eat ' + A[5] + '!' : 'They eat ' + A[5] + '!'); }; line(C.key, C.q.say); }); return true; }
-    if (v === 'zcount'){ var q2 = zooQ('count', P, p); C.q = q2; C.opts = zooOpts(q2.num); C.step = 'quiz'; C.after = function(ok){ if (ok) zooJobDone(P.i, 'count', p); line(C.key, ok ? 'Spot on, zookeeper!' : 'It’s ' + q2.num + '. Good try!'); }; line(C.key, q2.say); return true; }
+    if (v === 'zcount'){ var q2 = zooQ('count', P, p); C.q = q2; C.opts = q2.opts ? q2.opts.slice() : zooOpts(q2.num); C.step = 'quiz'; C.after = function(ok){ if (ok) zooJobDone(P.i, 'count', p); line(C.key, ok ? 'Spot on, zookeeper!' : 'It’s ' + q2.num + '. Good try!'); }; line(C.key, q2.say); return true; }
     return false;
   }
   function zooKeyNear(p){

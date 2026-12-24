@@ -1,8 +1,8 @@
   /* ---------- logins and the island leaderboard ----------
      Each player logs in with their name and their age. The leaderboard counts coins won, maths answered right and language
-     words learned, for all six players, kept in the database (only these totals). Taking the top spot sets off fireworks. */
-  var AGES = { harry: 7, effie: 5, marni: 5, josie: 7, alfie: 7, emily: 10 };
-  var LB_PLAYERS = ['harry', 'effie', 'marni', 'josie', 'alfie', 'emily'];
+     words learned, for all seven players, kept in the database (only these totals). Taking the top spot sets off fireworks. */
+  var AGES = { harry: 7, effie: 5, marni: 5, josie: 7, alfie: 7, emily: 10, olivia: 10 };
+  var LB_PLAYERS = ['harry', 'effie', 'marni', 'josie', 'alfie', 'emily', 'olivia'];
   var LB_CATS = [['c', '🪙 Coins'], ['m', '🔢 Maths'], ['l', '🌍 Languages']];
   var LB = { scores: null, top: {}, at: 0, busy: false, tab: 'c' };
   /* The age check: a row of numbers to tap. Right age, in you go. */
@@ -16,7 +16,7 @@
         h('p', { class: 'iagem', id: 'isle-age-msg' }),
         h('button', { type: 'button', class: 'flink', id: 'isle-age-back', text: 'Back' })));
     root.hidden = false; root.appendChild(el);
-    try { if (V.sound) speakAs('Hi ' + nameOfId(id) + '! How old are you?', 'guide'); } catch (e) {}
+    try { if (V.sound) speakOk('Hi ' + nameOfId(id) + '! How old are you?', 'guide'); } catch (e) {}
     el.querySelectorAll('[data-n]').forEach(function(b){ b.addEventListener('click', function(){
       if (+b.getAttribute('data-n') === AGES[id]){ el.parentNode.removeChild(el); isleSfx('yes'); done(true); }
       else { tries++; isleSfx('no'); $('isle-age-msg').textContent = tries > 2 ? 'Ask a grown-up to help.' : 'Not quite. Try again!'; }

@@ -429,7 +429,8 @@
 
     /* ---------- questions ---------- */
     function nextQ(g, p){
-      if (p.qi >= p.qs.length){ p.qs = p.spell ? spellGame(p, g.rnd) : p.kid === 'harry' ? harryGame({ tables: p.tables, op: p.op || 'both', questions: 12 }, g.rnd) : effieGame({ skills: p.skills, questions: 12 }, g.rnd); p.qi = 0; }
+      if (p.qi >= p.qs.length){ p.qs = (p.qgen && !p.spell) ? p.qgen(12, g.rnd) :      /* questions made for this child's school year */
+        p.spell ? spellGame(p, g.rnd) : p.kid === 'harry' ? harryGame({ tables: p.tables, op: p.op || 'both', questions: 12 }, g.rnd) : effieGame({ skills: p.skills, questions: 12 }, g.rnd); p.qi = 0; }
       return p.qs[p.qi++];
     }
     /* Three answers: the right one and two near misses. */
@@ -443,7 +444,8 @@
       }
       return out;
     }
-    function three(q, rnd){ if (q.letter){ var l = letterWrong(q.num, rnd, '').slice(0, 2); l.push(q.num); return shuffle(l, rnd); } var o = snowOptions(q, rnd).filter(function(v){ return v !== q.num; }).slice(0, 2); o.push(q.num); return shuffle(o, rnd); }
+    function three(q, rnd){ if (q.opts && q.opts.length === 3) return shuffle(q.opts.slice(), rnd);      /* a question that brings its own three answers */
+      if (q.letter){ var l = letterWrong(q.num, rnd, '').slice(0, 2); l.push(q.num); return shuffle(l, rnd); } var o = snowOptions(q, rnd).filter(function(v){ return v !== q.num; }).slice(0, 2); o.push(q.num); return shuffle(o, rnd); }
     /* Two wrong numbers for a counting stone: counting on by one by mistake, and one other near miss.
        A wrong stone never shows a number from the count itself, so the next number is only ever on the next row of stones. */
     function countWrong(v, s, rnd){
@@ -485,7 +487,7 @@
       var sp = SPAWN[slot] || SPAWN[0], y = groundAt(sp[0], sp[1]);
       o = o || {};
       return { id: kid, kid: kid, slot: slot, local: true, x: sp[0], y: y, z: sp[1], vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, ground: true, coy: 0, jbuf: 0, air: 0, dead: 0, ctl: { mx: 0, mz: 0, jump: false, roll: false, sup: false, side: 0 }, trick: null, act: null, ride: -1, emo: null, race: null, slip: 0, ice: false, dbl: false, roll: 0, dash: 0, dvx: 0, dvz: 0, safe: { x: sp[0], y: y, z: sp[1] },
-        walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qs: [], qi: 0 };
+        walk: 0, stars: 0, answered: 0, right: 0, gems: 0, splashes: 0, task: '', tables: (o.tables && o.tables.length) ? o.tables : [3], skills: o.skills || [], steps: o.steps || null, words: o.words || null, op: o.op || 'both', spell: !!o.spell, qgen: typeof o.qgen === 'function' ? o.qgen : null, qs: [], qi: 0 };
     }
     function newGame(kids, opts, rnd){
       var g = { t: 0, rnd: rnd || Math.random, players: [], stars: {}, got: 0, need: 0, team: false, bridge: false, lit: false, pad: [false, false], gems: {}, gemN: 0, ev: [], rings: [], lanes: [], lead: 0,
