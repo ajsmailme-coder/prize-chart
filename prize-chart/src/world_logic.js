@@ -52,6 +52,7 @@
     var RIDES = [{ k: 'bike', x: 5, z: 12 }, { k: 'scooter', x: -5, z: 12 }, { k: 'pram', x: -8, z: -40 }, { k: 'bike', x: -12, z: -38.5 }, { k: 'bike', x: 12, z: -38.5 }, { k: 'scooter', x: 8, z: -40 },
       { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }, { k: 'plane', x: 30, z: 36 }, { k: 'plane', x: -30, z: 36 }, { k: 'boat', x: 0, z: 120 }, { k: 'boat', x: 110, z: 0 }, { k: 'boat', x: -110, z: -20 }];
     var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5, boat: 2.3 };
+    var MOUNT_SPEED = { board: 1.5, pony: 1.6, deer: 1.7, unicorn: 1.8 };      /* a child's own ride from the coin shop: on whenever p.mount is set */
     /* A boat starts on the water just off the nearest beach to where it is listed. */
     function toWater(rd){
       var best = null, bd = 1e9, x, z, a, d;
@@ -350,7 +351,7 @@
     function tricks(g, p, c, m){
       var on = p.ground || p.coy > 0, dir;
       if (c.sup){ c.sup = false; if (on){ p.vy = JUMP * 1.6; p.ground = false; p.coy = 0; p.air = 0; p.dbl = false; p.trick = { k: 'sup', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'sup' }); } }
-      if (c.roll && p.ride >= 0) c.roll = false;
+      if (c.roll && (p.ride >= 0 || p.mount)) c.roll = false;
       if (c.roll){ c.roll = false; if (p.ground && !(p.roll > 0)){ if (m > 0.2) p.yaw = Math.atan2(c.mx, c.mz); p.roll = 0.42; p.trick = { k: 'roll', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'roll' }); } }
       if (c.side){ dir = c.side; c.side = 0; if (p.ground && !(p.dash > 0)){ p.dash = 0.2; p.dvx = (c.sx != null ? c.sx : -Math.cos(p.yaw) * dir) * 11; p.dvz = (c.sz != null ? c.sz : Math.sin(p.yaw) * dir) * 11; c.sx = c.sz = null; p.trick = { k: 'side', t: 0, d: dir }; g.ev.push({ k: 'trick', p: p.id, t: 'side' }); } }
     }
@@ -369,6 +370,7 @@
       tricks(g, p, c, m);
       tx = c.mx * SPEED; tz = c.mz * SPEED;
       if (p.ride >= 0){ f = RIDE_SPEED[g.rides[p.ride].k] || 1; var ahead = groundAt(p.x + p.vx * 0.25, p.z + p.vz * 0.25), here = groundAt(p.x, p.z); if (p.ground && ahead < here - 0.1){ p.boost = Math.min(2.2, (p.boost || 1) + dt * 1.6); } else p.boost = Math.max(1, (p.boost || 1) - dt * (ahead > here + 0.1 ? 2 : 0.8)); f *= p.boost; if (p.boost > 1.8 && !p.wheee){ p.wheee = true; g.ev.push({ k: 'wheee', p: p.id }); } else if (p.boost < 1.3) p.wheee = false; tx *= f; tz *= f; }
+      else if (p.mount && MOUNT_SPEED[p.mount]){ tx *= MOUNT_SPEED[p.mount]; tz *= MOUNT_SPEED[p.mount]; }
       if (p.roll > 0){ p.roll -= dt; tx = Math.sin(p.yaw) * SPEED * 1.9; tz = Math.cos(p.yaw) * SPEED * 1.9; k = Math.min(1, dt * 20); }
       else if (p.dash > 0){ p.dash -= dt; tx = p.dvx; tz = p.dvz; k = Math.min(1, dt * 30); }
       else k = Math.min(1, dt * (m > 0.05 ? 9 : 14));          /* speeds up smoothly, stops quickly when the stick is let go */
@@ -816,7 +818,7 @@
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
       startRace: startRace, RACE_SPEED: RACE_SPEED,
-      RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
+      RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, MOUNT_SPEED: MOUNT_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
