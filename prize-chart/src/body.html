@@ -253,8 +253,26 @@ html,body{touch-action:manipulation}
 /* tidy game screen (Dec 2026): fewer buttons, smaller banners, nothing covering the middle */
 #isle .istars{margin-right:0}
 #isle button.ishopb{margin-right:auto}
-#isle .itoast{top:calc(max(10px,env(safe-area-inset-top)) + 58px);padding:7px 16px 6px;font:800 clamp(14px,2.1vw,19px)/1.2 var(--display);max-width:min(78vw,560px);white-space:normal;text-align:center;box-shadow:0 3px 10px rgba(10,26,92,.18)}
-#isle .iq{top:calc(max(10px,env(safe-area-inset-top)) + 58px);min-width:0;max-width:min(40%,360px);padding:6px 12px 6px 10px;border-left-width:5px;border-radius:12px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
+/* the Missions pill is placed from the right-hand edge of the top row: its space is kept out of the row's own flow, so a long bar
+   takes a second line instead of sliding underneath the pill and taking the Shop button with it */
+#isle .itop::after{content:"";order:1;flex:0 0 calc(140px + max(12px,env(safe-area-inset-right)));height:1px}
+#isle .itop .izoom,#isle .itop > .ibtn:last-child{order:2}
+/* the bar in smaller type, when that keeps it on one line (isleBarFit picks the size) */
+#isle .istars[data-fit="1"]{gap:3px 9px;padding:6px 12px;font-size:14px}
+#isle .istars[data-fit="1"] b{font-size:26px}
+#isle .istars[data-fit="1"] .ic{width:22px;height:22px}
+#isle .istars[data-fit="1"] span{gap:5px}
+#isle .istars[data-fit="1"] .iport{width:36px;height:36px;margin:-5px 2px -5px -5px;font-size:20px}
+#isle .istars[data-fit="2"]{gap:2px 7px;padding:5px 10px;font-size:12.5px}
+#isle .istars[data-fit="2"] b{font-size:22px}
+#isle .istars[data-fit="2"] .ic{width:19px;height:19px}
+#isle .istars[data-fit="2"] span{gap:4px}
+#isle .istars[data-fit="2"] span i{width:9px;height:9px}
+#isle .istars[data-fit="2"] .iport{width:32px;height:32px;margin:-4px 1px -4px -4px;font-size:17px;border-width:2px}
+/* a bar on two lines pushes what sits under it down by the extra height */
+#isle .ihud[data-two="1"] .imap{top:calc(max(10px,env(safe-area-inset-top)) + 60px + var(--barx,0px))}
+#isle .itoast{top:calc(max(10px,env(safe-area-inset-top)) + 58px + var(--barx,0px));padding:7px 16px 6px;font:800 clamp(14px,2.1vw,19px)/1.2 var(--display);max-width:min(78vw,560px);white-space:normal;text-align:center;box-shadow:0 3px 10px rgba(10,26,92,.18)}
+#isle .iq{top:calc(max(10px,env(safe-area-inset-top)) + 58px + var(--barx,0px));min-width:0;max-width:min(40%,360px);padding:6px 12px 6px 10px;border-left-width:5px;border-radius:12px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
 #isle .iq .isub{font-size:15px;margin-top:0}
 #isle .iq .ibigq{font-size:clamp(24px,4.4vw,38px)}
 #isle .imiss{top:calc(max(10px,env(safe-area-inset-top)) + 112px);padding:5px 10px;font-size:13px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
@@ -262,8 +280,16 @@ html,body{touch-action:manipulation}
 @media (max-height:520px){
   #isle .ibtn{width:40px;height:40px;font-size:22px;border-radius:12px}
   #isle .istars{min-height:40px;padding:4px 12px;font-size:13px;border-radius:14px}
-  #isle .itoast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px;padding:5px 12px 4px}
-  #isle .iq{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
+  #isle .istars b{font-size:26px}
+  #isle .istars[data-fit="1"]{gap:3px 8px;padding:4px 10px;font-size:12px}
+  #isle .istars[data-fit="1"] b{font-size:23px}
+  #isle .istars[data-fit="1"] .iport{width:32px;height:32px;margin:-4px 2px -4px -4px;font-size:18px;border-width:2px}
+  #isle .istars[data-fit="2"]{gap:2px 6px;padding:3px 8px;font-size:11px}
+  #isle .istars[data-fit="2"] b{font-size:20px}
+  #isle .istars[data-fit="2"] .iport{width:28px;height:28px;margin:-3px 1px -3px -3px;font-size:15px;border-width:2px}
+  #isle .ihud[data-two="1"] .imap{top:calc(max(6px,env(safe-area-inset-top)) + 50px + var(--barx,0px))}
+  #isle .itoast{top:calc(max(6px,env(safe-area-inset-top)) + 48px + var(--barx,0px));font-size:14px;padding:5px 12px 4px}
+  #isle .iq{top:calc(max(6px,env(safe-area-inset-top)) + 48px + var(--barx,0px))}
   #isle button.imiss{top:max(6px,env(safe-area-inset-top));padding:8px 10px;font-size:12px}
   #isle canvas.imap{width:84px;height:84px}
   #isle .iinvb{width:40px;height:40px;font-size:19px}
@@ -277,10 +303,10 @@ html,body{touch-action:manipulation}
   #isle .itop > .ibtn:last-child{order:3}
   #isle .itop .istars{order:4;flex:1 1 0;min-width:0;justify-content:flex-start;gap:4px 10px;padding:6px 12px}
   #isle .itop button.ishopb{order:5;margin-right:0}
-  #isle .iq{top:calc(max(10px,env(safe-area-inset-top)) + 140px);max-width:calc(100% - 216px)}
-  #isle .itoast{top:calc(max(10px,env(safe-area-inset-top)) + 262px);max-width:92vw}
-  #isle button.iqlev{top:calc(max(10px,env(safe-area-inset-top)) + 262px);right:max(12px,env(safe-area-inset-right))}
-  #isle .ihud .imap{top:calc(max(10px,env(safe-area-inset-top)) + 140px)}
+  #isle .iq{top:calc(max(10px,env(safe-area-inset-top)) + 116px + var(--barx,0px));max-width:calc(100% - 216px)}
+  #isle .itoast{top:calc(max(10px,env(safe-area-inset-top)) + 238px + var(--barx,0px));max-width:92vw}
+  #isle button.iqlev{top:calc(max(10px,env(safe-area-inset-top)) + 238px + var(--barx,0px));right:max(12px,env(safe-area-inset-right))}
+  #isle .ihud .imap,#isle .ihud[data-two="1"] .imap{top:calc(max(10px,env(safe-area-inset-top)) + 116px + var(--barx,0px))}
   #isle div.imisslist{right:auto;left:12px}
   .ittop{margin-top:max(54px,calc(env(safe-area-inset-top) + 50px))}
   #isle.picking .ittop{margin-top:max(54px,calc(env(safe-area-inset-top) + 50px))}

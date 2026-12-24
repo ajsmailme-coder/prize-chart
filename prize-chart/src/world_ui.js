@@ -2812,13 +2812,35 @@
       el.style.opacity = '1'; el.style.transform = 'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px) translate(-50%,-100%)';
     }
   }
+  /* The top bar grows as the game goes on: more children in it, bigger numbers, frogs and treats. When it no longer fits on one
+     line it is set in smaller type (two steps down); if it still needs a second line, everything that sits under the bar moves down
+     by the extra height (--barx). The Missions pill keeps its own space in the row (body.html), so nothing lands on top of anything
+     else. (24 Dec 2026: with three or more children in a game the Shop button slid underneath the Missions pill.) */
+  function isleBarFit(){
+    var bar = $('isle-stars'), root = $('isle'), base, hs = [], k, x, pick = 0;
+    if (!bar || !root) return;
+    bar.removeAttribute('data-fit');
+    if (!bar.offsetHeight) return;      /* not on show (the start-up screen): measured again as soon as it is */
+    base = parseFloat(window.getComputedStyle(bar).minHeight) || 50;
+    for (k = 0; k < 3; k++){
+      if (k) bar.setAttribute('data-fit', String(k));
+      hs[k] = bar.offsetHeight;
+      if (hs[k] <= base + 6) break;      /* one line: the biggest type that fits */
+    }
+    if (k === 3) pick = hs[1] <= hs[2] + 16 ? 1 : 2;      /* more than one line whatever the size: the middle size, unless the smallest saves a whole line */
+    else pick = k;
+    if (pick) bar.setAttribute('data-fit', String(pick)); else bar.removeAttribute('data-fit');
+    x = Math.max(0, Math.round(bar.offsetHeight - base));
+    if (IS.barX !== x){ IS.barX = x; root.style.setProperty('--barx', x + 'px'); }
+  }
   function isleHud(){
     var g = IS.g, t = IS.t, el, i, p, o, sig, said;
-    paint($('isle-stars'), g.got + '|' + g.need + '|' + g.players.map(function(q){ return q.stars; }).join(',') + '|' + g.gemN + '|' + IS.frogN + '|' + IS.treatN + '|' + g.players.map(function(q){ return coinsOf(q.kid); }).join(','), function(){
+    var fitSig = IG ? IG.cw + 'x' + IG.ch + (IS.title ? 't' : '') : '';
+    if (paint($('isle-stars'), g.got + '|' + g.need + '|' + g.players.map(function(q){ return q.stars; }).join(',') + '|' + g.gemN + '|' + IS.frogN + '|' + IS.treatN + '|' + g.players.map(function(q){ return coinsOf(q.kid); }).join(','), function(){
       return [NEW3D && g.players[0] ? h('span', { class: 'iport', 'aria-hidden': 'true', text: (HEROES.filter(function(q){ return q[0] === heroOf(g.players[0].id); })[0] || ['', '⭐'])[1] }) : null, icon('star'), h('b', { id: 'isle-got', text: g.got }), h('span', { text: 'of ' + g.need }),
         g.players.length > 1 ? g.players.map(function(q){ return h('span', { class: 'iwho2', 'data-kid': q.kid }, h('i'), nameOf(q) + ' ' + q.stars); }) : null,
         h('span', { class: 'igem', id: 'isle-gems' }, h('i'), g.gemN + (g.gemN === 1 ? ' gem' : ' gems')), IS.frogN ? h('span', { id: 'isle-frogs', text: '🐸 ' + IS.frogN }) : null, IS.treatN ? h('span', { id: 'isle-treats', text: '🍬 ' + IS.treatN }) : null, h('span', { id: 'isle-coin-n', text: '🪙 ' + g.players.filter(function(q){ return q.local; }).map(function(q){ return coinsOf(q.kid); }).join(' · ') })];
-    });
+    }) || IS.fitSig !== fitSig){ IS.fitSig = fitSig; isleBarFit(); }
     for (i = 0; i < g.players.length; i++){
       p = g.players[i]; if (!p.local) continue;
       o = isleCard(p); el = $('isle-q' + i); said = IS.said[p.id];
@@ -3073,7 +3095,7 @@
     who.forEach(function(k){ opts[k] = friendLevel(k, isleLevel(k)); });
     V.isleLast = island; ISLE.setIsland(island);
     IS = { step: 'play', island: island, who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
-      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, hd: function(){ return HD; }, light: function(n){ if (HD){ hdLook(); hdLight(n); } }, warp: function(id){ isleWarp(id); }, ask: function(k, a){ var p0 = IS.g.players[0]; return k === 'chat' ? chatQ(p0, a) : k === 'word' ? wordQ(p0) : k === 'words' ? wordsQ(p0) : k === 'zone' ? zoneQ(a, p0) : k === 'zoo' ? zooQ(a, zooPens()[a === 'build' ? 0 : rint(0, 29)], p0) : k === 'year' ? yearOf(p0) : null; } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
+      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, fit: function(){ isleBarFit(); }, hd: function(){ return HD; }, light: function(n){ if (HD){ hdLook(); hdLight(n); } }, warp: function(id){ isleWarp(id); }, ask: function(k, a){ var p0 = IS.g.players[0]; return k === 'chat' ? chatQ(p0, a) : k === 'word' ? wordQ(p0) : k === 'words' ? wordsQ(p0) : k === 'zone' ? zoneQ(a, p0) : k === 'zoo' ? zooQ(a, zooPens()[a === 'build' ? 0 : rint(0, 29)], p0) : k === 'year' ? yearOf(p0) : null; } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
     IS.free = free; IS.okKey = ''; IS.inv = {};
@@ -3118,6 +3140,7 @@
     root._w = IS;
     IS.net.on = !!(API && liveKey() && who.length === 1 && liveOpen(isleHear));       /* in the app, one child on this iPad: look for the other iPad */
     isleHud(); missPaint(); shopActs(); shopHud();
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (IS && IS.step === 'play') isleBarFit(); }); } catch (e) {}      /* the game's own lettering can arrive a moment late: measure the bar again when it has */
     root.classList.remove('titled', 'loading', 'leaving', 'picking', 'shopping'); if (wantTitle) titleBegin();
     isleDraw();
     hdTry();
