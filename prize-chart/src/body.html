@@ -97,6 +97,10 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 #isle .iinvb{width:44px;height:44px;font-size:22px}
 #isle .ibub{max-width:min(330px,70vw)}
 #isle .itoast{transition:opacity .2s}
+/* the new look's screen, like Adam's picture: a round map with a teal ring, a round picture of your hero, and the walking stick resting bottom left */
+#isle canvas.imap{border-radius:50%;width:118px;height:118px;border:4px solid #3fd8cf;box-shadow:0 0 0 3px rgba(255,255,255,.7),0 3px 12px rgba(10,26,92,.3)}
+#isle .iport{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px 4px -6px -8px;border-radius:50%;background:#fff;border:3px solid #3fd8cf;font-size:22px}
+.istick[data-float]:not([data-on]){left:22px !important;top:auto !important;bottom:26px;opacity:.42;border-color:#3fd8cf}
 /* a character's offer: one picture, ✅ and ❌ */
 .ioffer{justify-content:center}
 .ioffi{font-size:34px;line-height:1;margin-right:4px}
@@ -116,7 +120,7 @@ html,body{touch-action:manipulation}
   #isle .itoast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px;padding:5px 12px 4px}
   #isle .iq{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
   #isle button.imiss{top:max(6px,env(safe-area-inset-top));padding:8px 10px;font-size:12px}
-  #isle .imap{width:64px;height:66px}
+  #isle canvas.imap{width:84px;height:84px}
   #isle .iinvb{width:40px;height:40px;font-size:19px}
   #isle .iinvn{font-size:13px}
 }

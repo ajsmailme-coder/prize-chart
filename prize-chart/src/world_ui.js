@@ -405,7 +405,7 @@
   /* ---------- things that move: drawn fresh every frame ---------- */
   function isleEase(u){ var c = 1.70158; u = Math.max(0, Math.min(1, u)) - 1; return 1 + (c + 1) * u * u * u + c * u * u; }           /* overshoots a little, then settles */
   function isleLook(kid){ if (FR && FR.band === kid) return friendIsleLook(); var l = lookOf(kid), c = COLS[kid][l.col] || COLS[kid][0], sk = (V.isleSkin || {})[kid]; return { col: l.col || 0, a: isleHex(c[1]), b: isleHex(c[2] || '#f6dfc2'), wear: l.wear || {}, skin: ANIMALS[sk] ? sk : '', base: kid }; }
-  function isleLookOf(kid, lk){ var base = lk && (lk.base === 'harry' || lk.base === 'effie') ? lk.base : kid, c = COLS[base][lk && lk.col] || COLS[base][0], w = (lk && lk.wear && typeof lk.wear === 'object') ? lk.wear : {}; return { col: (lk && isNum(lk.col)) ? lk.col : 0, a: isleHex(c[1]), b: isleHex(c[2] || '#f6dfc2'), wear: { hat: String(w.hat || ''), neck: String(w.neck || ''), face: String(w.face || '') }, skin: lk && ANIMALS[lk.skin] ? lk.skin : '', base: base }; }
+  function isleLookOf(kid, lk){ var base = lk && (lk.base === 'harry' || lk.base === 'effie') ? lk.base : kid, c = COLS[base][lk && lk.col] || COLS[base][0], w = (lk && lk.wear && typeof lk.wear === 'object') ? lk.wear : {}; return { col: (lk && isNum(lk.col)) ? lk.col : 0, a: isleHex(c[1]), b: isleHex(c[2] || '#f6dfc2'), wear: { hat: String(w.hat || ''), neck: String(w.neck || ''), face: String(w.face || '') }, skin: lk && ANIMALS[lk.skin] ? lk.skin : '', base: base, hero: lk && typeof lk.hero === 'string' && /^[A-Za-z_]{2,30}$/.test(lk.hero) ? lk.hero : '' }; }
   /* ---------- animals to play as, instead of Rocket or Twinkle ---------- */
   var ANIMALS = {
     chicken: { name: 'Chicken', icon: '🐔', fur: [1, 1, 1], belly: [0.98, 0.95, 0.88], leg: [1, 0.62, 0.15], head: [1, 1, 1] },
@@ -1335,7 +1335,7 @@
   function isleTell(full){
     var g = IS.g, p = g.players[0], d;
     function r2(v){ return Math.round(v * 100) / 100; }
-    if (full){ d = ISLE.share(g, p); d.lk = { col: IS.look[p.id].col, wear: IS.look[p.id].wear, skin: IS.look[p.id].skin || '', base: IS.look[p.id].base || p.kid }; liveCast('h', d); IS.net.h = IS.t; IS.net.dirty = false; }
+    if (full){ d = ISLE.share(g, p); d.lk = { col: IS.look[p.id].col, wear: IS.look[p.id].wear, skin: IS.look[p.id].skin || '', base: IS.look[p.id].base || p.kid, hero: NEW3D ? heroOf(p.id) : '' }; liveCast('h', d); IS.net.h = IS.t; IS.net.dirty = false; }
     liveCast('p', { k: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z), w: r2(p.yaw), s: r2(p.speed || 0), g: p.ground ? 1 : 0, d: p.dead > 0 ? 1 : 0, tk: p.trick ? p.trick.k : '', tt: p.trick ? r2(p.trick.t) : 0, td: p.trick && p.trick.d ? p.trick.d : 0, ak: p.act ? p.act.k : '', at: p.act ? r2(p.act.t) : 0, ap: p.act ? r2(p.act.pos || 0) : 0, pk: petOf(p) ? petOf(p).k : '', rk: p.ride >= 0 ? g.rides[p.ride].k : '', em: p.emo ? p.emo.k : '', et: p.emo ? r2(p.emo.t) : 0 });
     IS.net.p = IS.t;
   }
@@ -2637,12 +2637,17 @@
     }
     function X(x){ return (x - ISLE.X0) * sx; } function Z(z){ return (z - ISLE.Z0) * sz; }
     function dot(x, z, r, fill, line){ c.beginPath(); c.arc(X(x), Z(z), r, 0, 6.2832); c.fillStyle = fill; c.fill(); if (line){ c.lineWidth = 1.5; c.strokeStyle = line; c.stroke(); } }
-    c.clearRect(0, 0, W2, H2); c.drawImage(IS.mapImg, 0, 0);
+    c.clearRect(0, 0, W2, H2);
+    var MK = 1, me = g.players.filter(function(q){ return q.local; })[0] || g.players[0];
+    if (NEW3D && me){ MK = 3.2; c.save(); c.beginPath(); c.arc(W2 / 2, H2 / 2, Math.min(W2, H2) / 2, 0, 6.2832); c.clip(); c.translate(W2 / 2, H2 / 2); c.scale(MK, MK); c.translate(-X(me.x), -Z(me.z)); }      /* the new look: a round map that follows you, like the picture */
+    c.drawImage(IS.mapImg, 0, 0);
+    if (NEW3D){ (IS.rooms || []).forEach(function(R){ dot(R.x, R.z, 2.6 / MK * 1.6, '#ffffff', '#c0392b'); }); if (IS.quest){ var qe = IS.quest.pts[IS.quest.pts.length - 1]; dot(qe[0], qe[1], 4 / MK * 1.6, '#FFD23F', '#7a5a00'); } }
     g.rings.forEach(function(R){ if (g.players.some(function(q){ return q.local && !ISLE.has(g, q, R.id); })) dot(R.x, R.z, 3, '#2348FF'); });
     dot(ISLE.TREE.x, ISLE.TREE.z, 3.2, '#FFC83D', '#7a5a00');
     (g.npcs || []).forEach(function(n){ dot(n.x, n.z, 2.2, '#E85D75'); });
-    g.players.forEach(function(q){ dot(q.x, q.z, 4.2, IHEX[q.kid], '#fff'); });
+    g.players.forEach(function(q){ dot(q.x, q.z, NEW3D ? 4.2 / MK * 1.4 : 4.2, IHEX[q.kid], '#fff'); });
     if (IS.cam){ var yw = IS.yaw || 0, cx2 = X(IS.cam.x), cz2 = Z(IS.cam.z); c.beginPath(); c.moveTo(cx2, cz2); c.arc(cx2, cz2, 16, -Math.PI / 2 - yw - 0.45 + Math.PI, -Math.PI / 2 - yw + 0.45 + Math.PI); c.closePath(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill(); }
+    if (NEW3D && me) c.restore();
   }
   /* Names over the friends' heads, when they are near enough to see. */
   function isleNpcTags(){
@@ -2658,7 +2663,7 @@
   function isleHud(){
     var g = IS.g, t = IS.t, el, i, p, o, sig, said;
     paint($('isle-stars'), g.got + '|' + g.need + '|' + g.players.map(function(q){ return q.stars; }).join(',') + '|' + g.gemN + '|' + IS.frogN + '|' + IS.treatN + '|' + g.players.map(function(q){ return coinsOf(q.kid); }).join(','), function(){
-      return [icon('star'), h('b', { id: 'isle-got', text: g.got }), h('span', { text: 'of ' + g.need }),
+      return [NEW3D && g.players[0] ? h('span', { class: 'iport', 'aria-hidden': 'true', text: (HEROES.filter(function(q){ return q[0] === heroOf(g.players[0].id); })[0] || ['', '⭐'])[1] }) : null, icon('star'), h('b', { id: 'isle-got', text: g.got }), h('span', { text: 'of ' + g.need }),
         g.players.length > 1 ? g.players.map(function(q){ return h('span', { class: 'iwho2', 'data-kid': q.kid }, h('i'), nameOf(q) + ' ' + q.stars); }) : null,
         h('span', { class: 'igem', id: 'isle-gems' }, h('i'), g.gemN + (g.gemN === 1 ? ' gem' : ' gems')), IS.frogN ? h('span', { id: 'isle-frogs', text: '🐸 ' + IS.frogN }) : null, IS.treatN ? h('span', { id: 'isle-treats', text: '🍬 ' + IS.treatN }) : null, h('span', { id: 'isle-coin-n', text: '🪙 ' + g.players.filter(function(q){ return q.local; }).map(function(q){ return coinsOf(q.kid); }).join(' · ') })];
     });
@@ -2933,7 +2938,7 @@
         h('button', { class: 'ibtn', type: 'button', id: 'isle-sound', 'data-act': 'isle-sound', 'aria-label': 'Sound', 'aria-pressed': String(!!V.sound) }, icon('say'))),
       who.map(function(k, i){ return h('div', { class: 'iq', id: 'isle-q' + i, 'data-kid': k, 'data-side': two ? (i ? 'r' : 'l') : 'c' }); }),
       h('p', { class: 'itoast', id: 'isle-toast', role: 'status', hidden: true }),
-      h('canvas', { class: 'imap', id: 'isle-map', width: 132, height: 136, 'aria-hidden': 'true' }),
+      h('canvas', { class: 'imap', id: 'isle-map', width: NEW3D ? 136 : 132, height: 136, 'aria-hidden': 'true' }),
       h('div', { class: 'itags', id: 'isle-ntags', 'aria-hidden': 'true' }, NPC_NAMES.map(function(L2, i){ return h('span', { class: 'itag ntag', id: 'isle-ntag' + i, style: { opacity: '0' } }, L2.icon + ' ' + L2.name); })),
       h('div', { class: 'itags', id: 'isle-emos', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5].map(function(k, i){ return h('span', { class: 'iemo', id: 'isle-emo' + i, hidden: true }); })),
       h('div', { class: 'iwheel', id: 'isle-wheel', role: 'group', 'aria-label': 'Do something', hidden: true }, EMOTES.map(function(e, i){ var a = i / EMOTES.length * 6.2832 - Math.PI / 2; return h('button', { type: 'button', class: 'iwb', id: 'isle-emo-b' + i, 'data-act': 'isle-emo', 'data-v': e[0], 'data-slot': '0', style: { transform: 'translate(' + Math.round(Math.cos(a) * 108) + 'px,' + Math.round(Math.sin(a) * 108) + 'px)' } }, h('span', { text: e[1] }), h('small', { text: e[2] })); })),
@@ -3041,7 +3046,13 @@
             return h('button', { type: 'button', id: 'isle-who-' + (w.length > 1 ? 'both' : w[0]), 'data-act': 'isle-who', 'data-v': w.join(','), 'aria-pressed': String(w.join(',') === IS.who.join(',')) },
               h('span', { class: 'idolls', 'aria-hidden': 'true' }, w.map(function(k){ return dollEl(k, 'sm'); })), w.length > 1 ? 'Both' : whoName(w[0]));
           })),
-          FR ? null : IS.who.map(function(k){
+          NEW3D ? (FR ? [FR.id] : IS.who).map(function(k){
+            var cur = heroOf(k);
+            return [h('p', { class: 'ilab', text: (IS.who.length > 1 ? whoName(k) + '’s hero' : 'Pick your hero') }),
+              h('div', { class: 'iskins', role: 'group', 'aria-label': 'Pick your hero' }, HEROES.map(function(q){
+                return h('button', { type: 'button', class: 'iskin', id: 'isle-hero-' + k + '-' + q[0], 'data-act': 'isle-hero', 'data-k': k, 'data-v': q[0], 'aria-pressed': String(cur === q[0]) }, h('span', { text: q[1] }), h('small', { text: q[2] })); }))];
+          }) : null,
+          (FR || NEW3D) ? null : IS.who.map(function(k){
             var cur = (V.isleSkin || {})[k] || '';
             return [h('p', { class: 'ilab', text: (IS.who.length > 1 ? whoName(k) + ' plays as' : 'Play as') }),
               h('div', { class: 'iskins', role: 'group', 'aria-label': whoName(k) + ' plays as' },

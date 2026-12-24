@@ -14,8 +14,8 @@ function APP(boot){
      picture. Only on a device that opened a link with ?new3d (remembered); ?old3d turns it off again. */
   var NEW3D = false;
   try { (function(){ var q = String(window.location.search || '') + String(window.location.hash || ''), k = 'prizecharts.new3d';
-    if (/(^|[?&#])new3d\b/.test(q)) window.localStorage.setItem(k, '1'); else if (/(^|[?&#])old3d\b/.test(q)) window.localStorage.removeItem(k);
-    NEW3D = window.localStorage.getItem(k) === '1'; })(); } catch (e) {}
+    if (/(^|[?&#])new3d\b/.test(q)) window.localStorage.setItem(k, '1'); else if (/(^|[?&#])old3d\b/.test(q)) window.localStorage.setItem(k, '0');
+    NEW3D = window.localStorage.getItem(k) !== '0'; })(); } catch (e) { NEW3D = true; }      /* on for everyone now (Adam, 24 Dec 2026); Classic look in grown-up settings */
 
   /* ================= dates and small helpers ================= */
   function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -1410,7 +1410,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet, fid: V.fid, fLook: V.fLook, stats: V.stats }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, hero: V.hero, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet, fid: V.fid, fLook: V.fLook, stats: V.stats }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -3537,7 +3537,7 @@ function APP(boot){
         h('div', { class: 'opts', role: 'group' }, TABLES.concat([20]).map(function(t){ return h('button', { class: 'chip', type: 'button', id: 'strong-' + t, 'data-act': 'strong', 'data-v': String(t), 'aria-pressed': String(G.strong.indexOf(t) >= 0), text: String(t) }); }))] : null,
       API ? friendsLinkBox() : null,
       h('div', { class: 'flinkbox' }, h('p', { text: '🌳 Game look on this iPad: ' + (NEW3D ? 'NEW (3D people, grass and trees)' : 'Classic') }),
-        h('button', { type: 'button', class: 'btn sm', id: 'new-look', 'data-act': 'new-look', text: NEW3D ? 'Go back to the classic look' : 'Try the new look' })),
+        h('button', { type: 'button', class: 'btn sm', id: 'new-look', 'data-act': 'new-look', text: NEW3D ? 'Use the classic look on this iPad' : 'Use the new look' })),
       G.msg ? h('p', { class: 'warn', role: 'alert', text: G.msg }) : null,
       h('button', { class: 'btn go big', type: 'button', id: 'settings-save', 'data-act': 'settings-save', text: 'Save changes' }),
       h('div', { class: 'foot' },
@@ -3963,6 +3963,7 @@ function APP(boot){
     'ap-no': function(b){ apAnswer([b.getAttribute('data-id')], false); },
     'ap-all': function(){ apAnswer(reqsFor(STATE).map(function(e){ return e.id; }), true); },
     isle: function(){ isleOpen(); },
+    'isle-hero': function(b){ var k = b.getAttribute('data-k'), v = b.getAttribute('data-v') || ''; if (!IS || IS.step !== 'setup' || !/^[a-z]{3,8}$/.test(k) || !HEROES.some(function(q){ return q[0] === v; })) return; V.hero = V.hero || {}; V.hero[k] = v; savePrefs(); isleBuild(); },
     'isle-skin': function(b){ var k = b.getAttribute('data-k'), v = b.getAttribute('data-v') || ''; if (!IS || IS.step !== 'setup' || !KIDS[k] || (v && !ANIMALS[v])) return; V.isleSkin = V.isleSkin || {}; V.isleSkin[k] = v; savePrefs(); isleBuild(); },
     'isle-do': function(b){ isleDo(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
     'isle-arm': function(){ isleArm(); },
@@ -3993,7 +3994,7 @@ function APP(boot){
     'isle-new': function(){ if (IS){ isleStop(); IS = { step: 'setup', who: IS.who }; isleBuild(); } },
     'isle-inv': function(b){ isleInvite(b.getAttribute('data-k') || '', b.getAttribute('data-v') === 'yes'); },
     'isle-close': function(){ if (IS) isleClose(); },
-    'new-look': function(){ try { if (NEW3D) window.localStorage.removeItem('prizecharts.new3d'); else window.localStorage.setItem('prizecharts.new3d', '1'); } catch (e) {} window.location.reload(); },
+    'new-look': function(){ try { window.localStorage.setItem('prizecharts.new3d', NEW3D ? '0' : '1'); } catch (e) {} window.location.reload(); },
     'isle-quit': function(){ if (!IS) return; if (IS.step === 'play' && IS.g.got > 0) isleFinish(); else isleClose(); },
     'isle-sound': function(b){ V.sound = !V.sound; savePrefs(); b.setAttribute('aria-pressed', String(!!V.sound)); isleMusic(!!V.sound); },
     'isle-book': function(b){ isleBook(b.getAttribute('data-v')); },
@@ -4361,6 +4362,7 @@ function APP(boot){
     if (p.worlds && typeof p.worlds === 'object' && !Array.isArray(p.worlds)) V.worlds = { spain: p.worlds.spain === true };
     if (p.seenCheer && typeof p.seenCheer === 'object' && !Array.isArray(p.seenCheer)) V.seenCheer = p.seenCheer;
     if (p.stats && typeof p.stats === 'object' && !Array.isArray(p.stats)) V.stats = p.stats;
+    if (p.hero && typeof p.hero === 'object'){ V.hero = {}; Object.keys(p.hero).forEach(function(k){ var v = p.hero[k]; if (/^[a-z]{3,8}$/.test(k) && typeof v === 'string' && /^[A-Za-z_]{2,30}$/.test(v)) V.hero[k] = v; }); }
     if (p.isleSkin && typeof p.isleSkin === 'object'){ V.isleSkin = {}; ['harry', 'effie'].forEach(function(k){ var v = p.isleSkin[k]; if (typeof v === 'string' && /^[a-z]{0,10}$/.test(v)) V.isleSkin[k] = v; }); }
     if (p.told && typeof p.told === 'object' && !Array.isArray(p.told)) Object.keys(p.told).forEach(function(k){ if (isNum(p.told[k]) && p.told[k] > Date.now()) V.told[k] = p.told[k]; });      /* answers to check-ins: forgotten once they are out of date */
     tidyWaiting();

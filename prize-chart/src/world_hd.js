@@ -134,11 +134,17 @@
     hdModel(name, x, y, z, yaw, 1, anim, A.ph);
     return true;
   }
+  /* The heroes a child can pick (new look). */
+  var HEROES = [['Ninja_Female', '🥷', 'Ninja girl'], ['Ninja_Male', '🥷', 'Ninja'], ['Pirate_Female', '🦜', 'Pirate girl'], ['Pirate_Male', '🏴‍☠️', 'Pirate'],
+    ['Elf', '🧝', 'Elf'], ['Witch', '🧹', 'Witch'], ['Cowboy_Female', '🤠', 'Cowgirl'], ['Cowboy_Male', '🤠', 'Cowboy'],
+    ['Knight_Golden_Female', '👑', 'Gold knight'], ['Knight_Male', '🛡️', 'Knight'], ['Soldier_Female', '🎒', 'Explorer'], ['Soldier_Male', '🧭', 'Adventurer']];
+  HEROES.forEach(function(q){ HD_MODELS[q[0]] = HD_MODELS[q[0]] || { url: 'models/' + q[0] + '.glb', h: 1.7 }; });
+  function heroOf(k){ var v = (V.hero || {})[k]; return HEROES.some(function(q){ return q[0] === v; }) ? v : (HD_PEOPLE[k] || 'Ninja_Female'); }
   function hdReady(name){ if (!HD || !HD_MODELS[name]) return false; var M = hdModelGet(name); return M.ready; }
   /* A player as a 3D person, running, jumping and rolling with the game. False until the model has loaded (the block one shows till then). */
   function hdPerson(p, yy, cheer, rk){
     if (!NEW3D || !HD) return false;
-    var name = HD_PEOPLE[p.id] || HD_PEOPLE[p.kid] || 'Casual_Male', sp = p.speed || 0, anim = 'Idle', t, A = HDA[p.id] || (HDA[p.id] = { ph: p.slot * 0.37, last: IS.t, anim: 'Idle' }), dt = Math.max(0, Math.min(0.1, IS.t - A.last)), rate = 1;
+    var LK = IS.look[p.id] || {}, name = (!p.local && LK.hero && HD_MODELS[LK.hero]) ? LK.hero : heroOf(p.id), sp = p.speed || 0, anim = 'Idle', t, A = HDA[p.id] || (HDA[p.id] = { ph: p.slot * 0.37, last: IS.t, anim: 'Idle' }), dt = Math.max(0, Math.min(0.1, IS.t - A.last)), rate = 1;
     if (!hdReady(name)) return false;
     A.last = IS.t;
     /* walking and running keep their own smooth clock (no jumps when the speed changes), and the switch between them
@@ -297,7 +303,7 @@
     out.push(pts[pts.length - 1]); return out;
   }
   function hdPathsInit(){
-    var T = HD.T, pos = [], col = [], nor = [], mask = {}, W = 1.5;
+    var T = HD.T, pos = [], col = [], nor = [], mask = {}, W = 2.1;
     hdPathLines().forEach(function(Ln){
       var c = hdCurve(Ln.pts), i, k;
       for (i = 0; i < c.length - 1; i++){
@@ -307,7 +313,7 @@
         var q = [[a[0] - px, ya, a[1] - pz], [a[0] + px, ya, a[1] + pz], [b[0] + px, yb, b[1] + pz], [b[0] - px, yb, b[1] - pz]];
         [0, 1, 2, 0, 2, 3].forEach(function(j){ var P = q[j], nz = Math.sin(P[0] * 1.7) * Math.cos(P[2] * 1.3) * 0.5 + 0.5, base = Ln.snow ? [0.72, 0.8, 0.9] : [0.42, 0.5, 0.6];
           pos.push(P[0], P[1], P[2]); nor.push(0, 1, 0); col.push(base[0] * (0.8 + nz * 0.3), base[1] * (0.8 + nz * 0.3), base[2] * (0.8 + nz * 0.3)); });
-        for (k = -2; k <= 2; k++){ mask[Math.round(a[0] + px / W * k * 0.8) + ',' + Math.round(a[1] + pz / W * k * 0.8)] = 1; }
+        for (k = -3; k <= 3; k++){ mask[Math.round(a[0] + px / W * k * 0.75) + ',' + Math.round(a[1] + pz / W * k * 0.8)] = 1; }
       }
     });
     var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col.map(function(x){ return x * x; }), 3));
@@ -349,12 +355,22 @@
     var bg = new T.IcosahedronGeometry(0.55, 1); bg.scale(1, 0.7, 1); bg.translate(0, 0.25, 0);
     var bm = new T.InstancedMesh(bg, new T.MeshLambertMaterial({ flatShading: false }), 260); bm.frustumCulled = false; bm.count = 0; bm.castShadow = true; bm.receiveShadow = true;
     bm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(260 * 3), 3); HD.sc.add(bm);
+    /* ferns: arching fronds, like the ones along the path in the picture */
+    var fp = [], fk, fa;
+    for (fk = 0; fk < 9; fk++){ fa = fk / 9 * 6.283; var ca = Math.cos(fa), sa = Math.sin(fa), seg, prev = [0, 0, 0];
+      for (seg = 1; seg <= 4; seg++){ var u = seg / 4, r0 = (seg - 1) / 4, rr = u * 1.1, hh = Math.sin(u * 2.2) * 0.75, w0 = 0.16 * (1 - r0 * 0.7), w1 = 0.16 * (1 - u * 0.7),
+        p0 = [ca * r0 * 1.1, Math.sin(r0 * 2.2) * 0.75, sa * r0 * 1.1], p1 = [ca * rr, hh, sa * rr];
+        fp.push(p0[0] - sa * w0, p0[1], p0[2] + ca * w0, p0[0] + sa * w0, p0[1], p0[2] - ca * w0, p1[0] + sa * w1, p1[1], p1[2] - ca * w1,
+                p0[0] - sa * w0, p0[1], p0[2] + ca * w0, p1[0] + sa * w1, p1[1], p1[2] - ca * w1, p1[0] - sa * w1, p1[1], p1[2] + ca * w1); } }
+    var fgeo = new T.BufferGeometry(); fgeo.setAttribute('position', new T.Float32BufferAttribute(fp, 3)); fgeo.computeVertexNormals(); var fnn = fgeo.getAttribute('normal'); for (fk = 0; fk < fnn.count; fk++) fnn.setXYZ(fk, 0, 1, 0);
+    var fern = new T.InstancedMesh(fgeo, new T.MeshLambertMaterial({ side: T.DoubleSide }), 400); fern.frustumCulled = false; fern.count = 0; fern.receiveShadow = true;
+    fern.instanceColor = new T.InstancedBufferAttribute(new Float32Array(400 * 3), 3); HD.sc.add(fern);
     var sg = new T.IcosahedronGeometry(0.5, 1), sm = new T.InstancedMesh(sg, new T.MeshLambertMaterial(), 500); sm.frustumCulled = false; sm.count = 0; sm.receiveShadow = true;
     sm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(500 * 3), 3); HD.sc.add(sm);
-    HD.meadow = { grass: gm, flowers: fm, bush: bm, stones: sm, G: G, F: F, cx: 1e9, cz: 1e9 };
+    HD.meadow = { grass: gm, flowers: fm, bush: bm, stones: sm, fern: fern, G: G, F: F, cx: 1e9, cz: 1e9 };
   }
   function hdMeadow(cx, cz){
-    var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, nb = 0, ns = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
+    var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, nb = 0, ns = 0, nf = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
     var FL = [[1, 1, 0.95], [1, 1, 0.95], [1, 0.62, 0.18], [1, 0.72, 0.25], [1, 0.86, 0.3], [0.98, 0.6, 0.65]];
     if (Math.abs(cx - Md.cx) < 9 && Math.abs(cz - Md.cz) < 9) return;
     Md.cx = cx; Md.cz = cz;
@@ -367,6 +383,7 @@
         var ss = 0.3 + hsh(gx, gz + 3) * 0.45, gy0 = ISLE.groundAt(jx, jz); e.set(0, hsh(gz, gx) * 6.28, 0); q.setFromEuler(e); v.set(jx, gy0 - 0.03, jz); sc3.set(ss * 1.3, ss * 0.4, ss); M4.compose(v, q, sc3); Md.stones.setMatrixAt(ns, M4);
         var sv = 0.6 + hsh(gx * 3, gz) * 0.25; Md.stones.instanceColor.setXYZ(ns, sv * sv, sv * sv, sv * sv * 1.05); ns++; }
       if (!hdGrassOk(jx, jz)) continue;
+      if (nf < 400 && hsh(gx * 7 + 2, gz * 5 - 1) > (hdNearPath(jx, jz) ? 0.8 : 0.985)){ var fs = 0.9 + hsh(gx, gz * 2) * 0.8; e.set(0, hsh(gx + 5, gz) * 6.28, 0); q.setFromEuler(e); v.set(jx, ISLE.groundAt(jx, jz), jz); sc3.set(fs, fs, fs); M4.compose(v, q, sc3); Md.fern.setMatrixAt(nf, M4); var fz2 = ISLE.zoneOf(jx, jz), fcl = fz2 && fz2.id === 'wood' ? [0.75, 0.42, 0.12] : [0.16, 0.42, 0.12]; Md.fern.instanceColor.setXYZ(nf, fcl[0], fcl[1], fcl[2]); nf++; }
       y = ISLE.groundAt(jx, jz); r = hsh(gx + 3, gz - 7); s = 0.8 + r * 0.9;
       e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y - 0.02, jz); sc3.set(s, s * (0.7 + hsh(gx, gz + 9) * 0.7), s);
       M4.compose(v, q, sc3); Md.grass.setMatrixAt(n, M4);
@@ -376,6 +393,7 @@
       if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > 0.74){ var fc = FL[Math.floor(hsh(gx, gz * 5) * FL.length)]; v.set(jx + 0.25, y, jz - 0.2); sc3.set(1, 0.8 + r * 0.6, 1); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
     }
     Md.grass.count = n; Md.grass.instanceMatrix.needsUpdate = true; Md.grass.instanceColor.needsUpdate = true;
+    Md.fern.count = nf; Md.fern.instanceMatrix.needsUpdate = true; Md.fern.instanceColor.needsUpdate = true;
     Md.stones.count = ns; Md.stones.instanceMatrix.needsUpdate = true; Md.stones.instanceColor.needsUpdate = true;
     Md.bush.count = nb; Md.bush.instanceMatrix.needsUpdate = true; Md.bush.instanceColor.needsUpdate = true;
     Md.flowers.count = f; Md.flowers.instanceMatrix.needsUpdate = true; Md.flowers.instanceColor.needsUpdate = true;
