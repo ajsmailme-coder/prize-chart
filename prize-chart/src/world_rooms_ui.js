@@ -144,7 +144,7 @@
     var S = IS.inside; if (!S) return;
     if (S.i >= S.n){ roomEnd(); return; }
     S.q = roomQ(); S.opts = S.q.opts ? S.q.opts.slice() : chatOpts(S.q); S.lock = false;
-    if (S.i > 0) speakAs(S.q.say || S.q.show, ROOM_KINDS[S.room.k].voice || 'guide');
+    /* the question shows in the box – not read out (Adam, 24 Dec 2026) */
     roomPaint();
   }
   function roomPaint(msg, good){

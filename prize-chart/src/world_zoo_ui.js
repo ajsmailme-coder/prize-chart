@@ -221,11 +221,11 @@
   function zooQuestion(v, i, p){
     var P = zooPens()[i], A = P.a, lv = zooLevel(p), a, b, q;
     if (v === 'zfeed'){ a = lv === 0 ? Math.min(P.n, 3) : P.n; b = lv === 0 ? rint(1, 2) : lv === 1 ? rint(2, 5) : rint(3, 9);
-      q = { show: a + ' × ' + b, pic: lv === 0 ? Array(a + 1).join('[' + rep(A[7], b) + '] ').trim() : '', say: 'There are ' + a + ' ' + (a === 1 ? A[0] : A[1]) + '. Each one needs ' + b + ' ' + A[6] + '. How many ' + A[6] + ' altogether?', num: a * b }; }
+      q = { show: a + ' ' + A[2] + ' × ' + b + ' ' + A[7], pic: lv === 0 ? Array(a + 1).join('[' + rep(A[7], b) + '] ').trim() : '', say: 'There are ' + a + ' ' + (a === 1 ? A[0] : A[1]) + '. Each one needs ' + b + ' ' + A[6] + '. How many ' + A[6] + ' altogether?', num: a * b }; }
     else if (v === 'zcount'){ if (lv === 0 || A[8] === 0) q = { show: 'How many ' + A[2] + '?', say: 'How many ' + A[1] + ' can you count in here?', num: P.n };
       else q = { show: P.n + ' ' + A[2] + ' × ' + A[8] + ' legs', say: 'There are ' + P.n + ' ' + A[1] + '. Each one has ' + A[8] + ' legs. How many legs altogether?', num: P.n * A[8] }; }
     else if (v === 'zsweep'){ a = lv === 0 ? rint(4, 8) : lv === 1 ? rint(10, 20) : rint(25, 60); b = rint(2, a - 1);
-      q = { show: a + ' − ' + b, say: 'There are ' + a + ' piles of mess to sweep. You have swept ' + b + '. How many are left?', num: a - b }; }
+      q = { show: a + ' 🧹 − ' + b, say: 'There are ' + a + ' piles of mess to sweep. You have swept ' + b + '. How many are left?', num: a - b }; }
     return q;
   }
   function zooFoodQ(i){
