@@ -2196,6 +2196,7 @@ function APP(boot){
   /* iPhone: a double tap or a pinch zoomed the whole page in, with no way back out. Stop the page zooming; the game has its own zoom. */
   try {
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(ev){ document.addEventListener(ev, function(e){ e.preventDefault(); }, { passive: false }); });
+    ['selectstart', 'contextmenu'].forEach(function(ev){ document.addEventListener(ev, function(e){ var t = e.target; if (t && t.closest && t.closest('#isle') && !/INPUT|TEXTAREA/.test(t.tagName)) e.preventDefault(); }); });      /* no Copy/Select box in the game */
     document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false });
   } catch (e) {}
   try {
@@ -4003,6 +4004,7 @@ function APP(boot){
     'isle-lib': function(b){ isleLibOpen(+b.getAttribute('data-slot') || 0); },
     'isle-wall': function(b){ isleWallOpen(+b.getAttribute('data-slot') || 0); },
     'isle-chat': function(b){ isleChat(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
+    'isle-call': function(b){ var k = b.getAttribute('data-k') || ''; if (!IS || IS.step !== 'play' || !k) return; IS.callKey = k; IS.okKey = k; IS.byeKey = ''; IS.chatEnd = 0; isleSfx('pop'); },
     'isle-emo': function(b){ isleEmote(+b.getAttribute('data-slot') || 0, b.getAttribute('data-v')); },
     'isle-ride': function(b){ var g = IS && IS.g, p = g && g.players[+b.getAttribute('data-slot') || 0]; if (!p || !p.local) return; if (b.getAttribute('data-v') === 'off'){ if (!ISLE.getOff(g, p) && p.ride >= 0) isleToast(g.rides[p.ride].k === 'boat' ? 'Drive to the beach to get off! 🚤' : 'Slow down to land first! ✈️', 2.4); } else isleRideOn(g, p); },
     'trail-set': function(b){ if (T && T.step === 'setup'){ T.set = trailSet(b.getAttribute('data-v')).id; trailBuild(); } },

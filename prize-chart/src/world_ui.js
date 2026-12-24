@@ -813,6 +813,31 @@
   }
   function isleFlash(col){ var el = $('isle-flash'); if (!el || still()) return; el.style.background = col || 'rgba(255,224,138,.55)'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   /* ---------- one picture ---------- */
+  /* Where a character you can talk to is. */
+  function talkPos(k){
+    var g = IS.g, n;
+    if (k === 'wiz') return IS.wiz && IS.wiz.st !== 'sleep' ? { x: IS.wiz.x, y: IS.wiz.y + 2.7, z: IS.wiz.z } : null;
+    if (/^n\d$/.test(k)){ n = g.npcs && g.npcs[+k.slice(1)]; return n ? { x: n.x, y: n.y + 2.4, z: n.z } : null; }
+    if (IS.teach && IS.teach[k]){ n = IS.teach[k]; return { x: n.x, y: n.y + 2.6, z: n.z }; }
+    return null;
+  }
+  /* A big round button floats over the heads of characters near you: tap it to talk, no need to walk right up to them. */
+  function talkTaps(busyK){
+    var box = $('isle-taps'), me = IS.g.players.filter(function(q){ return q.local; })[0], L = [], i, el, s;
+    if (!box || !me) return;
+    if (!busyK){
+      ['wiz'].concat((IS.g.npcs || []).map(function(n){ return 'n' + n.i; })).concat(Object.keys(IS.teach || {})).forEach(function(k){ var q = talkPos(k); if (!q) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 16 && d > 2.5) L.push({ k: k, q: q, d: d }); });
+      L.sort(function(a, b){ return a.d - b.d; }); L = L.slice(0, 3);
+    }
+    for (i = 0; i < 3; i++){
+      el = box.children[i];
+      if (!el){ el = h('button', { type: 'button', class: 'itap', 'data-act': 'isle-call', 'aria-label': 'Talk' }); box.appendChild(el); }
+      s = L[i] ? isleProj(L[i].q.x, L[i].q.y, L[i].q.z) : null;
+      if (!s || s[0] < 30 || s[0] > IG.cw - 30 || s[1] < 70){ if (el.style.display !== 'none') el.style.display = 'none'; continue; }
+      if (el.getAttribute('data-k') !== L[i].k){ el.setAttribute('data-k', L[i].k); el.textContent = talker(L[i].k).icon || '💬'; }
+      el.style.display = ''; el.style.transform = 'translate(' + s[0].toFixed(0) + 'px,' + s[1].toFixed(0) + 'px) translate(-50%,-100%)';
+    }
+  }
   function isleProj(x, y, z){
     var m = IG.VP, w = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (w <= 0.01) return null;
@@ -1678,12 +1703,12 @@
     if (key === 'wiz') return [['quest', 'Would you like a quest? I’ll show you the way!', '🗺'], ['hard', 'Would you like to do some sums?', '🔢'], ['lead', 'Shall I help you find a star?', '⭐'], ['words', 'How about a word game?', '🔤'], ['hardten', 'Shall we do ten wizard sums?', '🔟'], ['go', 'Shall I take you somewhere?', '🗺']];
     if (/^n\d$/.test(key)) return [['quest', 'Shall I give you a quest?', '🗺'], ['sum', 'Shall I ask you a sum?', '🔢'], ['words', effie ? 'Can you read a word for me?' : 'Shall we play a word game?', '🔤'], ['race', 'Do you want to race me?', '🏁', 1], ['hi5', 'High five?', '✋', 1], ['ten', 'Shall we do ten sums?', '🔟'], ['joke', 'Do you want to hear a joke?', '😂']];
     if (key && key.indexOf('inf:') === 0) return [['infq', 'Shall I ask you a question about it?', '❓'], ['inft', 'Shall I tell you again?', '🔁']];
-    if (LANG[key]) return [['lq', 'Shall I quiz you?', '❓'], ['word', 'Shall I teach you a new word?', '👋'], ['count', 'Shall we count to ten?', '🔢']];
+    if (LANG[key]) return [['word', 'Shall I teach you a new word?', '👋'], ['count', 'Shall we count to ten?', '🔢'], ['cool', 'Shall I tell you something cool?', '😎']];      /* the teachers teach, they don't quiz (Adam, 24 Dec 2026) */
     return null;
   }
   function offerRow(tgt, C, sl, give){
     var L = offersFor(tgt.key, tgt.p), o = L[Math.min(C.offer || 0, L.length - 1)];
-    return [h('div', { class: 'iinv ioffer' },
+    return [C.teach && LANG[tgt.key] ? h('div', { class: 'iteach' }, h('span', { text: C.teach[0] }), h('b', { text: '→ ' + C.teach[1] })) : null, h('div', { class: 'iinv ioffer' },
       h('span', { class: 'ioffi', 'aria-hidden': 'true', text: o[2] }),
       h('button', { type: 'button', class: 'iinvb yes', id: 'isle-offer-yes', 'data-act': o[3] ? 'isle-do' : 'isle-chat', 'data-slot': sl, 'data-v': o[0], disabled: !!C.busy, 'aria-label': 'Yes: ' + o[1], text: '✅' }),
       h('button', { type: 'button', class: 'iinvb no', id: 'isle-offer-no', 'data-act': 'isle-chat', 'data-slot': sl, 'data-v': 'offno', disabled: !!C.busy, 'aria-label': 'No thanks', text: '❌' }),
@@ -1747,7 +1772,7 @@
     else if (v === 'infq' && key.indexOf('inf:') === 0){ o = +key.slice(4); kidSay(p, 'Ask me a question!', false, function(){ C.q = esInfoQ(o, p.kid); C.opts = C.q.opts || chatOpts(C.q); C.step = 'quiz'; C.round = null; C.after = function(ok){ if (ok){ earn(p, 1, 6); mission(p, typeof C.q.num === 'string' ? 'lang' : 'sums'); } line(key, ok ? pickNew(['¡Muy bien! That’s right!', '¡Perfecto! Well done!', '¡Olé! Correct!'], 'esyes') : 'Not quite. It’s ' + C.q.num + '. ¡No pasa nada! Never mind!'); }; line(key, C.q.say); }); }
     /* the language teachers */
     else if (v === 'count'){ L = LANG[key]; C.count = 0; kidSay(p, 'Can we count to ten?', false, function(){ line(key, 'Of course! Count with me in ' + (L.countLang || L.lang) + '!', function(){ countOn(key, L); }); }); }
-    else if (v === 'word'){ L = LANG[key]; o = L.words[rint(0, L.words.length - 1)]; kidSay(p, 'Teach me a word!', false, function(){ earn(p, 1, 4); mission(p, 'lang'); line(key, 'In ' + L.lang + ', ' + o[0] + ' is... ' + o[1] + '! Say it with me: ' + o[1] + '!'); }); }
+    else if (v === 'word'){ L = LANG[key]; C.wi = ((C.wi == null ? rint(0, L.words.length - 1) : C.wi) + 1) % L.words.length; o = L.words[C.wi]; C.teach = o; kidSay(p, C.taught ? 'Another one!' : 'Teach me a word!', false, function(){ C.taught = true; earn(p, 1, 4); mission(p, 'lang'); line(key, 'In ' + L.lang + ', ' + o[0] + ' is... ' + o[1] + '! Say it with me: ' + o[1] + '! Another word?'); }); }
     else if (v === 'lq'){ L = LANG[key]; o = rint(0, 1) ? L.words[rint(0, L.words.length - 1)] : (function(k){ return [String(k + 1), L.nums[k]]; })(rint(0, 9)); kidSay(p, 'Quiz me!', false, function(){ var wrong = L.words.concat(L.nums.map(function(w, k){ return [String(k + 1), w]; })).filter(function(w){ return w[1] !== o[1]; }).sort(function(){ return Math.random() - 0.5; }).slice(0, 2).map(function(w){ return w[1]; }); C.q = { show: '“' + o[0] + '” in ' + L.lang + '?', num: o[1] }; C.opts = wrong.concat([o[1]]).sort(function(){ return Math.random() - 0.5; }); C.step = 'quiz'; C.round = null; line(key, 'How do you say ' + o[0] + ' in ' + L.lang + '?'); }); }
     else if (v === 'cool'){ L = LANG[key]; kidSay(p, 'Say something cool!', false, function(){ line(key, L.cool); }); }
     /* the snack stands: a sum to pay */
@@ -1913,7 +1938,8 @@
       key = '';
       if (IS.chat && IS.chat.slot === i && IS.chat.key !== IS.byeKey && chatNear(IS.chat.key, p)){ tgt = { p: p, i: i, key: IS.chat.key }; break; }
       if (IS.chatEnd && IS.t - IS.chatEnd < 1.2) continue;
-      n = ISLE.meet(g, p); if (n) key = 'n' + n.i;
+      if (IS.callKey && p.local){ var cp = talkPos(IS.callKey); if (cp && Math.abs(cp.x - p.x) < 18 && Math.abs(cp.z - p.z) < 18) key = IS.callKey; else IS.callKey = ''; }      /* you tapped the circle over their head */
+      n = !key && ISLE.meet(g, p); if (n) key = 'n' + n.i;
       if (!key && W && W.st !== 'sleep' && Math.abs(W.x - p.x) < 3.4 && Math.abs(W.z - p.z) < 3.4) key = 'wiz';
       if (!key) Object.keys(IS.teach).forEach(function(k){ var T = IS.teach[k]; if (Math.abs(T.x - p.x) < 3.4 && Math.abs(T.z - p.z) < 3.4) key = k; });
       if (!key) ISLE.OAKS.forEach(function(q, k){ if (!key && (IS.chop[k] == null || (IS.chat && IS.chat.key === 'oak:' + k)) && Math.abs(q[0] - p.x) < 2 && Math.abs(q[1] - p.z) < 2) key = 'oak:' + k; });
@@ -1957,6 +1983,10 @@
     if (invK && ((IS.inv || {})[invK] || 0) > IS.t) tgt = null;
     else if (invK && invK !== IS.okKey){ tgt.inv = invK; if (IS.invSaid !== invK){ IS.invSaid = invK; inviteHello(tgt); } }
     if (!invK) IS.invSaid = '';
+    /* whoever is talking to you stands still, so they're easy to tap */
+    var holdK = (IS.chat && IS.chat.key) || invK;
+    if (holdK){ if (holdK === 'wiz' && IS.wiz){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t + 3; } else if (/^n\d$/.test(holdK) && g.npcs[+holdK.slice(1)]){ var hn = g.npcs[+holdK.slice(1)]; hn.st = 'idle'; hn.wait = 2; hn.speed = 0; } }
+    talkTaps(holdK);
     if (!tgt || !tgt.key || tgt.inv){ if (IS.chat){ IS.chat = null; IS.chatEnd = IS.t; } }
     else if (!IS.chat || IS.chat.key !== tgt.key) startChat(tgt.key, tgt.i);
     C = IS.chat;
@@ -2947,6 +2977,7 @@
       h('div', { class: 'imisslist', id: 'isle-misslist', hidden: true }),
       h('div', { class: 'iqq', id: 'isle-qq', role: 'group', 'aria-label': 'Quick question', hidden: true }),
       h('div', { class: 'ibub', id: 'isle-bub', role: 'group', 'aria-label': 'Talk', hidden: true }),
+      h('div', { class: 'itaps', id: 'isle-taps' }),
       h('div', { class: 'imeet', id: 'isle-meet', role: 'group', 'aria-label': 'Say hello', hidden: true }),
       who.map(function(k, i){
         var side = two ? (i ? 'r' : 'l') : 'l';

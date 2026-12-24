@@ -101,6 +101,19 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 #isle canvas.imap{border-radius:50%;width:118px;height:118px;border:4px solid #3fd8cf;box-shadow:0 0 0 3px rgba(255,255,255,.7),0 3px 12px rgba(10,26,92,.3)}
 #isle .iport{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px 4px -6px -8px;border-radius:50%;background:#fff;border:3px solid #3fd8cf;font-size:22px}
 .istick[data-float]:not([data-on]){left:22px !important;top:auto !important;bottom:26px;opacity:.42;border-color:#3fd8cf}
+/* no iPad "Copy / Select" box from long presses or double taps in the game */
+#isle, #isle *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#isle input, #isle textarea{-webkit-user-select:text;user-select:text}
+.iteach{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 14px;margin-bottom:6px;background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(10,26,92,.15);font:700 15px/1.2 var(--display);color:#556}
+.iteach b{font-size:26px;color:#0a1a5c}
+/* tap to talk: a big circle over the head of characters near you */
+.itaps{position:absolute;inset:0;pointer-events:none;z-index:3}
+.itap{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.92);border:3px solid #3fd8cf;font-size:30px;line-height:1;pointer-events:auto;box-shadow:0 3px 10px rgba(10,26,92,.25);animation:itappulse 1.6s ease-in-out infinite}
+@keyframes itappulse{0%,100%{box-shadow:0 0 0 0 rgba(63,216,207,.6),0 3px 10px rgba(10,26,92,.25)}50%{box-shadow:0 0 0 10px rgba(63,216,207,0),0 3px 10px rgba(10,26,92,.25)}}
+/* ✅ and ❌ as just the emoji, nothing round them (Adam, 24 Dec 2026) */
+#isle .iinv{background:none;box-shadow:none;padding:0;gap:14px}
+#isle .iinv .iinvb, #isle .iinv .iinvb.yes, #isle .iinv .iinvb.no{width:auto;height:auto;background:none;border:0;box-shadow:none;padding:2px;font-size:44px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+#isle .iinv .iinvn, #isle .iinv .ioffi{font-size:40px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 /* a character's offer: one picture, ✅ and ❌ */
 .ioffer{justify-content:center}
 .ioffi{font-size:34px;line-height:1;margin-right:4px}
