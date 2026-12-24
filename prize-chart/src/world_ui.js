@@ -709,7 +709,7 @@
     }
     g.players.forEach(isleAvatar);
     (g.rides || []).forEach(function(r){ if (r.by || Math.abs(r.x - fx) > 36 || Math.abs(r.z - fz) > 36) return; isleRide(r.k, r.x, r.k === 'boat' ? 0.05 + Math.sin(t * 2 + r.i) * 0.06 : ISLE.groundAt(r.x, r.z), r.z, r.yaw, 0, RIDE_COL[r.i % RIDE_COL.length]); });
-    g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? 0.95 * AV + 0.25 : 0; if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
+    g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? (NEW3D && HD ? RF.pram.fw : 0.95 * AV + 0.25) : 0; if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
     if (IS.flag){ var fy = ISLE.groundAt(IS.flag.x, IS.flag.z); igCube(IS.flag.x, fy + 1.6, IS.flag.z, 0.12, 3.2, 0.12, [0.9, 0.9, 0.95]); igPush(); igT(IS.flag.x, fy + 2.8, IS.flag.z); igRY(Math.sin(t * 3) * 0.3); igT(0.5, 0, 0); for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) igCube(-0.375 + j * 0.25, 0.25 - k * 0.25, 0, 0.25, 0.25, 0.04, (j + k) % 2 ? [0.1, 0.1, 0.12] : [1, 1, 1]); igPop(); igCube(IS.flag.x, fy + 0.03, IS.flag.z, 3.2, 0.05, 3.2, [1, 0.78, 0.24], 0.7, 0.35 + Math.sin(t * 4) * 0.1, true); beam(IS.flag.x, fy, IS.flag.z, [1, 0.78, 0.24]); }
     islePlaces(fx, fz);
     g.players.forEach(function(p){ if (p.swim && p.dead <= 0) isleRing(p); });
@@ -795,7 +795,7 @@
     /* stars flying to the tree, snowballs, sparkles */
     IS.fly.forEach(function(f){ var q = Math.max(0, Math.min(1, (t - f.t0) / f.dur)), e = q * q * (3 - 2 * q); isleStar(f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e + Math.sin(q * Math.PI) * 5, f.z0 + (f.z1 - f.z0) * e, 0.9 - q * 0.4, t * 9, f.col, 1); });
     IS.balls.forEach(function(b){ var q = Math.max(0, Math.min(1, (t - b.t0) / b.dur)); igCube(b.x0 + (b.x1 - b.x0) * q, b.y0 + (b.y1 - b.y0) * q + Math.sin(q * Math.PI) * 1.1, b.z0 + (b.z1 - b.z0) * q, 0.34, 0.34, 0.34, [1, 1, 1], 0.4); });
-    (IS.prints || []).forEach(function(f){ var a = Math.max(0, 1 - (t - f.t) / 5) * 0.35; if (a > 0.01){ igPush(); igT(f.x, f.y + 0.03, f.z); igRY(f.yaw); igS(0.22, 0.02, 0.32); igBox([0.35, 0.42, 0.6], 0, a, true); igPop(); } });
+    (IS.prints || []).forEach(function(f){ var a = Math.max(0, 1 - (t - f.t) / 5) * 0.35; if (a > 0.01){ igPush(); igT(f.x, f.y + 0.03, f.z); igRY(f.yaw); if (NEW3D && HD){ igS(0.12, 0.012, 0.2); igPrim(1, [0.16, 0.22, 0.12], 0, a * 0.7); } else { igS(0.22, 0.02, 0.32); igBox([0.35, 0.42, 0.6], 0, a, true); } igPop(); } });      /* footprints: soft dark ovals in the new look */
     IS.parts.forEach(function(q){ var e = q.s * Math.min(1, q.life / (q.max * 0.5)); igPush(); igT(q.x, q.y, q.z); igRY(q.life * 6); igS(e, e, e); igBox(q.c, q.glow, 1, true); igPop(); });
     if (P.snow && !still()) for (j = 0; j < 70; j++){
       u = (j * 0.6180339) % 1; k = (j * 0.7548777) % 1;
@@ -1173,7 +1173,29 @@
   }
   /* ---------- bikes, scooters and prams ---------- */
   function wheel(x, y, z, r, spin, c){ igPush(); igT(x, y, z); igRX(spin); igCube(0, 0, 0, 0.06, r * 2, r * 0.8, c); igCube(0, 0, 0, 0.06, r * 0.8, r * 2, c); igCube(0, 0, 0, 0.065, r * 1.6, r * 1.6, c); igCube(0, 0, 0, 0.07, r * 0.4, r * 0.4, [0.8, 0.8, 0.85]); igPop(); }
-  function isleRide(k, x, y, z, yaw, spin, col){
+  function wheel3(x, y, z, r, spin, w){
+    var i;
+    igPush(); igT(x, y, z); igRZ(Math.PI / 2);
+    igCyl(0, 0, 0, r * 2, w, r * 2, [0.1, 0.1, 0.13]); igCyl(0, 0, 0, r * 1.62, w * 1.06, r * 1.62, [0.82, 0.84, 0.88]); igCyl(0, 0, 0, r * 1.44, w * 1.1, r * 1.44, [0.16, 0.17, 0.22]); igCyl(0, 0, 0, r * 0.36, w * 1.5, r * 0.36, [0.8, 0.8, 0.85]);
+    igPop();
+    igPush(); igT(x, y, z); igRX(spin);
+    for (i = 0; i < 3; i++){ igPush(); igRX(i * Math.PI / 3); igCube(0, 0, 0, w * 0.5, r * 1.5, 0.022, [0.85, 0.86, 0.9]); igPop(); }
+    igPop();
+  }
+  /* The new look's bike, scooter and pram are sized for the heroes (about 1.45 tall, legs 0.45 long). The riding poses (hdRidePose)
+     read these same numbers, so hands meet grips and feet meet pedals. y is up from the ground, z is forwards from the rider. */
+  var RF = {
+    bike: { R: 0.29, zr: -0.44, zf: 0.5, bb: [0.31, -0.02], cr: 0.1, px: 0.135, gear: 0.3, hip: [0.63, -0.17], sad: [0.585, -0.19], bar: [0.85, 0.33], grip: 0.2 },
+    scoot: { R: 0.075, zr: -0.3, zf: 0.45, deck: 0.1, bar: [0.7, 0.37], grip: 0.17 },
+    pram: { fw: 0.82, bar: [0.62, -0.45], grip: 0.15 }
+  };
+  function tube(x0, y0, z0, x1, y1, z1, w, c){      /* a round bar from one point to another */
+    var dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    igPush(); igT((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    if (Math.abs(dx) > l * 0.999) igRZ(-Math.PI / 2 * (dx > 0 ? 1 : -1)); else { igRX(Math.atan2(dz, dy)); if (dx) igRZ(-Math.asin(Math.max(-1, Math.min(1, dx / l)))); }
+    igCyl(0, 0, 0, w, l, w, c); igPop();
+  }
+  function isleRide(k, x, y, z, yaw, spin, col, old){
     igPush(); igT(x, y, z); igRY(yaw);
     if (k === 'boat'){
       /* a speed boat: pointed hull, a windscreen, a stripe and an engine on the back */
@@ -1203,13 +1225,56 @@
       igCube(0, 1.3, 0.55, 0.08, 0.5, 0.6, [0.15, 0.12, 0.1]); igCube(0, 0.9, -0.72, 0.1, 0.5, 0.12, [0.15, 0.12, 0.1]); igCube(0, 1.12, -0.05, 0.66, 0.1, 0.5, [0.55, 0.2, 0.15]);
       igPop(); return;
     }
-    if (k === 'bike'){
+    if (k === 'bike' && NEW3D && HD && !old){
+      /* a proper child's bike in the new look: round tyres with spokes, a frame, saddle, handlebars with grips, a chain, and pedals
+         that go round with the wheels. It is sized for the heroes, and the rider's hands, seat and feet use these same numbers (RF) */
+      var F = RF.bike, R = F.R, by = F.bb[0], bz = F.bb[1], hy = F.bar[0], hz = F.bar[1], steel = [0.8, 0.82, 0.87], dk = [0.13, 0.13, 0.17], ph = spin * F.gear,
+        ax = function(y){ return F.zf + (hz - F.zf) * (y - R) / (hy - R); }, h0 = R * 2 + 0.02, h1 = hy - 0.11,
+        sy = F.sad[0] - 0.03, sz = F.sad[1] + 0.02, cy = by + (sy - by) * 0.7, cz = bz + (sz - bz) * 0.7;
+      wheel3(0, R, F.zf, R, spin * 1.25, 0.065); wheel3(0, R, F.zr, R, spin * 1.25, 0.065);
+      tube(0, by, bz, 0, sy, sz, 0.055, col); tube(0, cy, cz, 0, h1 - 0.02, ax(h1 - 0.02), 0.055, col); tube(0, by, bz, 0, h0 + 0.03, ax(h0 + 0.03), 0.06, col);      /* seat tube, top tube, down tube */
+      tube(0, h0 - 0.02, ax(h0 - 0.02), 0, h1 + 0.02, ax(h1 + 0.02), 0.075, col);      /* head tube */
+      [-0.05, 0.05].forEach(function(dx){ tube(dx, by, bz, dx, R, F.zr, 0.03, col); tube(dx, cy, cz, dx, R, F.zr, 0.028, col); tube(dx, h0, ax(h0), dx, R, F.zf, 0.035, steel); });      /* stays and the fork */
+      igCube(0, h0 - 0.01, ax(h0 - 0.01), 0.14, 0.035, 0.05, steel);
+      tube(0, h1, ax(h1), 0, hy, hz, 0.04, steel); tube(-0.26, hy, hz, 0.26, hy, hz, 0.038, steel);      /* stem and handlebars */
+      igRound(-F.grip, hy, hz, 0.11, 0.058, 0.058, dk); igRound(F.grip, hy, hz, 0.11, 0.058, 0.058, dk);
+      igRound(0, F.sad[0], F.sad[1] - 0.03, 0.15, 0.05, 0.24, dk); igRound(0, F.sad[0] - 0.004, F.sad[1] + 0.09, 0.085, 0.042, 0.12, dk);      /* saddle */
+      igPush(); igT(0.05, by, bz); igRZ(Math.PI / 2); igCyl(0, 0, 0, 0.17, 0.02, 0.17, steel); igPop();      /* chainring and chain */
+      igPush(); igT(0.05, R, F.zr); igRZ(Math.PI / 2); igCyl(0, 0, 0, 0.08, 0.02, 0.08, steel); igPop();
+      tube(0.05, by + 0.08, bz, 0.05, R + 0.036, F.zr, 0.014, dk); tube(0.05, by - 0.08, bz, 0.05, R - 0.036, F.zr, 0.014, dk);
+      igPush(); igT(0, by, bz); igRX(ph);      /* cranks and pedals */
+      igCube(0.085, 0, F.cr / 2, 0.024, 0.034, F.cr + 0.02, steel); igCube(-0.085, 0, -F.cr / 2, 0.024, 0.034, F.cr + 0.02, steel);
+      igPush(); igT(F.px, 0, F.cr); igRX(-ph); igRound(0, 0, 0, 0.1, 0.028, 0.08, dk); igPop(); igPush(); igT(-F.px, 0, -F.cr); igRX(-ph); igRound(0, 0, 0, 0.1, 0.028, 0.08, dk); igPop();
+      igPop();
+      igCube(0, R * 2 + 0.035, F.zr - 0.03, 0.05, 0.012, 0.2, col); igCube(0, R + 0.03, F.zr - R - 0.012, 0.045, 0.04, 0.012, [0.95, 0.15, 0.15], 0.6);      /* a little back mudguard and a red reflector */
+    } else if (k === 'bike'){
       wheel(0, 0.36, 0.62, 0.36, spin, [0.15, 0.15, 0.2]); wheel(0, 0.36, -0.62, 0.36, spin, [0.15, 0.15, 0.2]);
       igCube(0, 0.62, 0, 0.08, 0.08, 1.2, col); igPush(); igT(0, 0.55, -0.3); igRX(0.5); igCube(0, 0, 0, 0.08, 0.5, 0.08, col); igPop(); igPush(); igT(0, 0.6, 0.5); igRX(-0.35); igCube(0, 0.1, 0, 0.08, 0.6, 0.08, col); igPop();
       igCube(0, 0.86, -0.36, 0.2, 0.08, 0.32, [0.15, 0.15, 0.2]); igCube(0, 0.98, 0.58, 0.62, 0.07, 0.07, [0.3, 0.3, 0.35]); igCube(0, 0.36, 0, 0.12, 0.12, 0.12, [0.5, 0.5, 0.55]);
+    } else if (k === 'scooter' && NEW3D && HD && !old){
+      /* a kick scooter: a low deck between two small wheels, a tall steering column and a T-bar with grips */
+      var G = RF.scoot, st2 = [0.82, 0.84, 0.89], dk2 = [0.13, 0.13, 0.17], gy = G.bar[0], gz = G.bar[1], zm = (G.zr + G.zf) / 2 - 0.04;
+      wheel3(0, G.R, G.zf, G.R, spin * 2, 0.045); wheel3(0, G.R, G.zr, G.R, spin * 2, 0.045);
+      igRound(0, G.deck - 0.02, zm, 0.17, 0.036, G.zf - G.zr - 0.2, col); igRound(0, G.deck - 0.004, zm, 0.12, 0.02, G.zf - G.zr - 0.3, dk2);      /* deck and its grip tape */
+      igPush(); igT(0, G.R * 2 + 0.012, G.zr + 0.01); igRX(0.35); igRound(0, 0, 0, 0.075, 0.018, 0.15, col); igPop();      /* back mudguard (the brake) */
+      tube(0, G.deck - 0.02, G.zf - 0.2, 0, G.R * 2 + 0.05, G.zf - 0.03, 0.06, col);      /* the neck up to the steering column */
+      [-0.04, 0.04].forEach(function(dx){ igCube(dx, G.R + 0.03, G.zf, 0.012, G.R * 2 + 0.02, 0.05, st2); });
+      tube(0, G.R * 2 + 0.02, G.zf - 0.01, 0, gy, gz, 0.042, st2); igPush(); igT(0, gy * 0.56, G.zf - 0.01 + (gz - G.zf + 0.01) * 0.52); igRX(Math.atan2(gz - G.zf + 0.01, gy - G.R * 2 - 0.02)); igCyl(0, 0, 0, 0.06, 0.07, 0.06, col); igPop();      /* column and its clamp */
+      tube(-0.22, gy, gz, 0.22, gy, gz, 0.038, st2); igRound(-G.grip, gy, gz, 0.1, 0.058, 0.058, dk2); igRound(G.grip, gy, gz, 0.1, 0.058, 0.058, dk2);
     } else if (k === 'scooter'){
       wheel(0, 0.13, 0.42, 0.13, spin, [0.15, 0.15, 0.2]); wheel(0, 0.13, -0.42, 0.13, spin, [0.15, 0.15, 0.2]);
       igCube(0, 0.2, 0, 0.3, 0.06, 0.82, col); igCube(0, 0.62, 0.46, 0.07, 0.86, 0.07, [0.75, 0.75, 0.8]); igCube(0, 1.04, 0.46, 0.56, 0.07, 0.07, col); igCube(-0.28, 1.04, 0.46, 0.08, 0.1, 0.1, [0.15, 0.15, 0.2]); igCube(0.28, 1.04, 0.46, 0.08, 0.1, 0.1, [0.15, 0.15, 0.2]);
+    } else if (NEW3D && HD && !old){
+      /* a dolly's pram: four round wheels, a rounded body with a trim, a hood at the pushing end, the baby tucked in, and a handle at hand height */
+      var Q = RF.pram, st3 = [0.8, 0.82, 0.87], cream = [1, 0.97, 0.9], hood = [col[0] * 0.78, col[1] * 0.78, col[2] * 0.78], qy = Q.bar[0], qz = Q.bar[1];
+      [-1, 1].forEach(function(s2){ wheel3(s2 * 0.2, 0.1, 0.2, 0.1, spin * 1.6, 0.045); wheel3(s2 * 0.2, 0.1, -0.2, 0.1, spin * 1.6, 0.045); tube(s2 * 0.17, 0.1, 0.2, s2 * 0.15, 0.3, -0.06, 0.022, st3); tube(s2 * 0.17, 0.1, -0.2, s2 * 0.15, 0.3, 0.06, 0.022, st3); });
+      tube(-0.2, 0.1, 0.2, 0.2, 0.1, 0.2, 0.02, st3); tube(-0.2, 0.1, -0.2, 0.2, 0.1, -0.2, 0.02, st3);
+      igRound(0, 0.4, 0.02, 0.4, 0.24, 0.62, col); igRound(0, 0.485, 0.02, 0.41, 0.05, 0.63, cream);      /* the body and its trim */
+      igRound(0, 0.5, 0.16, 0.3, 0.07, 0.3, [0.72, 0.86, 1]);      /* blanket */
+      igSph(0, 0.55, -0.02, 0.17, 0.17, 0.17, [0.98, 0.86, 0.74]); igCube(-0.035, 0.56, 0.062, 0.022, 0.028, 0.008, [0.12, 0.1, 0.2]); igCube(0.035, 0.56, 0.062, 0.022, 0.028, 0.008, [0.12, 0.1, 0.2]); igSph(0, 0.615, -0.07, 0.165, 0.1, 0.14, cream);      /* the baby and a bonnet */
+      igPush(); igT(0, 0.5, -0.17); igRX(-0.35); igSph(0, 0, 0, 0.43, 0.46, 0.34, hood); igCube(0, 0.02, 0.165, 0.42, 0.02, 0.02, cream); igPop();      /* hood */
+      [-1, 1].forEach(function(s2){ tube(s2 * Q.grip, 0.36, -0.24, s2 * Q.grip, qy, qz, 0.024, st3); });
+      tube(-Q.grip - 0.02, qy, qz, Q.grip + 0.02, qy, qz, 0.03, st3); igRound(0, qy, qz, Q.grip * 2 - 0.04, 0.05, 0.05, [0.13, 0.13, 0.17]);      /* the handle */
     } else {
       [-1, 1].forEach(function(s2){ wheel(s2 * 0.3, 0.16, 0.3, 0.16, spin, [0.2, 0.2, 0.25]); wheel(s2 * 0.3, 0.16, -0.3, 0.16, spin, [0.2, 0.2, 0.25]); });
       igRound(0, 0.62, 0, 0.62, 0.42, 0.86, col); igCube(0, 0.86, 0.08, 0.5, 0.06, 0.6, [1, 0.97, 0.9]); igRound(0, 0.98, -0.22, 0.64, 0.5, 0.36, [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8]);
@@ -1422,7 +1487,7 @@
     isleEvents();
     IS.prints = IS.prints || [];
     g.players.forEach(function(q){
-      if (!q.ground || q.dead > 0 || (q.speed || 0) < 1.2) return;
+      if (!q.ground || q.dead > 0 || (q.speed || 0) < 1.2 || q.ride >= 0 || q.rideK) return;      /* wheels leave no footprints */
       if (t - (IS.printT[q.id] || 0) < 0.28) return;
       IS.printT[q.id] = t; IS.printSide[q.id] = !IS.printSide[q.id];
       var sd = IS.printSide[q.id] ? 0.16 : -0.16, cs = Math.cos(q.yaw), sn = Math.sin(q.yaw);
@@ -2485,7 +2550,7 @@
     if (helm){ igPush(); igT(0, 0, k === 'lizard' ? 0.5 : k === 'frog' ? 0.1 : 0.5); igS(0.6, 0.6, 0.6); isleHelmet(hy / 0.6, [1, 0.3, 0.3]); igPop(); }
     igPop();
     if (o && rideOf(o) === 'pram'){   /* the lead, from the pram handle to the collar */
-      var hx = o.x + Math.sin(o.yaw) * 0.3, hz = o.z + Math.cos(o.yaw) * 0.3, hy2 = o.y + 0.8, cx = P2.x, cz = P2.z, cy = P2.y + 0.45, dx = cx - hx, dz = cz - hz, dy = cy - hy2, L = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      var hx = o.x + Math.sin(o.yaw) * 0.3, hz = o.z + Math.cos(o.yaw) * 0.3, hy2 = o.y + (NEW3D && HD ? RF.pram.bar[0] : 0.8), cx = P2.x, cz = P2.z, cy = P2.y + 0.45, dx = cx - hx, dz = cz - hz, dy = cy - hy2, L = Math.sqrt(dx * dx + dy * dy + dz * dz);
       igPush(); igT((hx + cx) / 2, (hy2 + cy) / 2, (hz + cz) / 2); igRY(Math.atan2(dx, dz)); igRX(-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))); igS(0.04, 0.04, L); igBox([0.9, 0.2, 0.3]); igPop();
     }
   }

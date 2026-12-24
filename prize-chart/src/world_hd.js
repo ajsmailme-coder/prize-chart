@@ -154,13 +154,22 @@
     if (p.trick && p.trick.k === 'roll'){ anim = 'Roll'; }
     else if (!p.ground && !rk){ anim = 'Jump'; }
     else if (cheer){ anim = 'Victory'; }
-    else if (rk){ anim = 'Idle'; }
+    else if (rk && rk !== 'pram'){ anim = 'Idle'; }
+    else if (rk === 'pram' && sp > 0.5){ anim = 'Walk'; rate = Math.min(2.1, Math.max(0.8, sp / 2.7)); }      /* pushing a pram is a brisk walk, never a sprint */
     else if (moving){ anim = 'Run'; rate = Math.min(1.3, Math.max(0.8, sp / 6)); }
     else if (sp > (A.anim === 'Idle' ? 0.6 : 0.25)){ anim = 'Walk'; rate = Math.max(0.7, sp / 2.5); }
     A.anim = anim; A.ph += dt * rate; t = A.ph;
     if (anim === 'Roll') t = Math.min(0.99, p.trick.t / 0.5) * 0.9;
     else if (anim === 'Jump') t = Math.min(0.55, 0.12 + (p.air || 0) * 0.6);
-    hdModel(name, p.x, yy, p.z, p.yaw, 1, anim, t);
+    /* riding: on a bike they sit astride, hold the handlebars and pedal; on a scooter they stand on the deck and push with one
+       foot; with a pram they walk and hold the handle (Adam, 24 Dec 2026) */
+    var pose = null;
+    if (!p.act && !cheer && (rk === 'scooter' || rk === 'pram' || (rk === 'bike' && IS.island !== 'texas'))){
+      A.push = (A.push || 0) + dt * (sp > 0.6 ? 1 : 0);
+      pose = { k: rk, x: p.x, y: p.y, z: p.z, yaw: p.yaw, spin: IS.wheelSpin[p.id] || 0, sp: sp, push: A.push, t: IS.t, dt: dt };
+      if (rk !== 'pram'){ anim = 'Idle'; t = 0.2; }
+    }
+    hdModel(name, p.x, pose && rk === 'pram' ? p.y : yy, p.z, p.yaw, 1, anim, t, pose);
     return true;
   }
   /* ---------- the new look's trees, painted cottages, stony paths and textured ground (matched to Adam's picture) ---------- */
@@ -400,10 +409,130 @@
     Md.bush.count = nb; Md.bush.instanceMatrix.needsUpdate = true; Md.bush.instanceColor.needsUpdate = true;
     Md.flowers.count = f; Md.flowers.instanceMatrix.needsUpdate = true; Md.flowers.instanceColor.needsUpdate = true;
   }
-  function hdModel(name, x, y, z, yaw, s, anim, t){
+  function hdModel(name, x, y, z, yaw, s, anim, t, pose){
     if (!HD || !HD_MODELS[name]) return false;
-    var L = HDM.list[HDM.n] || (HDM.list[HDM.n] = {}); L.name = name; L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; L.s = s || 1; L.anim = anim || ''; L.t = t || 0; HDM.n++;
+    var L = HDM.list[HDM.n] || (HDM.list[HDM.n] = {}); L.name = name; L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; L.s = s || 1; L.anim = anim || ''; L.t = t || 0; L.pose = pose || null; HDM.n++;
     return true;
+  }
+  /* ---------- riding poses: a little two-bone reach for each arm and leg, worked out in the world so it suits every hero ---------- */
+  var HD_POSE_BONES = ['Hips', 'Abdomen', 'Torso', 'Neck', 'Head', 'ShoulderL', 'ShoulderR', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'FistL', 'FistR', 'UpperLegL', 'UpperLegR', 'LowerLegL', 'LowerLegR', 'FootL', 'FootR'];
+  function hdBones(o){
+    var B = o.userData.bones;
+    if (!B){ B = o.userData.bones = {}; HD_POSE_BONES.forEach(function(n){ B[n] = o.getObjectByName(n) || null; }); B.ok = HD_POSE_BONES.every(function(n){ return !!B[n] && !!B[n].parent; }); }
+    return B;
+  }
+  function hdIk(){ var T = HD.T; return HD.ik || (HD.ik = { a: new T.Vector3(), b: new T.Vector3(), c: new T.Vector3(), u: new T.Vector3(), v: new T.Vector3(), n: new T.Vector3(), t: new T.Vector3(), tg: new T.Vector3(), pl: new T.Vector3(), rt: new T.Vector3(), fw: new T.Vector3(), q: new T.Quaternion(), q1: new T.Quaternion(), q2: new T.Quaternion(), q3: new T.Quaternion(), q4: new T.Quaternion() }); }
+  function hdWorldRot(bone, q){      /* turn a bone by q, where q is given in the world */
+    var K = HD.ik;
+    bone.getWorldQuaternion(K.q1); bone.parent.getWorldQuaternion(K.q2);
+    bone.quaternion.copy(K.q2.invert().multiply(K.q3.copy(q).multiply(K.q1)));
+    bone.updateMatrixWorld(true);
+  }
+  function hdWorldSet(bone, wq){      /* give a bone this direction in the world */
+    var K = HD.ik; bone.parent.getWorldQuaternion(K.q2); bone.quaternion.copy(K.q2.invert().multiply(wq)); bone.updateMatrixWorld(true);
+  }
+  /* reach: upper bone U, lower bone M, end E (hand or foot) to the point tg, with the elbow or knee leaning towards pole.
+     These heroes have no ankle bone (the shoe is part of the shin, and FootL / FootR are only markers on the ground), so for a
+     leg the end is a point fixed to the shin instead: loc, in M's own space. */
+  function hdEnd(M, E, loc, out){ return loc ? out.copy(loc).applyMatrix4(M.matrixWorld) : E.getWorldPosition(out); }
+  function hdReach(U, M, E, tg, pole, loc){
+    var K = HD.ik, a = K.a, b = K.b, c = K.c, u = K.u, v = K.v, n = K.n, q = K.q, l1, l2, d, cur, want, ang;
+    U.getWorldPosition(a); M.getWorldPosition(b); hdEnd(M, E, loc, c);
+    l1 = a.distanceTo(b); l2 = b.distanceTo(c); if (l1 < 1e-4 || l2 < 1e-4) return;
+    d = Math.max(Math.abs(l1 - l2) + 0.002, Math.min(l1 + l2 - 0.002, a.distanceTo(tg)));
+    u.subVectors(a, b); v.subVectors(c, b); cur = u.angleTo(v); want = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))));
+    n.crossVectors(u, v); if (n.lengthSq() < 1e-7) n.crossVectors(K.t.subVectors(c, a), pole); if (n.lengthSq() < 1e-9) n.set(1, 0, 0); n.normalize();
+    q.setFromAxisAngle(n, want - cur); hdWorldRot(M, q);
+    hdEnd(M, E, loc, c); u.subVectors(c, a).normalize(); v.subVectors(tg, a).normalize(); q.setFromUnitVectors(u, v); hdWorldRot(U, q);
+    M.getWorldPosition(b); u.subVectors(b, a); u.addScaledVector(v, -u.dot(v)); n.copy(pole); n.addScaledVector(v, -n.dot(v));
+    if (u.lengthSq() > 1e-7 && n.lengthSq() > 1e-7){ u.normalize(); n.normalize(); ang = Math.acos(Math.max(-1, Math.min(1, u.dot(n)))); if (K.t.crossVectors(u, n).dot(v) < 0) ang = -ang; q.setFromAxisAngle(v, ang); hdWorldRot(U, q); }
+  }
+  /* a hand on a bar: the middle of the fist (not the wrist) goes to the point tg, and the fist turns so its knuckles lie along
+     the bar (dir). The fist is a big block that reaches well past the wrist, so the wrist is moved back until the middle is on the bar. */
+  var HD_FIST = [0, 0.15, 0.03];      /* middle of the fist, in the fist bone's own space (measured from the models) */
+  function hdGrip(U, M, E, tg, pole, dir){
+    var K = HD.ik, i, w = K.w || (K.w = new HD.T.Vector3()), c2 = K.c2 || (K.c2 = new HD.T.Vector3()), y = K.y2 || (K.y2 = new HD.T.Vector3()), z = K.z2 || (K.z2 = new HD.T.Vector3()), d2 = K.d2 || (K.d2 = new HD.T.Vector3()), ang;
+    w.copy(tg);
+    for (i = 0; i < 3; i++){
+      hdReach(U, M, E, w, pole);
+      E.getWorldQuaternion(K.q1); y.set(0, 1, 0).applyQuaternion(K.q1); z.set(0, 0, 1).applyQuaternion(K.q1);
+      d2.copy(dir).addScaledVector(y, -dir.dot(y));
+      if (d2.lengthSq() > 1e-5){ d2.normalize(); if (d2.dot(z) < 0) d2.negate(); ang = Math.acos(Math.max(-1, Math.min(1, d2.dot(z)))); if (K.t.crossVectors(z, d2).dot(y) < 0) ang = -ang; K.q.setFromAxisAngle(y, ang); hdWorldRot(E, K.q); }
+      if (i === 2) break;
+      c2.set(HD_FIST[0], HD_FIST[1], HD_FIST[2]).applyMatrix4(E.matrixWorld); w.add(K.t.subVectors(tg, c2));
+    }
+  }
+  function hdPoseClear(o){ var B = o.userData.bones, S = o.userData.base; if (B && S) HD_POSE_BONES.forEach(function(nm){ if (B[nm] && S[nm]) B[nm].quaternion.copy(S[nm]); }); o.userData.base = null; }
+  function hdRidePose(o, P){
+    var T = HD.T, B = hdBones(o), K = hdIk(), S, D, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), side, lean, ph, u, v, drop, tx, ty, tz, hh, base, F, L, y0 = P.y0 || 0;
+    if (!B.ok) return;
+    function W(v2, lx, ly, lz){ return v2.set(P.x + lx * cy + lz * sy, P.y + ly, P.z - lx * sy + lz * cy); }
+    K.rt.set(cy, 0, -sy); K.fw.set(sy, 0, cy);
+    if (P.k === 'pram'){      /* walking: just the hands go to the handle */
+      F = RF.pram;
+      if (!o.userData.fist) o.userData.fist = [B.FistL.quaternion.clone(), B.FistR.quaternion.clone()]; else { B.FistL.quaternion.copy(o.userData.fist[0]); B.FistR.quaternion.copy(o.userData.fist[1]); }
+      o.updateMatrixWorld(true);
+      side = B.UpperArmL.getWorldPosition(K.a).sub(o.position).dot(K.rt) > 0 ? 1 : -1;
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, side * 0.9).addScaledVector(K.fw, -0.2);
+      hdGrip(B.UpperArmL, B.LowerArmL, B.FistL, W(K.tg, side * F.grip, F.bar[0] + 0.012, F.fw + F.bar[1]), K.pl, K.rt);
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, -side * 0.9).addScaledVector(K.fw, -0.2);
+      hdGrip(B.UpperArmR, B.LowerArmR, B.FistR, W(K.tg, -side * F.grip, F.bar[0] + 0.012, F.fw + F.bar[1]), K.pl, K.rt);
+      return;
+    }
+    /* a still pose to start from, kept so every frame begins from the same clean stance */
+    S = o.userData.base;
+    if (!S){ S = o.userData.base = {}; HD_POSE_BONES.forEach(function(nm){ S[nm] = B[nm].quaternion.clone(); }); }
+    else HD_POSE_BONES.forEach(function(nm){ B[nm].quaternion.copy(S[nm]); });
+    o.updateMatrixWorld(true);
+    side = B.UpperArmL.getWorldPosition(K.a).sub(o.position).dot(K.rt) > 0 ? 1 : -1;
+    if (!S.dims){      /* this hero's own measurements: legs, hips and where the sole is */
+      S.dims = { leg: B.UpperLegL.getWorldPosition(K.a).distanceTo(B.LowerLegL.getWorldPosition(K.b)) + B.LowerLegL.getWorldPosition(K.a).distanceTo(B.FootL.getWorldPosition(K.b)),
+        hip: B.Hips.getWorldPosition(K.a).y - o.position.y, legTop: B.UpperLegL.getWorldPosition(K.a).y - o.position.y, legX: Math.abs(B.UpperLegL.getWorldPosition(K.a).sub(o.position).dot(K.rt)),
+        ankle: 0.006 };
+      S.soleL = B.LowerLegL.worldToLocal(B.FootL.getWorldPosition(new T.Vector3())); S.soleR = B.LowerLegR.worldToLocal(B.FootR.getWorldPosition(new T.Vector3()));      /* the sole, as a point on the shin */
+    }
+    D = S.dims; L = D.leg * 0.95;
+    if (P.k === 'bike'){
+      /* sit on the saddle, at the height where the leg is nearly straight with the pedal at the bottom */
+      F = RF.bike; v = F.bb[1] - F.hip[1];
+      ty = F.bb[0] - F.cr + 0.02 + D.ankle + Math.sqrt(Math.max(0.01, L * L - v * v)) - (D.legTop - D.hip);
+      ty = Math.max(F.hip[0] - 0.03, Math.min(F.hip[0] + 0.07, ty));
+      W(K.tg, 0, ty, F.hip[1]); B.Hips.getWorldPosition(K.a); o.position.add(K.tg.sub(K.a)); o.updateMatrixWorld(true);
+      lean = 0.36;
+      K.q.setFromAxisAngle(K.rt, lean); hdWorldRot(B.Abdomen, K.q); K.q.setFromAxisAngle(K.rt, -lean * 0.8); hdWorldRot(B.Neck, K.q);
+      ph = P.spin * F.gear; u = Math.sin(ph) * F.cr * side; v = Math.cos(ph) * F.cr * side;
+      K.pl.copy(K.fw).addScaledVector(K.rt, side * 0.3).y = 0.3;
+      hdReach(B.UpperLegL, B.LowerLegL, B.FootL, W(K.tg, side * F.px, F.bb[0] + 0.02 + D.ankle - u, F.bb[1] - 0.02 + v), K.pl, S.soleL);
+      K.pl.copy(K.fw).addScaledVector(K.rt, -side * 0.3).y = 0.3;
+      hdReach(B.UpperLegR, B.LowerLegR, B.FootR, W(K.tg, -side * F.px, F.bb[0] + 0.02 + D.ankle + u, F.bb[1] - 0.02 - v), K.pl, S.soleR);
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, side * 0.5).addScaledVector(K.fw, -0.3);
+      hdGrip(B.UpperArmL, B.LowerArmL, B.FistL, W(K.tg, side * F.grip, F.bar[0] + 0.012, F.bar[1]), K.pl, K.rt);
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, -side * 0.5).addScaledVector(K.fw, -0.3);
+      hdGrip(B.UpperArmR, B.LowerArmR, B.FistR, W(K.tg, -side * F.grip, F.bar[0] + 0.012, F.bar[1]), K.pl, K.rt);
+    } else {
+      /* scooter: one foot on the deck, the other pushes back along the ground, swings up, then rests on the deck while it glides.
+         The standing knee bends just enough for the pushing foot to reach the ground. */
+      F = RF.scoot; u = P.sp > 0.6 ? (P.push % 1.5) / 1.5 : -1; hh = D.ankle + 0.004;
+      if (u < 0){ tx = 0.2; ty = hh; tz = -0.04; }
+      else if (u < 0.34){ v = u / 0.34; tx = 0.17; ty = hh; tz = 0.14 - v * 0.5; }
+      else if (u < 0.55){ v = (u - 0.34) / 0.21; v = v * v * (3 - 2 * v); tx = 0.17 - v * 0.125; ty = hh + (F.deck + D.ankle - hh) * v + Math.sin(v * Math.PI) * 0.1; tz = -0.36 + v * 0.17; }
+      else { tx = 0.045; ty = F.deck + D.ankle; tz = -0.19; }
+      base = F.deck + D.legTop + y0; v = (tx - D.legX) * (tx - D.legX) + (tz + 0.06) * (tz + 0.06);
+      drop = Math.max(0.035, Math.min(0.2, base - ty - Math.sqrt(Math.max(0.0004, L * L - v))));
+      if (S.drop != null) drop = S.drop + (drop - S.drop) * Math.min(1, (P.dt || 0.016) * 14);
+      S.drop = drop;
+      W(K.tg, side * 0.02, F.deck + y0 - drop, -0.06); o.position.copy(K.tg); o.updateMatrixWorld(true);
+      lean = 0.14 + drop * 1.1;
+      K.q.setFromAxisAngle(K.rt, lean); hdWorldRot(B.Abdomen, K.q); K.q.setFromAxisAngle(K.rt, -lean * 0.75); hdWorldRot(B.Neck, K.q);
+      K.pl.copy(K.fw).addScaledVector(K.rt, side * 0.15).y = 0.2;
+      hdReach(B.UpperLegL, B.LowerLegL, B.FootL, W(K.tg, side * 0.035, F.deck + D.ankle, 0.03), K.pl, S.soleL);      /* the standing foot */
+      K.pl.copy(K.fw).addScaledVector(K.rt, -side * 0.15).y = 0.2;
+      hdReach(B.UpperLegR, B.LowerLegR, B.FootR, W(K.tg, -side * tx, ty, tz), K.pl, S.soleR);
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, side * 0.9).addScaledVector(K.fw, -0.2);
+      hdGrip(B.UpperArmL, B.LowerArmL, B.FistL, W(K.tg, side * F.grip, F.bar[0] + 0.012, F.bar[1]), K.pl, K.rt);
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, -side * 0.9).addScaledVector(K.fw, -0.2);
+      hdGrip(B.UpperArmR, B.LowerArmR, B.FistR, W(K.tg, -side * F.grip, F.bar[0] + 0.012, F.bar[1]), K.pl, K.rt);
+    }
   }
   function hdModelGet(name){
     var M = HD.models[name], D = HD_MODELS[name];
@@ -426,7 +555,10 @@
       o = M.free.pop();
       if (!o){ o = window.HD3.SkeletonUtils.clone(M.scene); o.userData.mixer = M.clips.length ? new T.AnimationMixer(o) : null; HD.sc.add(o); }
       o.visible = true; o.position.set(L.x, L.y + (D.y || 0) + (M.y0 || 0), L.z); o.rotation.set(0, L.yaw + (D.yaw || 0), 0); o.scale.setScalar(L.s * (D.scale || 1) * (M.base || 1));
+      if (o.userData.base && !(L.pose && L.pose.k !== 'pram')) hdPoseClear(o);      /* off the bike: back to the clean stance before the next move plays */
+      if (o.userData.fist && !(L.pose && L.pose.k === 'pram')){ var FB = o.userData.bones; if (FB && FB.FistL){ FB.FistL.quaternion.copy(o.userData.fist[0]); FB.FistR.quaternion.copy(o.userData.fist[1]); } o.userData.fist = null; }      /* let go of the pram: hands back as they were */
       if (o.userData.mixer && L.anim){ var clip = T.AnimationClip.findByName(M.clips, L.anim) || M.clips[0]; if (o.userData.clip !== clip){ o.userData.mixer.stopAllAction(); o.userData.mixer.clipAction(clip).play(); o.userData.clip = clip; } o.userData.mixer.setTime(L.t); }
+      if (L.pose){ L.pose.y0 = (D.y || 0) + (M.y0 || 0); try { hdRidePose(o, L.pose); } catch (e) { L.pose = null; } }
       M.used.push(o); used[L.name] = 1;
     }
     void used;

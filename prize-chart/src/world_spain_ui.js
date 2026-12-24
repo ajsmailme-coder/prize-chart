@@ -303,7 +303,7 @@
     if (!L) return;
     L.cars.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (near(at.x, at.z)){ if (txOn()) txTruck(c, at.x, 1, at.z, at.yaw); else esCar(c, at.x, 1, at.z, at.yaw); } });
     if (txOn()) texasDraw(L, near, t);
-    L.bikes.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (!near(at.x, at.z)) return; c.spin += 0; isleRide('bike', at.x, 1, at.z, at.yaw, c.s * 2, [0.2, 0.6, 0.9]); esPerson(at.x, 1.45, at.z, at.yaw, c.look, 0, 'sit', 0.95); });
+    L.bikes.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (!near(at.x, at.z)) return; c.spin += 0; isleRide('bike', at.x, 1, at.z, at.yaw, c.s * 2, [0.2, 0.6, 0.9], true); esPerson(at.x, 1.45, at.z, at.yaw, c.look, 0, 'sit', 0.95); });
     if (near(ES.rail.x0 + L.train.s, ES.rail.z, 70)){ if (txOn()) txTrain(L.train); else esTrain(L.train); }
     L.walkers.forEach(function(w){ if (!near(w.x, w.z)) return; y = surfY(w.x, w.z, 1); esPerson(w.x, y, w.z, w.dir > 0 ? Math.PI / 2 : -Math.PI / 2, w.look, w.walk); if (w.ice) igCone(w.x + (w.dir > 0 ? 0.2 : -0.2), y + 1.25, w.z + 0.45, 0.2, 0.4, 0.2, [0.9, 0.75, 0.5]), igSph(w.x + (w.dir > 0 ? 0.2 : -0.2), y + 1.5, w.z + 0.45, 0.24, 0.22, 0.24, [1, 0.7, 0.8]);
       if (w.dog) esFour({ x: w.x + w.dir * 1.2, z: w.z + 0.6, yaw: w.dir > 0 ? Math.PI / 2 : -Math.PI / 2, walk: w.walk * 1.5 }, y, [0.85, 0.7, 0.45], 0.45, null, function(){ igSph(0, 1.05, 0.65, 0.5, 0.45, 0.5, [0.85, 0.7, 0.45]); }); });
