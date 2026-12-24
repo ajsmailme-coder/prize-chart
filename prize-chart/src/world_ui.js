@@ -861,7 +861,7 @@
     IS.lookUp = HD && NEW3D ? 1.7 : 1;
     if ((IS.shopUI || (IS.title && IS.title.pick)) && n > 1 && shopMe()){ a = shopMe(); x = a.x; z = a.z; y = Math.max(0, a.y); }      /* two on one iPad: look at the one who is choosing */
     if (IS.title){ var TC = titleCam(YW, PT, d, IS.lookUp); YW = TC[0]; PT = TC[1]; d = TC[2]; IS.lookUp = TC[3]; }      /* the start-up screen: a slow circle round the hero */
-    else if (IS.shopUI && a){ var SV = shopView($('isle-shop'), null); YW = a.yaw + 0.55; PT = 0.24; d = SV[0]; IS.lookUp = SV[1]; }      /* in the shop: round to the front, to see what you're trying on */
+    else if (IS.shopUI && a){ var SV = shopView($('isle-shop'), null); YW = (shopMe() || a).yaw + 0.55; PT = 0.24; d = SV[0]; IS.lookUp = SV[1]; }      /* in the shop: round to the front, to see what you're trying on */
     IG.yawNow = YW;
     if (IS.fired && IS.t < (IS.endAt || 0)){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
     var ZF = zooFocusPos(); if (ZF){ x = ZF[0]; z = ZF[1]; y = 1; d = 17; YW = 0; PT = 0.62; }      /* in a pen: look over the whole enclosure */
@@ -2293,7 +2293,7 @@
     L.forEach(function(q){ if (q[0] === k && m.c[k] >= q[3] && before < q[3]) isleToast('🎯 Mission done: ' + q[2] + '! ' + q[1], 2.8); });
     if (!m.done && L.every(function(q){ return (m.c[q[0]] || 0) >= q[3]; })){
       m.done = true; earn(p, 15, 40); jingle(true); isleConfetti(p.x, p.y + 2, p.z, 80);
-      isleToast('🏆 ' + nameOf(p) + ' finished all of today’s missions! +15 🪙', 4.5);
+      isleToast('🏆 ' + nameOf(p) + ' finished all of today’s missions! +' + coinsFor(15) + ' 🪙', 4.5);
       speakAs('Amazing, ' + nameOf(p) + '! You finished all of today’s missions!', 'wizard');
     }
     IS.saveAt = IS.t + 2; missPaint();
@@ -2306,7 +2306,7 @@
     el.setAttribute('data-done', m.done ? '1' : '0');
     if (!box) return;
     box.hidden = !IS.missOpen;
-    if (IS.missOpen){ box.textContent = ''; add(box, [h('p', { class: 'mh', text: 'Today’s missions · finish them all for 15 🪙' })].concat(L.map(function(q){ var have = Math.min(q[3], m.c[q[0]] || 0); return h('p', { class: have >= q[3] ? 'ok' : '' , text: (have >= q[3] ? '✅ ' : q[1] + ' ') + q[2] + '  ' + have + '/' + q[3] }); }))); }
+    if (IS.missOpen){ box.textContent = ''; add(box, [h('p', { class: 'mh', text: 'Today’s missions · finish them all for ' + coinsFor(15) + ' 🪙' })].concat(L.map(function(q){ var have = Math.min(q[3], m.c[q[0]] || 0); return h('p', { class: have >= q[3] ? 'ok' : '' , text: (have >= q[3] ? '✅ ' : q[1] + ' ') + q[2] + '  ' + have + '/' + q[3] }); }))); }
   }
   /* A quick question in the middle of play: a gem to open, or a ticket for a bike, scooter or pram. */
   /* The first three minutes are free play: run, ride and explore. After that a question pops up only now and then. */
@@ -2344,7 +2344,7 @@
     if (!Q || Q.wait || Q.msg || p.id !== Q.pid) return;
     v = Q.opts[k]; ok = String(v) === String(Q.q.num); Q.wait = true; qqPaint();
     kidSay(p, String(v), false);
-    if (ok){ isleSfx('yes'); isleConfetti(p.x, p.y + 2, p.z, 14); Q.right++; Q.msg = pickNew(['Yes! ', 'Correct! ', 'Brilliant! '], 'qqyes') + (Q.why === 'gem' ? '+1 🪙' : ''); if (Q.why === 'gem'){ earn(p, 1, 4); mission(p, 'gems'); } else mission(p, 'sums'); }
+    if (ok){ isleSfx('yes'); isleConfetti(p.x, p.y + 2, p.z, 14); Q.right++; Q.msg = pickNew(['Yes! ', 'Correct! ', 'Brilliant! '], 'qqyes') + (Q.why === 'gem' ? '+' + coinsFor(1) + ' 🪙' : ''); if (Q.why === 'gem'){ earn(p, 1, 4); mission(p, 'gems'); } else mission(p, 'sums'); }
     else { isleSfx('no'); Q.msg = 'Not quite. It’s ' + Q.q.num + '.'; }
     qqPaint();
     setTimeout(function(){
@@ -2365,6 +2365,7 @@
     if (spend(p, cost)){ IS.ticket = IS.ticket || {}; IS.ticket[p.kid] = IS.t + 600; isleToast('🎟 ' + cost + ' 🪙 paid. Ride anything for 10 minutes!', 2.6); isleSfx('', [[1320, 1320, 0.06, 'square', 0.03], [990, 990, 0.1, 'square', 0.03, 0.07]]); ISLE.getOn(g, p, r); }
     else { isleToast('You need ' + cost + ' 🪙 to ride. Say ✅ to a challenge or try the Sum Shack to win coins!', 4.5); speakAs('You need ' + cost + ' coins to ride. Do a challenge to win some coins!', 'guide'); }
   }
+  function coinsFor(n){ return n > 0 ? Math.round(n * qv(1, 1.5, 2)) : n; }      /* what a prize comes to on this question level: the number to show in messages */
   function earn(p, coins, xp, why){
     var was, qm = qv(1, 1.5, 2);      /* more coins and points on Medium and Max (Adam, 24 Dec 2026) */
     if (!p || !p.local) return;

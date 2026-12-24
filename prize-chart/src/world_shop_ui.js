@@ -90,7 +90,7 @@
     if (I[2]) S.on[I[2]] = id;      /* new things go straight on */
     savePrefs(); shopChanged(p);
     isleSfx('', [[784, 784, 0.08, 'triangle', 0.05], [988, 988, 0.08, 'triangle', 0.05, 0.08], [1319, 1319, 0.2, 'triangle', 0.06, 0.16]]);
-    if (IS.g) isleConfetti(p.x, p.y + 1.6, p.z, 36);
+    if (IS.g){ isleConfetti(p.x, p.y + 1.6, p.z, 36); if (IS.cheer) IS.cheer[p.id] = IS.t + 1.2; }      /* confetti, and a cheer from the hero */
     return true;
   }
   function shopToggle(p, id){
@@ -147,8 +147,8 @@
   /* In the game: the shop comes up over the play, and the camera swings round to show the hero from the front. */
   function shopOpen(){
     var root = $('isle'), box;
-    if (!IS || IS.step !== 'play' || IS.title || IS.shopUI || IS.inside || IS.zooUI) return;
-    IS.shopUI = { yaw0: IS.yaw || 0 }; IS.shopSel = '';
+    if (!IS || IS.step !== 'play' || IS.title || IS.shopUI || IS.inside || IS.zooUI || IS.chat || IS.typing || IS.book) return;      /* not in the middle of a chat, a story or a pen */
+    IS.shopUI = { yaw0: IS.yaw || 0, mount0: (shopMe() || {}).mount || '', rode: false }; IS.shopSel = '';
     box = h('div', { class: 'ishop', id: 'isle-shop', role: 'dialog', 'aria-label': 'Coin shop' }); add(root, box); shopFill(box);
     root.classList.add('shopping');
   }
@@ -157,7 +157,8 @@
     IS.shopTry = null; IS.shopSel = '';
     if (IS.title){ titlePick(''); titleCoins(); return; }
     if (el && el.parentNode) el.parentNode.removeChild(el);
-    if (IS.shopUI){ IS.yaw = IS.shopUI.yaw0; IS.shopUI = null; var pm = shopMe(); if (pm) pm.mount = ''; }
+    if (IS.shopUI){ var U0 = IS.shopUI, pm = shopMe(), mm = pm ? shopMountOf(pm) : ''; IS.yaw = U0.yaw0; IS.shopUI = null;
+      if (pm){ pm.mount = mm && (U0.rode || U0.mount0 === mm) && pm.ride < 0 ? mm : ''; if (IS.net) IS.net.dirty = true; } }      /* just bought a ride: you leave the shop on it. Otherwise as you came in */
     $('isle').classList.remove('shopping'); shopHud();
   }
   function shopRepaint(){ var box = IS.title ? $('title-pick') : $('isle-shop'); if (box) shopFill(box); }
@@ -167,7 +168,7 @@
     'shop-done': function(){ if (IS) shopClose(); },
     'shop-tab': function(b){ var v = b.getAttribute('data-v'); if (!IS || !SHOP_TABS.some(function(T2){ return T2[0] === v; })) return; IS.shopTab = v; IS.shopSel = ''; IS.shopTry = null; shopRepaint(); },
     'shop-pick': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p || !SHOP_BY[v]) return; IS.shopSel = v; IS.shopTry = SHOP_BY[v][2] && SHOP_BY[v][7] !== 'soon' ? { kid: p.kid, id: v } : null; isleSfx('pop'); shopRepaint(); },
-    'shop-buy': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p) return; if (shopBuy(p, v)){ IS.shopTry = null; shopRepaint(); } },
+    'shop-buy': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p) return; if (shopBuy(p, v)){ if (IS.shopUI && SHOP_MOUNT[v]) IS.shopUI.rode = true; IS.shopTry = null; shopRepaint(); } },
     'shop-toggle': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p) return; IS.shopTry = null; shopToggle(p, v); shopRepaint(); },
     'shop-mount': function(b){ var p = shopLocals()[+(b && b.getAttribute('data-slot')) || 0], m; if (!IS || !p || IS.title) return; m = shopMountOf(p); if (!m || p.ride >= 0 || p.act || IS.inside || IS.zooUI) return; p.mount = p.mount ? '' : m; isleSfx(p.mount ? 'yes' : 'pop'); if (IS.net) IS.net.dirty = true; shopHud(); }
   };
@@ -265,13 +266,20 @@
   var QUIZ = {
     q_space: [
       ['Which is the closest star to Earth?', 'The Sun', ['The Moon', 'Mars'], 1], ['What do we see in the sky at night?', 'The Moon', ['The Sun', 'A rainbow'], 1], ['What do astronauts travel in?', 'A rocket', ['A bus', 'A boat'], 1],
-      ['Which planet do we live on?', 'Earth', ['Mars', 'Jupiter'], 1], ['What shape is the Earth?', 'A ball (sphere)', ['A cube', 'A flat disc'], 1], ['What colour is Mars often called?', 'The Red Planet', ['The Blue Planet', 'The Green Planet'], 2],
+      ['Which planet do we live on?', 'Earth', ['Mars', 'Jupiter'], 1], ['What shape is the Earth?', 'A ball (sphere)', ['A cube', 'A flat disc'], 1], ['What is Mars often called?', 'The Red Planet', ['The Blue Planet', 'The Green Planet'], 2],
       ['How many planets go round our Sun?', '8', ['5', '12'], 2], ['Which is the biggest planet?', 'Jupiter', ['Earth', 'Mercury'], 2], ['Which planet has bright rings you can see?', 'Saturn', ['Venus', 'Mars'], 2],
       ['What goes round the Earth once every month?', 'The Moon', ['The Sun', 'Mars'], 2], ['How long does the Earth take to go round the Sun?', '1 year', ['1 day', '1 month'], 2], ['What do we call a person who travels into space?', 'An astronaut', ['A pilot', 'A sailor'], 1],
       ['Which planet is closest to the Sun?', 'Mercury', ['Venus', 'Neptune'], 5], ['What force keeps us on the ground?', 'Gravity', ['Magnetism', 'Friction'], 5], ['Who was the first person to walk on the Moon?', 'Neil Armstrong', ['Tim Peake', 'Yuri Gagarin'], 5],
       ['How long does the Earth take to spin round once?', '24 hours', ['12 hours', '365 days'], 5], ['What is the name of our galaxy?', 'The Milky Way', ['Andromeda', 'The Solar System'], 5], ['Which planet is known for its Great Red Spot?', 'Jupiter', ['Saturn', 'Mars'], 5],
       ['What is the Sun?', 'A star', ['A planet', 'A moon'], 5], ['Which planet is furthest from the Sun?', 'Neptune', ['Uranus', 'Saturn'], 5], ['In what year did people first land on the Moon?', '1969', ['1949', '1989'], 5],
-      ['What causes day and night?', 'The Earth spinning', ['The Sun moving round us', 'Clouds'], 5], ['What is a group of stars that makes a pattern called?', 'A constellation', ['A galaxy', 'A comet'], 5], ['Which British astronaut spent six months on the Space Station in 2016?', 'Tim Peake', ['Neil Armstrong', 'Buzz Aldrin'], 5]],
+      ['What causes day and night?', 'The Earth spinning', ['The Sun moving round us', 'Clouds'], 5], ['What is a group of stars that makes a pattern called?', 'A constellation', ['A galaxy', 'A comet'], 5], ['Which British astronaut spent six months on the Space Station in 2016?', 'Tim Peake', ['Neil Armstrong', 'Buzz Aldrin'], 5],
+      ['What gives us light and warmth in the daytime?', 'The Sun', ['The Moon', 'The stars'], 1], ['When can we see the stars best?', 'At night', ['At lunchtime', 'In the morning'], 1], ['What do astronauts wear in space?', 'A spacesuit', ['A raincoat', 'A swimsuit'], 1],
+      ['Which is the biggest?', 'The Sun', ['The Earth', 'The Moon'], 1], ['What shape does the full Moon look like?', 'A circle', ['A square', 'A triangle'], 1], ['What twinkles in the night sky?', 'Stars', ['Clouds', 'Kites'], 1], ['How many moons does the Earth have?', '1', ['2', '10'], 1],
+      ['What is the Moon made of?', 'Rock', ['Cheese', 'Ice cream'], 2], ['Which is the hottest?', 'The Sun', ['The Moon', 'The Earth'], 2], ['What do we use to look closely at the stars?', 'A telescope', ['A microscope', 'A magnifying glass'], 2],
+      ['What do we call the path a planet takes round the Sun?', 'An orbit', ['A lap', 'A lane'], 2], ['What do we call it when a rocket takes off?', 'A launch', ['A landing', 'A splashdown'], 2],
+      ['Which is the hottest planet?', 'Venus', ['Mercury', 'Mars'], 5], ['Which planet spins on its side?', 'Uranus', ['Venus', 'Mars'], 5], ['How many people have walked on the Moon?', '12', ['2', '50'], 5],
+      ['What mostly causes the tides in the sea?', 'The pull of the Moon', ['The wind', 'Ships'], 5], ['Which space telescope was launched in 1990?', 'Hubble', ['Galileo', 'Apollo'], 5], ['Which two planets are called gas giants?', 'Jupiter and Saturn', ['Earth and Mars', 'Mercury and Venus'], 5],
+      ['What kind of animal was Laika, the first to orbit the Earth?', 'A dog', ['A monkey', 'A cat'], 5], ['What is a shooting star really?', 'A meteor', ['A planet', 'A satellite'], 5], ['It is summer in the half of the Earth that is tilted…', 'towards the Sun', ['away from the Sun', 'towards the Moon'], 5]],
     q_animals: [
       ['Which animal says “moo”?', 'A cow', ['A sheep', 'A duck'], 1], ['Which animal has a very long neck?', 'A giraffe', ['A hippo', 'A lion'], 1], ['What is a baby dog called?', 'A puppy', ['A kitten', 'A calf'], 1],
       ['Which animal has black and white stripes?', 'A zebra', ['A lion', 'A camel'], 1], ['Where do fish live?', 'In water', ['In trees', 'In nests'], 1], ['What is a baby cat called?', 'A kitten', ['A cub', 'A lamb'], 1],
@@ -281,9 +289,19 @@
       ['Which of these is a mammal?', 'A dolphin', ['A shark', 'A frog'], 5], ['What do we call animals that are active at night?', 'Nocturnal', ['Aquatic', 'Extinct'], 5], ['Which animal group has feathers?', 'Birds', ['Reptiles', 'Mammals'], 5],
       ['What is the fastest land animal?', 'The cheetah', ['The lion', 'The horse'], 5], ['What do we call an animal with a backbone?', 'A vertebrate', ['An invertebrate', 'A herbivore'], 5], ['Which of these is a reptile?', 'A crocodile', ['A frog', 'A bat'], 5],
       ['What is the change from caterpillar to butterfly called?', 'Metamorphosis', ['Migration', 'Hibernation'], 5], ['What do we call the place where an animal lives?', 'Its habitat', ['Its diet', 'Its prey'], 5], ['Which of these is an amphibian?', 'A newt', ['A lizard', 'A snake'], 5],
-      ['What do we call sleeping through the winter?', 'Hibernation', ['Migration', 'Camouflage'], 5], ['An animal that is hunted by another is called its…', 'prey', ['predator', 'producer'], 5]],
+      ['What do we call sleeping through the winter?', 'Hibernation', ['Migration', 'Camouflage'], 5], ['An animal that is hunted by another is called its…', 'prey', ['predator', 'producer'], 5],
+      ['Which animal says “quack”?', 'A duck', ['A cow', 'A horse'], 1], ['Which animal has a trunk?', 'An elephant', ['A tiger', 'A rabbit'], 1], ['What is a baby cow called?', 'A calf', ['A cub', 'A puppy'], 1],
+      ['Which animal hops and loves carrots?', 'A rabbit', ['A snake', 'A fish'], 1], ['Which animal gives us milk?', 'A cow', ['A hen', 'A frog'], 1], ['Which animal lays eggs?', 'A hen', ['A dog', 'A horse'], 1],
+      ['Which of these can fly?', 'A robin', ['A penguin', 'A pig'], 1], ['What do bees make?', 'Honey', ['Milk', 'Jam'], 1], ['Which big cat has a mane?', 'A lion', ['A tiger', 'A leopard'], 1],
+      ['What do we call animals that only eat meat?', 'Carnivores', ['Herbivores', 'Omnivores'], 2], ['What do we call animals that eat plants and meat?', 'Omnivores', ['Herbivores', 'Carnivores'], 2], ['What does a caterpillar turn into?', 'A butterfly', ['A beetle', 'A worm'], 2],
+      ['Which animal has a shell on its back?', 'A tortoise', ['A hedgehog', 'A mouse'], 2], ['What is a baby kangaroo called?', 'A joey', ['A kid', 'A cub'], 2], ['What do pandas mostly eat?', 'Bamboo', ['Fish', 'Nuts'], 2],
+      ['Which is the tallest animal?', 'The giraffe', ['The elephant', 'The ostrich'], 2], ['Where do polar bears live?', 'The Arctic', ['The jungle', 'The desert'], 2], ['What is a group of lions called?', 'A pride', ['A herd', 'A flock'], 2],
+      ['Which is the largest land animal?', 'The African elephant', ['The hippo', 'The rhino'], 5], ['What is a group of wolves called?', 'A pack', ['A pride', 'A shoal'], 5], ['Which is the largest bird in the world?', 'The ostrich', ['The eagle', 'The emperor penguin'], 5],
+      ['How do fish breathe under water?', 'With gills', ['With lungs', 'With fins'], 5], ['What do we call an animal that no longer exists anywhere?', 'Extinct', ['Endangered', 'Nocturnal'], 5], ['What are animals without a backbone called?', 'Invertebrates', ['Vertebrates', 'Mammals'], 5],
+      ['Which mammal can truly fly?', 'A bat', ['A flying squirrel', 'A penguin'], 5], ['What is it called when birds fly to warmer countries for the winter?', 'Migration', ['Hibernation', 'Metamorphosis'], 5], ['Blending in with what is around you is called…', 'camouflage', ['migration', 'pollination'], 5],
+      ['How many hearts does an octopus have?', '3', ['1', '8'], 5]],
     q_world: [
-      ['What is the capital city of England?', 'London', ['Paris', 'Leeds'], 1], ['Which country do we live in?', 'England', ['Spain', 'Australia'], 1], ['What is the frozen place at the top of the world called?', 'The North Pole', ['The desert', 'The jungle'], 1],
+      ['What is the capital city of England?', 'London', ['Paris', 'Leeds'], 1], ['What is a round model of the Earth called?', 'A globe', ['A compass', 'A calendar'], 1], ['What is the frozen place at the top of the world called?', 'The North Pole', ['The desert', 'The jungle'], 1],
       ['Which is hot and sandy?', 'A desert', ['A glacier', 'An ocean'], 1], ['What do we call a very big area of salt water?', 'An ocean', ['A pond', 'A puddle'], 1], ['In which season does it snow most?', 'Winter', ['Summer', 'Spring'], 1],
       ['How many countries make up the United Kingdom?', '4', ['2', '6'], 2], ['What is the capital of Scotland?', 'Edinburgh', ['Cardiff', 'Belfast'], 2], ['What is the capital of Wales?', 'Cardiff', ['Dublin', 'Edinburgh'], 2],
       ['How many continents are there?', '7', ['5', '9'], 2], ['Which is the biggest ocean?', 'The Pacific', ['The Atlantic', 'The Arctic'], 2], ['Which country is famous for the Eiffel Tower?', 'France', ['Italy', 'Germany'], 2],
@@ -291,15 +309,33 @@
       ['What is the longest river in the UK?', 'The River Severn', ['The River Thames', 'The River Aire'], 5], ['Which is the highest mountain in the world?', 'Mount Everest', ['Ben Nevis', 'Mont Blanc'], 5], ['What is the capital of Spain?', 'Madrid', ['Barcelona', 'Lisbon'], 5],
       ['Which line runs round the middle of the Earth?', 'The Equator', ['The Prime Meridian', 'The Arctic Circle'], 5], ['Which is the largest continent?', 'Asia', ['Africa', 'Europe'], 5], ['What is the highest mountain in the UK?', 'Ben Nevis', ['Snowdon', 'Scafell Pike'], 5],
       ['Which country has the most people?', 'India', ['Russia', 'Brazil'], 5], ['What is the capital of Germany?', 'Berlin', ['Munich', 'Vienna'], 5], ['Which ocean lies between the UK and America?', 'The Atlantic', ['The Pacific', 'The Indian'], 5],
-      ['Which desert is the largest hot desert in the world?', 'The Sahara', ['The Gobi', 'The Kalahari'], 5], ['The River Nile is on which continent?', 'Africa', ['Asia', 'South America'], 5], ['What is the capital of Italy?', 'Rome', ['Milan', 'Athens'], 5]]
+      ['Which desert is the largest hot desert in the world?', 'The Sahara', ['The Gobi', 'The Kalahari'], 5], ['The River Nile is on which continent?', 'Africa', ['Asia', 'South America'], 5], ['What is the capital of Italy?', 'Rome', ['Milan', 'Athens'], 5],
+      ['Where would you find penguins and lots of ice?', 'Antarctica', ['The desert', 'The rainforest'], 1], ['Which season comes after winter?', 'Spring', ['Autumn', 'Summer'], 1], ['Which season is the hottest?', 'Summer', ['Winter', 'Autumn'], 1],
+      ['What do we call land with water all the way round it?', 'An island', ['A mountain', 'A forest'], 1], ['What is a very tall piece of land called?', 'A mountain', ['A valley', 'A beach'], 1], ['What flows from the hills down to the sea?', 'A river', ['A road', 'A hedge'], 1],
+      ['Which is the biggest?', 'A city', ['A village', 'A house'], 1],
+      ['What is the capital of Northern Ireland?', 'Belfast', ['Dublin', 'Cardiff'], 2], ['Which ocean is at the very top of the world?', 'The Arctic Ocean', ['The Indian Ocean', 'The Pacific Ocean'], 2], ['Which of these is a continent?', 'Africa', ['France', 'London'], 2],
+      ['Where does the Sun rise?', 'In the east', ['In the west', 'In the north'], 2], ['Which country is shaped like a boot?', 'Italy', ['Spain', 'Ireland'], 2], ['In which country do kangaroos live wild?', 'Australia', ['Canada', 'Egypt'], 2],
+      ['Which country has the famous pyramids?', 'Egypt', ['Japan', 'Brazil'], 2], ['How many oceans are there?', '5', ['3', '7'], 2],
+      ['What is the capital of the USA?', 'Washington, D.C.', ['New York', 'Los Angeles'], 5], ['Which is the largest country in the world?', 'Russia', ['China', 'Canada'], 5], ['What is the capital of Japan?', 'Tokyo', ['Beijing', 'Seoul'], 5],
+      ['Which line of longitude runs through Greenwich in London?', 'The Prime Meridian', ['The Equator', 'The Tropic of Cancer'], 5], ['What do we call a mountain that can erupt?', 'A volcano', ['A glacier', 'A canyon'], 5], ['What is the capital of Australia?', 'Canberra', ['Sydney', 'Melbourne'], 5],
+      ['Which continent is Brazil in?', 'South America', ['Africa', 'Europe'], 5], ['Lines on a map that run from pole to pole are lines of…', 'longitude', ['latitude', 'symmetry'], 5], ['Which sea lies between Great Britain and Norway?', 'The North Sea', ['The Irish Sea', 'The Mediterranean Sea'], 5],
+      ['Which is the highest mountain range in the world?', 'The Himalayas', ['The Alps', 'The Andes'], 5]]
   };
   /* One question from a pack the player owns (or null). Year 1 only gets the easiest; Year 5 mostly the hardest. */
   function quizPackQ(p){
-    var S = shopOf(p.kid), packs = Object.keys(QUIZ).filter(function(k){ return S.own[k]; }), yr = yearOf(p), pool, q, opts;
+    var S = shopOf(p.kid), packs = Object.keys(QUIZ).filter(function(k){ return S.own[k]; }), yr = yearOf(p), lv = yr >= 5 ? 5 : yr >= 2 ? 2 : 1, pk, pool, q, opts, B, key, bag, i, j, t;
     if (!packs.length) return null;
-    pool = QUIZ[packs[Math.floor(Math.random() * packs.length)]].filter(function(x){ return yr >= 5 ? (x[3] >= 2) : yr >= 2 ? (x[3] <= 2) : x[3] === 1; });
+    pk = packs[Math.floor(Math.random() * packs.length)];
+    pool = QUIZ[pk].filter(function(x){ return lv === 5 ? (x[3] >= 2) : lv === 2 ? (x[3] <= 2) : x[3] === 1; });
     if (!pool.length) return null;
-    q = pool[Math.floor(Math.random() * pool.length)];
+    B = IS.quizBag || (IS.quizBag = {}); key = p.kid + ':' + pk + ':' + lv; bag = B[key];
+    if (!bag || !bag.length){      /* a fresh shuffle of the whole set: nothing comes round twice until they have all been asked */
+      bag = B[key] = pool.map(function(x, n){ return n; });
+      for (i = bag.length - 1; i > 0; i--){ j = Math.floor(Math.random() * (i + 1)); t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+      if (bag.length > 1 && bag[bag.length - 1] === (IS.quizLast || {})[key]){ t = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = t; }
+    }
+    i = bag.pop(); (IS.quizLast = IS.quizLast || {})[key] = i; q = pool[i];
     opts = [q[1]].concat(q[2]).sort(function(){ return Math.random() - 0.5; });
     return { show: q[0], say: q[0], num: q[1], opts: opts, cur: true, pack: true };
   }
+

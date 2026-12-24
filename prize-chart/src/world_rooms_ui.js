@@ -88,7 +88,7 @@
       if (c.open || Math.abs(p.x - c.x) > 1.8 || Math.abs(p.z - c.z) > 1.8) return;
       c.open = true; earn(p, 12, 20); isleSfx('boom'); isleSfx('yes'); isleShake(); islePuff(c.x, c.y + 1, c.z, 24, [1, 0.85, 0.3], 4, 1, 0.2);
       var n = IS.chests.filter(function(q){ return q.open; }).length;
-      isleToast('🧰 Treasure! +12 🪙  (' + n + ' of ' + IS.chests.length + ' found)', 3.2); speakAs(n === IS.chests.length ? 'You found all the treasure! Amazing explorer!' : 'Treasure! Keep exploring, there is more to find!', 'guide');
+      isleToast('🧰 Treasure! +' + coinsFor(12) + ' 🪙  (' + n + ' of ' + IS.chests.length + ' found)', 3.2); speakAs(n === IS.chests.length ? 'You found all the treasure! Amazing explorer!' : 'Treasure! Keep exploring, there is more to find!', 'guide');
     });
   }
   function wordsQ(p){
@@ -178,7 +178,7 @@
     var S = IS.inside; if (!S || S.lock || S.done) return;
     var pick = S.opts[j], ok = String(pick) === String(S.q.num);
     S.lock = true; S.marks = S.marks || []; S.marks[S.i] = ok;
-    if (ok){ S.right++; S.coins += 3; earn(S.p, 3, 8); mission(S.p, S.room.k === 'words' || S.room.k === 'wwords' ? 'write' : 'sums'); isleSfx('yes'); var rb = $('isle-room'); if (rb){ rb.classList.remove('ishk'); void rb.offsetWidth; rb.classList.add('ishk'); } }
+    if (ok){ S.right++; S.coins += coinsFor(3); earn(S.p, 3, 8); mission(S.p, S.room.k === 'words' || S.room.k === 'wwords' ? 'write' : 'sums'); isleSfx('yes'); var rb = $('isle-room'); if (rb){ rb.classList.remove('ishk'); void rb.offsetWidth; rb.classList.add('ishk'); } }
     else isleSfx('no');
     roomPaint(ok ? pickNew(['Brilliant! ⭐', 'Yes! Well done!', 'Super! 🎉', 'Spot on!'], 'room') : 'Nearly! It was ' + S.q.num + '.', ok);
     setTimeout(function(){ if (IS && IS.inside === S){ S.i++; roomNext(); } }, ok ? 900 : 1700);
@@ -186,8 +186,8 @@
   function roomEnd(){
     var S = IS.inside; if (!S) return;
     S.done = true;
-    if (S.room.big && S.right >= 10){ S.coins += 30; earn(S.p, 30, 50); var LK = IS.look[S.p.id]; if (LK){ LK.wear = Object.assign({}, LK.wear, { hat: 'crown' }); IS.net.dirty = true; } jingle(true); isleSfx('boom'); }
-    else if (!S.room.big && S.right === S.n){ S.coins += 10; earn(S.p, 10, 20); jingle(true); } else jingle(false);
+    if (S.room.big && S.right >= 10){ S.coins += coinsFor(30); earn(S.p, 30, 50); var LK = IS.look[S.p.id]; if (LK){ LK.wear = Object.assign({}, LK.wear, { hat: 'crown' }); IS.net.dirty = true; } jingle(true); isleSfx('boom'); }
+    else if (!S.room.big && S.right === S.n){ S.coins += coinsFor(10); earn(S.p, 10, 20); jingle(true); } else jingle(false);
     speakOk(S.right === S.n ? 'Amazing! All ' + S.n + ' right! Here is a bonus!' : 'Well done! You got ' + S.right + ' out of ' + S.n + '!', ROOM_KINDS[S.room.k].voice || 'guide');
     roomPaint();
   }
@@ -233,7 +233,7 @@
       IS.quest = null; (IS.questsDone = IS.questsDone || {})[S.q.id] = true;
       if (S.q.wiz && IS.wiz){ IS.wiz.x = p.x + 2.2; IS.wiz.z = p.z + 1.5; IS.wiz.y = ISLE.groundAt(IS.wiz.x, IS.wiz.z); IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t + 20; isleConfetti(IS.wiz.x, IS.wiz.y + 2, IS.wiz.z, 40); }
       isleConfetti(p.x, p.y + 2.5, p.z, 110); isleSfx('boom'); jingle(true); p.emo = { k: 'party', t: 0, icon: '🎉' };
-      earn(p, S.q.coins || 15, 0, S.q.icon + ' Quest done'); isleToast(S.q.icon + ' Quest done! +' + (S.q.coins || 15) + ' coins', 3.5);
+      earn(p, S.q.coins || 15, 0, S.q.icon + ' Quest done'); isleToast(S.q.icon + ' Quest done! +' + coinsFor(S.q.coins || 15) + ' coins', 3.5);
       if (S.q.wiz) speakOk(S.q.done, talker('wiz').voice);      /* the Wizard is waiting for you there; other quests end with the banner */
     }
   }
