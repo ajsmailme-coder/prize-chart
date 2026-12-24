@@ -50,8 +50,11 @@
       [-7, 42, 1.2, 2.4], [-3, 44, 2.4, 2.4], [1, 46, 3.6, 2.4], [5, 44, 4.8, 2.4], [9, 42, 6, 2.6], [12.6, 39, 4.6, 2.4], [-11, 38, 2, 2.4]];
     /* Bikes, scooters and prams left about: walk up to one to ride it (or push it). */
     var RIDES = [{ k: 'bike', x: 5, z: 12 }, { k: 'scooter', x: -5, z: 12 }, { k: 'pram', x: -8, z: -40 }, { k: 'bike', x: -12, z: -38.5 }, { k: 'bike', x: 12, z: -38.5 }, { k: 'scooter', x: 8, z: -40 },
-      { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }, { k: 'plane', x: 30, z: 36 }, { k: 'plane', x: -30, z: 36 }, { k: 'boat', x: 0, z: 120 }, { k: 'boat', x: 110, z: 0 }, { k: 'boat', x: -110, z: -20 }];
-    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5, boat: 2.3 };
+      { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }, { k: 'plane', x: 30, z: 36 }, { k: 'plane', x: -30, z: 36 }, { k: 'boat', x: 0, z: 120 }, { k: 'boat', x: 110, z: 0 }, { k: 'boat', x: -110, z: -20 },
+      { k: 'pol', x: 14, z: 20 }, { k: 'fire', x: 18, z: 20 }, { k: 'amb', x: 22, z: 20 }];      /* the police car, the fire engine and the ambulance wait at the rescue station, which the game places on each island */
+    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5, boat: 2.3, pol: 2.15, fire: 1.8, amb: 1.95 };
+    /* The big ones: how wide and long they are (half of it), so they stop at a wall with their nose and not with their driver's. */
+    var BIGS = { pol: { w: 0.95, l: 2.3 }, fire: { w: 1.1, l: 3.1 }, amb: { w: 1.05, l: 2.7 } };
     var MOUNT_SPEED = { board: 1.5, pony: 1.6, deer: 1.7, unicorn: 1.8 };      /* a child's own ride from the coin shop: on whenever p.mount is set */
     /* A boat starts on the water just off the nearest beach to where it is listed. */
     function toWater(rd){
@@ -363,11 +366,12 @@
        The game fills g.round every step with whatever is near the children playing on this iPad: a circle { x, z, r }, or a box that can
        face any way { x, z, yaw, hw, hl }, each from height y0 to y1. You stop at it, or slide round it; it never moves out of your way. */
     function roundOut(g, p, ox, oz){
-      var L = g.round, i, c, dx, dz, d, R0 = p.ride >= 0 || p.mount ? 0.5 : RAD, nx, nz, ux, uz, vn, cs, sn, lx, lz, qx, qz, hit = null, pass;
+      var L = g.round, i, c, dx, dz, d, R0 = p.ride >= 0 && BIGS[g.rides[p.ride].k] ? BIGS[g.rides[p.ride].k].w + 0.25 : p.ride >= 0 || p.mount ? 0.5 : RAD, nx, nz, ux, uz, vn, cs, sn, lx, lz, qx, qz, hit = null, pass;
       if (!L || !L.length) return null;
       for (pass = 0; pass < 2; pass++) for (i = 0; i < L.length; i++){
         c = L[i];
         if (p.y > c.y1 - 0.02 || p.y + TALL < c.y0) continue;
+        if (c.k === 'plant' && R0 > 0.8) continue;      /* a fire engine brushes through the bushes */
         dx = p.x - c.x; dz = p.z - c.z;
         if (c.hw){
           sn = Math.sin(c.yaw); cs = Math.cos(c.yaw); lx = dx * cs - dz * sn; lz = dx * sn + dz * cs;
@@ -389,6 +393,18 @@
       }
       return hit;
     }
+    /* A police car, fire engine or ambulance: is its nose (or its tail, or a side) in a wall there? */
+    function bigHit(g, x, z, y, yaw, B){      /* how many of its corners and sides are in something */
+      var fx = Math.sin(yaw), fz = Math.cos(yaw), i, q, n = 0;
+      for (i = 0; i < 7; i++){ q = [[0.95, 0], [0.88, 0.7], [0.88, -0.7], [0.3, 0.8], [0.3, -0.8], [-0.8, 0.6], [-0.8, -0.6]][i]; probe(g, x + fx * B.l * q[0] + fz * B.w * q[1], z + fz * B.l * q[0] - fx * B.w * q[1], y + 0.25); if (PW || PF < -0.25) n++; }
+      return n;
+    }
+    /* Which way can it go? Straight on, or – so nobody gets stuck on a tree – the smallest turn that takes it past. Null: there is no way round. */
+    function bigWay(g, p, B, step){
+      var was = bigHit(g, p.x, p.z, p.y, p.yaw, B), sd = p.steer < 0 ? -1 : 1, i, a, yw, x, z, k;
+      for (i = 0; i < 11; i++){ a = i ? Math.ceil(i / 2) * 0.27 * (i % 2 ? sd : -sd) : 0; yw = p.yaw + a; k = Math.max(step * Math.cos(a), step * 0.35); x = p.x + Math.sin(yw) * k; z = p.z + Math.cos(yw) * k; if (!blockedAt(g, x, z, p.y) && floorAt(g, x, z, p.y) > -0.2 && bigHit(g, x, z, p.y, yw, B) <= was) return { x: x, z: z, a: a }; }
+      return null;
+    }
     /* Is there a cactus right where they bumped into something? (Texas) */
     function cactusBy(x, z){
       var i, o, d;
@@ -402,6 +418,7 @@
     var ACT_T = { hi5: 1.3, dance: 4.5, arm: 14, cheer: 1.6 };
     function tricks(g, p, c, m){
       var on = p.ground || p.coy > 0, dir;
+      if (p.ride >= 0 && BIGS[g.rides[p.ride].k]){ c.sup = c.roll = false; c.side = 0; return; }      /* no super jumps in a fire engine */
       if (c.sup){ c.sup = false; if (on){ p.vy = JUMP * 1.6; p.ground = false; p.coy = 0; p.air = 0; p.dbl = false; p.trick = { k: 'sup', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'sup' }); } }
       if (c.roll && (p.ride >= 0 || p.mount)) c.roll = false;
       if (c.roll){ c.roll = false; if (p.ground && !(p.roll > 0)){ if (m > 0.2) p.yaw = Math.atan2(c.mx, c.mz); p.roll = 0.42; p.trick = { k: 'roll', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'roll' }); } }
@@ -431,8 +448,19 @@
       tx = c.mx * SPEED; tz = c.mz * SPEED;
       if (p.ride >= 0){ f = RIDE_SPEED[g.rides[p.ride].k] || 1; var ahead = groundAt(p.x + p.vx * 0.25, p.z + p.vz * 0.25), here = groundAt(p.x, p.z); if (p.ground && ahead < here - 0.1){ p.boost = Math.min(2.2, (p.boost || 1) + dt * 1.6); } else p.boost = Math.max(1, (p.boost || 1) - dt * (ahead > here + 0.1 ? 2 : 0.8)); f *= p.boost; if (p.boost > 1.8 && !p.wheee){ p.wheee = true; g.ev.push({ k: 'wheee', p: p.id }); } else if (p.boost < 1.3) p.wheee = false; tx *= f; tz *= f; }
       else if (p.mount && MOUNT_SPEED[p.mount]){ tx *= MOUNT_SPEED[p.mount]; tz *= MOUNT_SPEED[p.mount]; }
+      var BG = p.ride >= 0 ? BIGS[g.rides[p.ride].k] : null;
+      if (BG){      /* they steer like a car: the wheels turn the nose round, and it goes the way the nose points */
+        if (c.jump || c.jump2){ c.jump = c.jump2 = false; g.ev.push({ k: 'horn', p: p.id, r: g.rides[p.ride].k }); }      /* Jump is the siren */
+        c.sup = c.roll = false; c.side = 0; p.steer = 0;
+        if (m > 0.05){
+          var go = Math.atan2(tx, tz), ty = turnTo(p.yaw, go, 1) - p.yaw, tm = Math.min(Math.abs(ty), dt * (p.speed > 2 ? 3 : 4.2)), pw = Math.sqrt(tx * tx + tz * tz) * Math.max(0.3, Math.cos(Math.min(1.5, Math.abs(ty))));
+          if (p.rev > 0){ p.rev -= dt; pw = -5; }      /* nose against something: back out, still turning the way they want to go */
+          p.yaw += ty < 0 ? -tm : tm; p.steer = Math.max(-1, Math.min(1, ty * 1.6)); tx = Math.sin(p.yaw) * pw; tz = Math.cos(p.yaw) * pw;
+        }
+      }
       if (p.roll > 0){ p.roll -= dt; tx = Math.sin(p.yaw) * SPEED * 1.9; tz = Math.cos(p.yaw) * SPEED * 1.9; k = Math.min(1, dt * 20); }
       else if (p.dash > 0){ p.dash -= dt; tx = p.dvx; tz = p.dvz; k = Math.min(1, dt * 30); }
+      else if (BG){ k = Math.min(1, dt * (m > 0.05 ? 3.6 : 5)); var vf = p.vx * Math.sin(p.yaw) + p.vz * Math.cos(p.yaw); p.vx = Math.sin(p.yaw) * vf; p.vz = Math.cos(p.yaw) * vf; }      /* no sliding sideways */
       else k = Math.min(1, dt * (m > 0.05 ? 9 : 14));          /* speeds up smoothly, stops quickly when the stick is let go */
       p.ice = !!g.icy && p.ground && onIce(p.x, p.z) && p.ride < 0;
       if (p.ice){ k = Math.min(1, dt * 1.3); if (!(p.slip > 0) && Math.sqrt(p.vx * p.vx + p.vz * p.vz) > 3.5 && g.rnd() < dt * 0.6){ p.slip = 1.1; g.ev.push({ k: 'slip', p: p.id }); } }
@@ -440,9 +468,22 @@
       if (p.hurt > 0.75) k = Math.min(1, dt * 2.2);      /* bounced off something prickly: they fly back a little way before their feet are their own again */
       p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k;
       var BT = p.ride >= 0 && g.rides[p.ride].k === 'boat', ox = p.x, oz = p.z, PL = p.ride >= 0 && g.rides[p.ride].k === 'plane', v0 = Math.sqrt(p.vx * p.vx + p.vz * p.vz), wx = p.vx, wz = p.vz, stuck = false, hit = null, cac;
+      if (BG){
+        var bs = Math.sqrt(p.vx * p.vx + p.vz * p.vz) * dt, bw, bk = p.vx * Math.sin(p.yaw) + p.vz * Math.cos(p.yaw) < 0;
+        if (bk){      /* going backwards */
+          nx = p.x + p.vx * dt; nz = p.z + p.vz * dt;
+          if (blockedAt(g, nx, nz, p.y) || floorAt(g, nx, nz, p.y) < -0.2 || bigHit(g, nx, nz, p.y, p.yaw, BG) > bigHit(g, p.x, p.z, p.y, p.yaw, BG)){ p.rev = 0; p.vx = p.vz = 0; p.jam = 0; } else { p.x = nx; p.z = nz; }
+        } else if (bs > 1e-4){
+          bw = bigWay(g, p, BG, bs);
+          if (!bw){ stuck = true; p.vx *= 0.3; p.vz *= 0.3; }
+          else { p.x = bw.x; p.z = bw.z; if (bw.a){ p.yaw += Math.max(-dt * 5, Math.min(dt * 5, bw.a)); bs = bs / dt * Math.max(0.93, 1 - dt * 2); p.vx = Math.sin(p.yaw) * bs; p.vz = Math.cos(p.yaw) * bs; } }
+        }
+      } else {
       nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else { p.vx = 0; stuck = true; }
       nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else { p.vz = 0; stuck = true; }
+      }
       if (!BT && !(PL && p.alt > 1.6)) hit = roundOut(g, p, ox, oz);
+      if (BG){ if (m > 0.3 && !(p.rev > 0) && Math.abs(p.x - ox) + Math.abs(p.z - oz) < dt * 1.6) p.jam = (p.jam || 0) + dt; else p.jam = 0; if (p.jam > 0.3){ p.jam = 0; p.rev = 0.9; g.ev.push({ k: 'beep', p: p.id }); } }
       if (stuck && v0 > 1.2 && !(p.hurt > 0) && !(PL && p.alt > 1.6) && (cac = cactusBy(p.x, p.z))){      /* ouch! */
         var cx1 = p.x - cac.x, cz1 = p.z - cac.z, cl = Math.sqrt(cx1 * cx1 + cz1 * cz1) || 1;
         p.hurt = 1.4; p.roll = 0; p.dash = 0; p.trick = null; p.vx = cx1 / cl * 7; p.vz = cz1 / cl * 7;
@@ -490,7 +531,7 @@
         if (p.jbuf > 0 && (p.ground || p.coy > 0)){ p.vy = JUMP; p.ground = false; p.coy = 0; p.jbuf = 0; p.air = 0; g.ev.push({ k: 'jump', p: p.id }); }
       }
       sp = Math.sqrt(p.vx * p.vx + p.vz * p.vz);
-      if (sp > 0.6 && !(p.dash > 0) && !(p.trick && p.trick.k === 'back')){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 11); if (p.ground) p.walk += sp * dt * 1.9; }
+      if (sp > 0.6 && !BG && !(p.dash > 0) && !(p.trick && p.trick.k === 'back')){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 11); if (p.ground) p.walk += sp * dt * 1.9; }
       p.speed = sp;
       if (p.ground){ probe(g, p.x, p.z, p.y); if (PS && Math.abs(PF - p.y) < 0.02){ p.safe.x = p.x; p.safe.y = p.y; p.safe.z = p.z; } }
       if (p.ride >= 0){ var R2 = g.rides[p.ride]; R2.x = p.x; R2.z = p.z; R2.yaw = p.yaw; }
@@ -659,8 +700,8 @@
       }
     }
     /* The bike, scooter or pram near enough to get on, or null. */
-    function rideNear(g, p){ var best = null, bd = 9, i, r, d; if (!g.rides || p.ride >= 0 || p.dead > 0) return null; for (i = 0; i < g.rides.length; i++){ r = g.rides[i]; if (r.by) continue; d = Math.sqrt((p.x - r.x) * (p.x - r.x) + (p.z - r.z) * (p.z - r.z)); if (d < bd && d < (r.k === 'boat' ? 3.8 : 2.2)){ bd = d; best = r; } } return best; }
-    function getOn(g, p, r){ if (!r || r.by || p.ride >= 0 || p.act || !p.ground) return false; r.by = p.id; p.ride = r.i; p.x = r.x; p.z = r.z; p.yaw = r.yaw; p.trick = null; g.ev.push({ k: 'ride', p: p.id, on: true, r: r.k }); return true; }
+    function rideNear(g, p){ var best = null, bd = 9, i, r, d; if (!g.rides || p.ride >= 0 || p.dead > 0) return null; for (i = 0; i < g.rides.length; i++){ r = g.rides[i]; if (r.by) continue; d = Math.sqrt((p.x - r.x) * (p.x - r.x) + (p.z - r.z) * (p.z - r.z)); if (d < bd && d < (r.k === 'boat' ? 3.8 : BIGS[r.k] ? BIGS[r.k].l + 1.1 : 2.2)){ bd = d; best = r; } } return best; }
+    function getOn(g, p, r){ if (!r || r.by || p.ride >= 0 || p.act || !p.ground) return false; r.by = p.id; p.ride = r.i; p.rev = p.jam = 0; p.x = r.x; p.z = r.z; p.yaw = r.yaw; p.trick = null; g.ev.push({ k: 'ride', p: p.id, on: true, r: r.k }); return true; }
     function getOff(g, p, quiet){
       var r = p.ride >= 0 ? g.rides[p.ride] : null, a, d, x, z;
       if (!r) return false;
@@ -668,7 +709,7 @@
       if (r.k === 'boat' && !quiet){ var land = null; for (d = 1; d < 5 && !land; d += 0.5) for (a = 0; a < 16 && !land; a++){ x = p.x + Math.sin(a / 16 * 6.283) * d; z = p.z + Math.cos(a / 16 * 6.283) * d; if (groundAt(x, z) >= 0.4 && !blockedAt(g, x, z, 1)) land = [x, z]; }
         if (!land) return false; r.by = ''; p.ride = -1; p.alt = 0; r.x = p.x; r.z = p.z; p.x = land[0]; p.z = land[1]; p.y = groundAt(land[0], land[1]); g.ev.push({ k: 'ride', p: p.id, on: false, r: r.k }); return true; }
       r.by = ''; p.ride = -1; p.alt = 0;
-      if (!quiet){ for (d = 0; d < 4; d++){ a = p.yaw + Math.PI / 2 + d * Math.PI / 2; x = p.x + Math.sin(a) * 1.1; z = p.z + Math.cos(a) * 1.1; if (groundAt(x, z) >= 0.3 && !blockedAt(g, x, z, p.y)){ p.x = x; p.z = z; break; } } g.ev.push({ k: 'ride', p: p.id, on: false, r: r.k }); }
+      if (!quiet){ for (d = 0; d < 4; d++){ a = p.yaw + Math.PI / 2 + d * Math.PI / 2; var far = BIGS[r.k] ? (d % 2 ? BIGS[r.k].l : BIGS[r.k].w) + 0.75 : 1.1; x = p.x + Math.sin(a) * far; z = p.z + Math.cos(a) * far; if (groundAt(x, z) >= 0.3 && !blockedAt(g, x, z, p.y)){ p.x = x; p.z = z; break; } } g.ev.push({ k: 'ride', p: p.id, on: false, r: r.k }); }
       else { r.x = RIDES[r.i].x; r.z = RIDES[r.i].z; }        /* rode into the sea: the bike goes back where it was found */
       return true;
     }
@@ -888,7 +929,7 @@
     }
     return { CELL: CELL, X0: X0, Z0: Z0, GW: GW, GH: GH, STEP: STEP, SPEED: SPEED, LEASH: LEASH, STONE: STONE, STAR_IDS: STAR_IDS, RINGS: RINGS, MEN: MEN, CROSS: CROSS, HILL: HILL, PADS: PADS, BRIDGE: BRIDGE, TEAM: TEAM, SPAWN: SPAWN, TREE: TREE, GEMS: GEMS,
       startRace: startRace, RACE_SPEED: RACE_SPEED,
-      RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, MOUNT_SPEED: MOUNT_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
+      RIDES: RIDES, RIDE_SPEED: RIDE_SPEED, BIGS: BIGS, bigHit: bigHit, MOUNT_SPEED: MOUNT_SPEED, rideNear: rideNear, getOn: getOn, getOff: getOff,
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,

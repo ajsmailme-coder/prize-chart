@@ -89,16 +89,16 @@
   function mLast(a){ return a[a.length - 1]; }
   /* What is over the track at a fork: a sum or a spelling with one right and one wrong answer, short enough to read on the move. */
   function mineQ(p, i){
-    var q, k, right, wrong, L = qLevel(), Y = yearOf(p);
+    var q, k, right, wrong, all, L = qLevel(), Y = yearOf(p);
     for (k = 0; k < 60; k++){
       try { q = i % 3 === 2 ? wordsQ(p) : Y >= 5 ? currMaths(p, L > 1) : L > 0 && rint(0, 1) ? currMaths(p, L > 1) : zoneQ(Y === 2 ? cpick(['mult', 'add', 'sub']) : cpick(['add', 'sub']), p); } catch (e) { continue; }
       if (!q || q.num == null) continue;
       right = String(q.num); wrong = (q.opts || chatOpts(q)).map(String).filter(function(o){ return o !== right; });
-      if (!wrong.length || right.length > 11 || String(q.show).length > 34) continue; wrong = cpick(wrong); if (wrong.length > 11) continue;
+      if (!wrong.length || right.length > 11 || String(q.show).length > 34) continue; all = wrong.filter(function(o, n, A){ return o.length <= 11 && A.indexOf(o) === n; }); wrong = cpick(wrong); if (wrong.length > 11) continue;
       if (q.pic && q.pic.length > 44) continue;
-      return { show: q.show, say: q.say || q.show, right: right, wrong: wrong, word: !!q.word || i % 3 === 2, pic: q.pic || '' };
+      return { show: q.show, say: q.say || q.show, right: right, wrong: wrong, all: all, word: !!q.word || i % 3 === 2, pic: q.pic || '' };
     }
-    var a = rint(2, 9); return { show: a + ' + ' + a, say: 'What is ' + a + ' add ' + a + '?', right: String(2 * a), wrong: String(2 * a + 1) };
+    var a = rint(2, 9); return { show: a + ' + ' + a, say: 'What is ' + a + ' add ' + a + '?', right: String(2 * a), wrong: String(2 * a + 1), all: [String(2 * a + 1), String(2 * a - 2)] };
   }
   /* The sum with its answer in place, to look at after a wrong turn. */
   function mineAnswer(q){ var s = String(q.show); if (q.word && !/[=+×÷−]/.test(s)) return q.right; if (/(^|[\s=])[?_]+(?=[\s.,]|$)/.test(s) && !/[a-z]{3}/i.test(s)) return s.replace(/[?_]+/, q.right); return /\?$/.test(s) ? s + ' ' + q.right : /=\s*$/.test(s) ? s + ' ' + q.right : s + ' = ' + q.right; }

@@ -186,6 +186,23 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 .imgo{min-height:62px;padding:10px 26px 8px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffe46b,#ffb21f);color:#0A1A5C;font-weight:900;font-size:26px;box-shadow:0 5px 0 #b56a00}
 .imgo.out{background:#E6E9F5;box-shadow:0 5px 0 #9aa3c4}
 .imgo:active{transform:translateY(4px);box-shadow:none}
+.irs{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));font-family:var(--display);color:#fff;pointer-events:none}
+.irs button{font-family:var(--display);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none;pointer-events:auto}
+.irp{pointer-events:auto;position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 104px + var(--barx,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;border-radius:999px;background:rgba(10,26,92,.88);box-shadow:0 4px 14px rgba(10,26,92,.35);white-space:nowrap}
+.irp .iri{font-size:30px;line-height:1}.irp b{min-width:66px;font-weight:900;font-size:25px;line-height:1;font-variant-numeric:tabular-nums}
+.ira{display:inline-block;font-style:normal;font-size:30px;line-height:1;color:#FFC83D;transition:transform .12s linear}
+.irx{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-weight:900;font-size:24px;line-height:1}
+.irc{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 104px + var(--barx,0px));transform:translateX(-50%);min-height:52px;padding:9px 22px 7px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffe46b,#ffb21f);color:#0A1A5C;font-weight:900;font-size:22px;box-shadow:0 5px 0 #b56a00}
+.irw{width:48px}.irt{font-size:.7em}
+.irs .imq{pointer-events:auto}
+.ims.three button{flex:1 1 31%;font-size:clamp(24px,4.6vw,50px);padding:8px 8px}
+.ims.three button.no{background:#c9cede;color:#7d86a6;box-shadow:0 8px 0 #98a0bb;text-decoration:line-through;opacity:.85}
+.ims.three button b{overflow:hidden;text-overflow:ellipsis}
+#isle.driving .imove{display:none}
+#isle.driving .ijump{background:#1f57ff;font-size:20px}
+#isle.rescuing .ihud,#isle.rescuing .itags,#isle.rescuing .itaps,#isle.rescuing .imeet,#isle.rescuing .ijump,#isle.rescuing .istick,#isle.rescuing .imove{display:none!important}
+@media (max-width:700px){.irp,.irc{top:calc(max(10px,env(safe-area-inset-top)) + 150px + var(--barx,0px));left:12px;transform:none}#isle.driving .imeet{width:max-content;max-width:none}#isle-ride-off{white-space:nowrap}.irp{padding:4px 5px 4px 12px}.irp b{font-size:21px;min-width:56px}.irp .iri,.ira{font-size:25px}.ims.three{gap:8px}.ims.three button{border-width:4px;border-radius:22px;min-height:84px}}
+@media (max-height:460px){.irp,.irc{top:calc(max(6px,env(safe-area-inset-top)) + 74px)}}
 @media (max-height:460px){.imq{margin-top:-46px;padding:6px 18px 4px}.ims button{min-height:64px;border-width:4px}.imb{font-size:36px}.imq2{margin:2px 0 8px}.imp{padding:10px 22px 14px}}
 /* no iPad "Copy / Select" box from long presses or double taps in the game */
 #isle, #isle *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

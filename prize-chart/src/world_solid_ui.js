@@ -15,7 +15,7 @@
     });
     (IS.chests || []).forEach(function(c){ A.push([c.x - 0.72, c.x + 0.72, c.z - 0.47, c.z + 0.47, c.y, c.y + 1.35]); });
     if (I.ZOO) zooWalls(A);
-    mineWalls(A);
+    mineWalls(A); rescueWalls(A);
     I.setWalls(function(o){ return o.t === 'pine' && roomClear(o.x, o.z); }, A);
     if (HD) HD.keep = null;
   }
@@ -23,7 +23,7 @@
   function outOfWall(o){ var y = Math.max(0, ISLE.groundAt(o.x, o.z)), s; if (!ISLE.blockedAt(null, o.x, o.z, y)) return false; s = mapSpot(o.x, o.z); if (!s) return false; o.x = s[0]; o.z = s[1]; if (o.y != null) o.y = s[2]; if (o.hx != null){ o.hx = s[0]; o.hz = s[1]; } if (o.tx != null){ o.tx = s[0]; o.tz = s[1]; } return true; }
   function unstick(){
     var g = IS.g;
-    (g.rides || []).forEach(function(r){ if (!r.by && r.k !== 'boat' && outOfWall(r) && ISLE.RIDES[r.i]){ ISLE.RIDES[r.i].x = r.x; ISLE.RIDES[r.i].z = r.z; } });
+    (g.rides || []).forEach(function(r){ if (!r.by && r.k !== 'boat' && !RESCUE[r.k] && outOfWall(r) && ISLE.RIDES[r.i]){ ISLE.RIDES[r.i].x = r.x; ISLE.RIDES[r.i].z = r.z; } });
     (g.npcs || []).forEach(function(n){ if (outOfWall(n) && ISLE.NPC_HOMES[n.i]){ ISLE.NPC_HOMES[n.i][0] = n.x; ISLE.NPC_HOMES[n.i][1] = n.z; } });
     (IS.frogs || []).forEach(outOfWall); (IS.pets || []).forEach(function(P){ if (!P.owner) outOfWall(P); });
     Object.keys(IS.teach || {}).forEach(function(k){ outOfWall(IS.teach[k]); });
@@ -43,9 +43,10 @@
     (IS.pets || []).forEach(function(P){ if (!P.owner) dot(P.x, P.z, 0.3, P.y, 0.75, 'pet'); });
     (g.rings || []).forEach(function(R){ var m = IS.men[R.id], j; if (m) for (j = 0; j < m.length; j++) if (m[j].up && t > m[j].up && !m[j].out) dot(R.x + ISLE.MEN[j][0], R.z + ISLE.MEN[j][1], 0.62, 1, 2, 'snowman'); });
     (g.rides || []).forEach(function(r){
-      if (r.by || r.k === 'boat') return;
+      if (r.by || r.k === 'boat' || RESCUE[r.k]) return;
       if (r.k === 'plane') box(r.x, r.z, r.yaw, 0.5, 1.45, ISLE.groundAt(r.x, r.z), 1.3, 'ride'); else box(r.x, r.z, r.yaw, r.k === 'pram' ? 0.34 : 0.16, 0.55, ISLE.groundAt(r.x, r.z), 0.95, 'ride');
     });
+    rescueSolids(dot, box);
     if (ISLE.ZOO && ISLE.ZOO.x1 != null) zooSolids(dot);
     if (HD && NEW3D && HD.meadow && HD.meadow.solid) HD.meadow.solid.forEach(function(b){ dot(b.x, b.z, b.r, b.y, b.h, 'plant'); });
     if (esWorld(IS.island)) spainSolids(dot, box);

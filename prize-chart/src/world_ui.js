@@ -284,6 +284,7 @@
   /*__SKY_UI__*/
   /*__MAP_UI__*/
   /*__MINE_UI__*/
+  /*__RESCUE_UI__*/
   /* the ground of the four lands */
   var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3], zoo: [0.78, 0.72, 0.62] };
   function isleMesh(){
@@ -584,6 +585,7 @@
     if (p.dead > 0) return;
     if (p.trick && p.trick.k === 'roll') yy = p.y;
     if (hdPerson(p, yy, cheer, rk)) return;      /* the new look: an animated 3D person instead of the block one */
+    if (RESCUE[rk]) return;      /* inside the cab */
     if (p.slip > 0){ aL = aR = -2.6 + Math.sin(t * 20) * 0.5; }
     else if (p.ice && (p.speed || 0) > 1.5){ aL = -1.6 + Math.sin(t * 12) * 0.6; aR = -1.6 - Math.sin(t * 12) * 0.6; }
     igPush(); igT(p.x, yy + P2.bob * AV, p.z); igRY(p.yaw + (cheer ? Math.sin(t * 8) * 0.6 : 0) + P2.turn + (p.slip > 0 ? (1.1 - p.slip) * 9 : 0)); igS(AV, AV, AV); igTrick(p.trick); if (p.slip > 0 && p.slip < 0.6) igRX(-Math.min(1.3, (0.6 - p.slip) * 5)); if (P2.lean) igRX(P2.lean); igS(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
@@ -715,11 +717,11 @@
       return a > 0.985 ? 1 : a;
     }
     g.players.forEach(isleAvatar);
-    (g.rides || []).forEach(function(r){ if (r.by || Math.abs(r.x - fx) > 36 || Math.abs(r.z - fz) > 36) return; isleRide(r.k, r.x, r.k === 'boat' ? 0.05 + Math.sin(t * 2 + r.i) * 0.06 : ISLE.groundAt(r.x, r.z), r.z, r.yaw, 0, RIDE_COL[r.i % RIDE_COL.length]); });
-    g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? (NEW3D && HD ? RF.pram.fw : 0.95 * AV + 0.25) : 0; if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
+    (g.rides || []).forEach(function(r){ if (RESCUE[r.k]){ if (!r.by && Math.abs(r.x - fx) < 95 && Math.abs(r.z - fz) < 95) rescueRide(r.k, r.x, rescueFloor(r.x, r.z), r.z, r.yaw, 0); return; } if (r.by || Math.abs(r.x - fx) > 36 || Math.abs(r.z - fz) > 36) return; isleRide(r.k, r.x, r.k === 'boat' ? 0.05 + Math.sin(t * 2 + r.i) * 0.06 : ISLE.groundAt(r.x, r.z), r.z, r.yaw, 0, RIDE_COL[r.i % RIDE_COL.length]); });
+    g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? (NEW3D && HD ? RF.pram.fw : 0.95 * AV + 0.25) : 0; if (k && RESCUE[k]){ if (p.dead <= 0){ var RR = IS.rescue; rescueRide(k, p.x, p.y, p.z, p.yaw, IS.wheelSpin[p.id] || 0, { on: true, who: p.id, steer: p.steer || 0, aim: k === 'fire' && RR && RR.p === p && RR.st === 'scene' && RR.tgt ? Math.atan2(RR.tgt.x - p.x - Math.sin(p.yaw) * 1.6, RR.tgt.z - p.z - Math.cos(p.yaw) * 1.6) - p.yaw : null }); } } else if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
     shopDraw(); prickDraw(); swirlDraw(); skyDraw();      /* pets, and rides from the coin shop; prickles from a cactus */
     if (IS.flag){ var fy = ISLE.groundAt(IS.flag.x, IS.flag.z); igCube(IS.flag.x, fy + 1.6, IS.flag.z, 0.12, 3.2, 0.12, [0.9, 0.9, 0.95]); igPush(); igT(IS.flag.x, fy + 2.8, IS.flag.z); igRY(Math.sin(t * 3) * 0.3); igT(0.5, 0, 0); for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) igCube(-0.375 + j * 0.25, 0.25 - k * 0.25, 0, 0.25, 0.25, 0.04, (j + k) % 2 ? [0.1, 0.1, 0.12] : [1, 1, 1]); igPop(); igCube(IS.flag.x, fy + 0.03, IS.flag.z, 3.2, 0.05, 3.2, [1, 0.78, 0.24], 0.7, 0.35 + Math.sin(t * 4) * 0.1, true); beam(IS.flag.x, fy, IS.flag.z, [1, 0.78, 0.24]); }
-    islePlaces(fx, fz); mineOutside(fx, fz);
+    islePlaces(fx, fz); mineOutside(fx, fz); rescueDraw(fx, fz);
     g.players.forEach(function(p){ if (p.swim && p.dead <= 0) isleRing(p); });
     if (IS.wiz) isleWizard();
     (IS.pets || []).forEach(function(P2){ if (Math.abs(P2.x - fx) < 30 && Math.abs(P2.z - fz) < 30) islePet(P2); });
@@ -864,7 +866,7 @@
     x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch != null ? IS.pitch : (HD && NEW3D ? 0.3 : IPITCH); if (!(HD && NEW3D)){ x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6); }      /* look a little ahead, the way the camera faces */
     d = (n > 1 ? Math.max(14.5, Math.min(40, 12.5 + sep * 0.95)) : 12.5) * (IS.zoom || 1);
     if (HD && NEW3D) d = (n > 1 ? Math.max(9, Math.min(30, 8 + sep * 0.8)) : 7.2) * (IS.zoom || 1);      /* the new look: close behind the player */
-    IS.lookUp = HD && NEW3D ? 1.7 : 1;
+    IS.lookUp = HD && NEW3D ? 1.7 : 1; var DV = rescueSolo(); if (DV){ DV = RESCUE[rideOf(DV)]; d *= DV.cam; if (HD && NEW3D) IS.lookUp = DV.up; }      /* further back from something as big as a fire engine */
     if (PT < 0.3){ a0 = 0.3 - PT; PT = 0.3 - Math.min(0.2, a0 * 0.5); IS.lookUp += Math.tan(Math.min(1.15, Math.max(0, a0 - 0.05))) * d; }      /* looking up: the camera stays low behind them and tips back to the sky */
     if ((IS.shopUI || (IS.title && IS.title.pick)) && n > 1 && shopMe()){ a = shopMe(); x = a.x; z = a.z; y = Math.max(0, a.y); }      /* two on one iPad: look at the one who is choosing */
     if (IS.title){ var TC = titleCam(YW, PT, d, IS.lookUp); YW = TC[0]; PT = TC[1]; d = TC[2]; IS.lookUp = TC[3]; }      /* the start-up screen: a slow circle round the hero */
@@ -872,11 +874,14 @@
     IG.yawNow = YW;
     if (IS.fired && IS.t < (IS.endAt || 0)){ x = ISLE.TREE.x; z = ISLE.TREE.z + 1; y = ISLE.groundAt(x, z) + 5.5; d = 22; }        /* the end: step back and look at the whole tree */
     var ZF = zooFocusPos(); if (ZF){ x = ZF[0]; z = ZF[1]; y = 1; d = 17; YW = 0; PT = 0.62; }      /* in a pen: look over the whole enclosure */
+    var RC = rescueCam(), rk1 = IS.rcK || 0; rk1 = dt <= 0 ? (RC ? 1 : 0) : rk1 + ((RC ? 1 : 0) - rk1) * Math.min(1, dt * 3.4); IS.rcK = rk1; if (RC) IS.rcLast = RC;
+    if (rk1 > 0.01 && IS.rcLast){ RC = IS.rcLast; x += (RC.x - x) * rk1; y += (RC.y - y) * rk1; z += (RC.z - z) * rk1; d += (RC.d - d) * rk1; YW += Math.atan2(Math.sin(RC.yaw - YW), Math.cos(RC.yaw - YW)) * rk1; PT += (RC.pitch - PT) * rk1; IS.lookUp += (RC.up - IS.lookUp) * rk1; IG.yawNow = YW; }      /* at a fire, or with someone who is hurt: look at them */
     if (asp < 1.15) d *= 1.15 / Math.max(0.5, asp);
     if (!C){ C = IS.cam = { x: x, y: y, z: z, d: d }; k = 1; }
     C.x += (x - C.x) * k; C.y += (y - C.y) * k * 0.6; C.z += (z - C.z) * k; C.d += (d - C.d) * k * 0.7;
     IG.fx = C.x; IG.fz = C.z;
     IG.eye[0] = C.x + Math.sin(YW) * Math.cos(PT) * C.d; IG.eye[1] = C.y + Math.sin(PT) * C.d; IG.eye[2] = C.z + Math.cos(YW) * Math.cos(PT) * C.d;
+    var SN = IS.station; if (SN) for (i = 0; i < 9 && Math.abs(IG.eye[0] - SN.x) < 7.4 && IG.eye[2] > SN.z - 4.7 && IG.eye[2] < SN.z + 3.2 && IG.eye[1] < SN.y + 5.4; i++){ IG.eye[0] += (C.x - IG.eye[0]) * 0.16; IG.eye[1] += 0.35; IG.eye[2] += (C.z - IG.eye[2]) * 0.16; }      /* never inside the rescue station */
     if (HD && NEW3D){ var gy = ISLE.groundAt(IG.eye[0], IG.eye[2]); if (gy > -5 && IG.eye[1] < gy + 1.2) IG.eye[1] = gy + 1.2; }      /* never under a hill */
     igLook(IG.V, IG.eye[0], IG.eye[1], IG.eye[2], C.x, C.y + IS.lookUp, C.z);
     igPersp(IG.P, IFOV, asp, 0.5, 260);
@@ -1363,7 +1368,9 @@
       else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(nameOf(p) + ' won the race! 🏆', 3); speakOk('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakOk('I won! Want to race again?', BOTS[ev.n].id); } }
       else if (ev.k === 'wheee'){ isleSfx('', [[500, 1400, 0.6, 'sine', 0.06]]); if (p.local) kidSay(p, pickNew(['Wheeeee!', 'Woohoo! So fast!', 'Zoooom!', 'Faster faster!'], 'whee'), false); }
       else if (ev.k === 'slip'){ IS.slips = (IS.slips || 0) + 1; isleSfx('', [[700, 300, 0.5, 'sine', 0.07], [300, 900, 0.3, 'sine', 0.05, 0.45]]); if (p.local) kidSay(p, pickNew(['Whoaaa!', 'Wheeee! Oops!', 'Slippy slidey!', 'Woah, it’s icy!', 'Uh-oh! Bump!'], 'slip'), false); islePuff(p.x, p.y + 0.2, p.z, 10, [0.9, 0.96, 1], 2, 0.3, 0.12); }
-      else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ IS.rode = (IS.rode || 0) + 1; if (ev.r === 'plane') isleToast('✈️ Go fast to take off! Tap Jump to fly higher. Slow down to land.', 4); else if (ev.r === 'boat') isleToast('🚤 Vroom! Tap Jump to go faster!', 3); else if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' && IS.island === 'texas' ? 'Giddy up! 🐎 Yee-haw!' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
+      else if (ev.k === 'horn'){ rescueSiren(ev.r); }
+      else if (ev.k === 'beep'){ if (p && p.local) rescueJam(p); if (p && p.local) isleSfx('', [[980, 980, 0.16, 'square', 0.014], [980, 980, 0.16, 'square', 0.014, 0.34], [980, 980, 0.16, 'square', 0.014, 0.68]]); }
+      else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ IS.rode = (IS.rode || 0) + 1; if (RESCUE[ev.r]){} else if (ev.r === 'plane') isleToast('✈️ Go fast to take off! Tap Jump to fly higher. Slow down to land.', 4); else if (ev.r === 'boat') isleToast('🚤 Vroom! Tap Jump to go faster!', 3); else if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' && IS.island === 'texas' ? 'Giddy up! 🐎 Yee-haw!' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
       else if (ev.k === 'arm'){
         L = NPC_NAMES[ev.n];
         if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 36); isleFlash(); isleToast(nameOf(p) + ' beat ' + L.name + '! 💪', 3); if (V.sound && canSay()) say('You won! You are so strong!'); }
@@ -1497,14 +1504,14 @@
       p = g.players[i]; pd = IS.pad[i]; if (!p.local || !pd) continue; mx = pd.mx; mz = pd.mz;
       if (i === 0 || !two){ mx += (K.d ? 1 : 0) - (K.a ? 1 : 0); mz += (K.s ? 1 : 0) - (K.w ? 1 : 0); }
       if (i === 1 || !two){ mx += (K.arrowright ? 1 : 0) - (K.arrowleft ? 1 : 0); mz += (K.arrowdown ? 1 : 0) - (K.arrowup ? 1 : 0); }
-      if (IS.inside || IS.zooUI || IS.title || IS.shopUI || IS.mapUI || IS.ridePlay){ mx = 0; mz = 0; }
+      if (IS.inside || IS.zooUI || IS.title || IS.shopUI || IS.mapUI || IS.ridePlay || rescueScene()){ mx = 0; mz = 0; if (rescueScene()) p.ctl.jump = p.ctl.jump2 = false; }
       b = IS.yaw || 0; p.ctl.mx = mx * Math.cos(b) + mz * Math.sin(b); p.ctl.mz = -mx * Math.sin(b) + mz * Math.cos(b);      /* push up = away from the camera, wherever it faces */
       if (p.ctl.side && p.ctl.sx == null){ p.ctl.sx = Math.cos(b) * p.ctl.side; p.ctl.sz = -Math.sin(b) * p.ctl.side; }       /* a side step goes left or right on the screen */
     }
     if (IS.title) titleStep(dt);
     solidStep();
     ISLE.tick(g, dt);
-    if (IS.ridePlay) mineStep(dt); else { roomsStep(); mineNear(); } roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt);
+    if (IS.ridePlay) mineStep(dt); else { roomsStep(); mineNear(); rescueStep(dt); } roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt);
     if (IS.net.on) isleLink(dt);
     for (i = IS.balls.length - 1; i >= 0; i--){ b = IS.balls[i]; if (t - b.t0 >= b.dur){ IS.balls.splice(i, 1); IS.aim[b.p] = 0; ISLE.answer(g, b.p, b.j); } }
     isleEvents();
@@ -1977,7 +1984,7 @@
   /* ---------- the Wizard: leads the way, helps with the answer, and keeps nodding off ---------- */
   function wizInit(){ IS.wiz = { x: 7, z: 5, hx: 7, hz: 5, y: ISLE.groundAt(7, 5), yaw: 0, st: 'idle', walk: 0, speed: 0, nap: 60 + Math.random() * 40, talk: 0 }; }
   /* Someone is already being talked to (or doing a quiz, a race, an arm wrestle): nobody else chips in. */
-  function busyNow(){ var g = IS.g; return !!(IS.ridePlay || IS.chat || IS.team || IS.book || IS.typing || g.players.some(function(q){ return q.local && (q.act || q.race || q.task); })); }
+  function busyNow(){ var g = IS.g; return !!(IS.ridePlay || rescueScene() || IS.chat || IS.team || IS.book || IS.typing || g.players.some(function(q){ return q.local && (q.act || q.race || q.task); })); }
   function wizLead(p){
     var g = IS.g, best = null, bd = 1e9, kid = p.kid, n;
     g.rings.forEach(function(R){ var d = (R.x - p.x) * (R.x - p.x) + (R.z - p.z) * (R.z - p.z); if (!ISLE.has(g, p, R.id) && d < bd){ bd = d; best = R; } });
@@ -2093,7 +2100,7 @@
         hp ? h('button', { type: 'button', class: 'pet', id: 'isle-release', 'data-act': 'isle-chat', 'data-slot': String(held.slot), 'data-v': 'release', text: '👋 Let ' + hp.name + ' go' }) : null)];
       if (!who) return [];
       if (who.race != null) return [h('p', { class: 'imt', text: '🏁 Race ' + NPC_NAMES[who.race].name + ' to the flag!' })];
-      if (who.off) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-ride-off', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'off', text: '🛑 Get off the ' + (who.off === 'bike' && IS.island === 'texas' ? 'horse' : who.off) }))];
+      if (who.off) return [h('div', { class: 'imb' }, h('button', { type: 'button', id: 'isle-ride-off', 'data-act': 'isle-ride', 'data-slot': String(who.i), 'data-v': 'off', text: RESCUE[who.off] ? '🛑 Get out' : '🛑 Get off the ' + (who.off === 'bike' && IS.island === 'texas' ? 'horse' : who.off) }))];
       return [h('p', { class: 'imt', text: '💪 ' + NPC_NAMES[who.n].name }), h('div', { class: 'iarmbar' }, h('i', { id: 'isle-armpos' }), h('b')),
         h('button', { class: 'iarmgo', type: 'button', id: 'isle-armtap', 'data-act': 'isle-arm', text: who.p.act.t < 0.8 ? 'Ready…' : 'TAP! TAP! TAP!' })];
     });
@@ -2122,7 +2129,7 @@
       if (!tgt) return [];
       if (tgt.inv) return inviteCard(tgt);
       if (tgt.team){ var TM = IS.team; return [h('p', { class: 'ibn', text: '🤝 Harry and Effie · ' + (TM.n + 1) + ' of 10' }), h('p', { class: 'ibq', text: TM.q.show }), h('div', { class: 'ibr' }, TM.opts.map(function(v, k){ return b('ta' + k, String(v), 'ans', TM.wait); }))]; }
-      if (tgt.r) return [h('button', { type: 'button', class: 'ibb big', id: 'isle-ride-on', 'data-act': 'isle-ride', 'data-slot': sl, 'data-v': 'on', text: tgt.r.k === 'boat' ? '🚤 Drive the speed boat' : tgt.r.k === 'plane' ? '✈️ Fly the plane' : tgt.r.k === 'bike' && IS.island === 'texas' ? '🐎 Ride the horse' : tgt.r.k === 'bike' ? '🚲 Ride the bike' : tgt.r.k === 'scooter' ? '🛴 Ride the scooter' : '👶 Push the pram' })];
+      if (tgt.r) return [h('button', { type: 'button', class: 'ibb big', id: 'isle-ride-on', 'data-act': 'isle-ride', 'data-slot': sl, 'data-v': 'on', text: RESCUE[tgt.r.k] ? RESCUE[tgt.r.k].on : tgt.r.k === 'boat' ? '🚤 Drive the speed boat' : tgt.r.k === 'plane' ? '✈️ Fly the plane' : tgt.r.k === 'bike' && IS.island === 'texas' ? '🐎 Ride the horse' : tgt.r.k === 'bike' ? '🚲 Ride the bike' : tgt.r.k === 'scooter' ? '🛴 Ride the scooter' : '👶 Push the pram' })];
       if (tgt.o) return [h('p', { class: 'ibn', text: '👋 ' + nameOf(tgt.o) }),
         h('div', { class: 'ibr' }, TEAM_TOPICS.filter(function(q){ return tgt.p.kid === 'harry' || /^(add|c10|dbl|x2|x10)$/.test(q[0]); }).slice(0, 5).map(function(q){ return b('team:' + q[0], q[1] + ' together', 'act'); })),
         h('div', { class: 'ibr' }, act('pal', '✋ High five'), tgt.p.hold ? b('give', '🎁 Give ' + tgt.p.hold.icon) : null, KID_SAY.map(function(t2, k){ return b('say' + k, t2); }))];
@@ -2372,7 +2379,7 @@
     var r = ISLE.rideNear(g, p);
     if (!r || IS.qq) return;
     if (p.mount){ p.mount = ''; shopHud(); }
-    if (freePlay() || (IS.ticket || {})[p.kid] > IS.t){ ISLE.getOn(g, p, r); return; }
+    if (RESCUE[r.k] || freePlay() || (IS.ticket || {})[p.kid] > IS.t){ ISLE.getOn(g, p, r); return; }      /* helping people is always free */
     var cost = RIDE_COST[r.k] || 2;
     if (spend(p, cost)){ IS.ticket = IS.ticket || {}; IS.ticket[p.kid] = IS.t + 600; isleToast('🎟 ' + cost + ' 🪙 paid. Ride anything for 10 minutes!', 2.6); isleSfx('', [[1320, 1320, 0.06, 'square', 0.03], [990, 990, 0.1, 'square', 0.03, 0.07]]); ISLE.getOn(g, p, r); }
     else { isleToast('You need ' + cost + ' 🪙 to ride. Say ✅ to a challenge or try the Sum Shack to win coins!', 4.5); speakAs('You need ' + cost + ' coins to ride. Do a challenge to win some coins!', 'guide'); }
@@ -2996,7 +3003,7 @@
       IS.zoom = Math.max(0.35, Math.min(2.4, IS.pinch.z0 * IS.pinch.d0 / Math.max(20, Math.hypot(IS.pinch.x - L.x, IS.pinch.y - L.y)))); ev.preventDefault(); return;
     }
     if (L && L.pid === id){
-      IS.yaw = (IS.yaw || 0) - (ev.clientX - L.x) * 0.009;
+      IS.yaw = (IS.yaw || 0) - (ev.clientX - L.x) * 0.009; IS.lookT = IS.t + 2.2;
       IS.pitch = Math.max(-0.8, Math.min(1.15, (IS.pitch != null ? IS.pitch : HD && NEW3D ? 0.3 : IPITCH) + (ev.clientY - L.y) * 0.005)); if (IS.pitch < -0.1) IS.lookedUp = true;      /* slide up to look at the sky */
       L.x = ev.clientX; L.y = ev.clientY; ev.preventDefault(); return;
     }
@@ -3121,7 +3128,7 @@
     who.forEach(function(k){ opts[k] = friendLevel(k, isleLevel(k)); });
     V.isleLast = island; ISLE.setIsland(island);
     IS = { step: 'play', island: island, who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
-      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, fit: function(){ isleBarFit(); }, hd: function(){ return HD; }, prims: function(){ return IB; }, models: function(){ return HDM; }, light: function(n){ if (HD){ hdLook(); hdLight(n); } }, warp: function(id){ isleWarp(id); }, ask: function(k, a){ var p0 = IS.g.players[0]; return k === 'chat' ? chatQ(p0, a) : k === 'word' ? wordQ(p0) : k === 'words' ? wordsQ(p0) : k === 'zone' ? zoneQ(a, p0) : k === 'zoo' ? zooQ(a, zooPens()[a === 'build' ? 0 : rint(0, 29)], p0) : k === 'year' ? yearOf(p0) : null; } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
+      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { reach: rescueReach, aim: rescueAim, step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, fit: function(){ isleBarFit(); }, hd: function(){ return HD; }, prims: function(){ return IB; }, models: function(){ return HDM; }, light: function(n){ if (HD){ hdLook(); hdLight(n); } }, warp: function(id){ isleWarp(id); }, ask: function(k, a){ var p0 = IS.g.players[0]; return k === 'chat' ? chatQ(p0, a) : k === 'word' ? wordQ(p0) : k === 'words' ? wordsQ(p0) : k === 'zone' ? zoneQ(a, p0) : k === 'zoo' ? zooQ(a, zooPens()[a === 'build' ? 0 : rint(0, 29)], p0) : k === 'year' ? yearOf(p0) : null; } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
     IS.free = free; IS.okKey = ''; IS.inv = {};

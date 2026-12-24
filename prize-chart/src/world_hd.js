@@ -439,7 +439,9 @@
       else if (tk === 'sup') turn += te * 12.566;
       else if (tk === 'side') TRK = { rz: -(p.trick.d || 1) * Math.sin(te * Math.PI) * 0.38, h: 0 };
     }
-    hdModel(name, p.x, pose && rk === 'pram' ? p.y : yy, p.z, p.yaw + turn, 1, anim, t, pose, acc, sp, TRK);
+    var hx = p.x, hz = p.z, RV = RESCUE[rk];
+    if (RV){ var cy1 = Math.cos(p.yaw), sy1 = Math.sin(p.yaw); hx += RV.seat[0] * cy1 + RV.seat[2] * sy1; hz += -RV.seat[0] * sy1 + RV.seat[2] * cy1; yy = p.y + RV.seat[1]; anim = 'Idle'; t = 0.2; TRK = null; turn = 0; acc = null; pose = { k: 'drive', x: hx, y: yy, z: hz, yaw: p.yaw, steer: p.steer || 0, sp: sp, t: IS.t, dt: dt }; }      /* at the wheel */
+    hdModel(name, hx, pose && rk === 'pram' ? p.y : yy, hz, p.yaw + turn, 1, anim, t, pose, acc, sp, TRK);
     return true;
   }
   /* ---------- the new look's trees, painted cottages, stony paths and textured ground (matched to Adam's picture) ---------- */
@@ -730,6 +732,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     if (HD.paths){ HD.sc.remove(HD.paths.mesh); HD.paths.mesh.geometry.dispose(); HD.paths.mesh.material.dispose(); HD.paths = null; }
     if (HD.cot) Object.keys(HD.cot).forEach(function(k){ HD.sc.remove(HD.cot[k]); HD.cot[k].traverse(function(o){ if (o.geometry) o.geometry.dispose(); }); });
     HD.cot = null; HD.keep = null;
+    Object.keys(HD.models).forEach(function(k){ var M = HD.models[k]; if (!HD_MODELS[k] || !HD_MODELS[k].isl) return; M.used.concat(M.free).forEach(function(o){ HD.sc.remove(o); }); if (M.scene) M.scene.traverse(function(o){ if (o.geometry) o.geometry.dispose(); }); delete HD.models[k]; });      /* the lettering is different on each island */
     if (HD.trees){ HD_TREE_KINDS.forEach(function(k){ HD.trees.mesh[k].count = 0; }); HD.trees.cx = 1e9; HD.trees.list = []; HD.trees.fade = {}; }
     if (HD.meadow){ HD.meadow.cx = 1e9; HD.meadow.solid = []; }
     if (HD.life) HD.life.cx = 1e9;
@@ -742,6 +745,8 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
     var Z = ISLE.zoneOf(x, z); if (Z && (Z.id === 'snow' || Z.id === 'zoo')) return false;                    /* no grass through the snow or on the zoo's paths */
     if (hdOnPath(x, z)) return false;
+    if (IS.station && Math.abs(x - IS.station.x) < 7.6 && z > IS.station.z - 4.6 && z < IS.station.z + 13) return false;      /* nor through the rescue station's yard */
+    if (rescueAt(x, z, 2.9)) return false;
     if (esWorld(IS.island) && Math.abs(x) < 126 && Math.abs(z) < 126){ var EP = ISLE.ES.pitch; if (ISLE.onRoad(x, z, 0.5) || ISLE.onRail(x, z, 1.2) || (Math.abs(x - EP.x) < EP.w / 2 + 0.6 && Math.abs(z - EP.z) < EP.d / 2 + 0.6)) return false; }      /* not on the roads, the railway or the football pitch */
     if (ISLE.onBridge(x, z) && x * x + z * z > 10000) return false;
     if (Math.abs(z) < 3.2 || (Math.abs(x) < 3.2 && z < 11) || x * x + z * z < 70) return false;     /* the paths and the square stay clear */
@@ -752,14 +757,14 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
   var HD_DITHER = ' if (FADE < 0.98 && FADE < fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;';
   /* Big plants are solid, so they keep off anything the children need to get to. */
   function hdPlantOk(x, z){
-    var K = HD.keep, i, q;
+    var K = HD.keep, i, q; if (rescueAt(x, z, 4.4)) return false;
     if (!K || HD.keepOf !== IS.rooms){
       K = HD.keep = []; HD.keepOf = IS.rooms;
       var add = function(a, b, r){ if (isFinite(a) && isFinite(b)) K.push([a, b, r]); };
       (ISLE.GEMS || []).forEach(function(g){ add(g[0], g[1], 1.7); }); (ISLE.RINGS || []).forEach(function(r){ add(r.x, r.z, 6.6); add(r.x, r.z - 4, 6); });
       (IS.g.rides || []).forEach(function(r){ add(r.x, r.z, 2.4); }); (ISLE.NPC_HOMES || []).forEach(function(n){ add(n[0], n[1], 1.8); }); (ISLE.TEACHERS || []).forEach(function(n){ add(n.x, n.z, 3); });
       (ISLE.STANDS || []).forEach(function(s){ add(s.x, s.z + 1, 3.4); }); (ISLE.AREAS || []).forEach(function(a){ add(a.x, a.z, 4); }); (IS.chests || []).forEach(function(c){ add(c.x, c.z, 2.4); });
-      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); if (IS.mineAt){ add(IS.mineAt.x, IS.mineAt.z - 2, 9.5); add(IS.mineAt.x - 1, IS.mineAt.z + 6, 6); } (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
+      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); if (IS.mineAt){ add(IS.mineAt.x, IS.mineAt.z - 2, 9.5); add(IS.mineAt.x - 1, IS.mineAt.z + 6, 6); } if (IS.station) [-5, 0, 5].forEach(function(dx){ [-2, 4, 10, 14].forEach(function(dz){ add(IS.station.x + dx, IS.station.z + dz, 5.4); }); }); (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
       (ISLE.SPAWN || []).forEach(function(s){ add(s[0] != null ? s[0] : s.x, s[1] != null ? s[1] : s.z, 4); }); (ISLE.ISLE_PORTALS || ISLE.TELES || []).forEach(function(s){ add(s.x, s.z, 3); });
     }
     for (i = 0; i < K.length; i++){ q = K[i]; if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2] * q[2]) return false; }
@@ -855,7 +860,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
   }
   function hdModel(name, x, y, z, yaw, s, anim, t, pose, acc, sp, tr){
     if (!HD || !HD_MODELS[name]) return false;
-    var L = HDM.list[HDM.n] || (HDM.list[HDM.n] = {}); L.name = name; L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; L.s = s || 1; L.anim = anim || ''; L.t = t || 0; L.pose = pose || null; L.acc = acc || null; L.sp = sp || 0; L.tr = tr || null; L.o = null; HDM.n++;
+    var L = HDM.list[HDM.n] || (HDM.list[HDM.n] = {}); L.name = name; L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; L.s = s || 1; L.anim = anim || ''; L.t = t || 0; L.pose = pose || null; L.acc = acc || null; L.sp = sp || 0; L.tr = tr || null; L.ex = null; L.o = null; HDM.n++;
     return true;
   }
   /* ---------- riding poses: a little two-bone reach for each arm and leg, worked out in the world so it suits every hero ---------- */
@@ -952,6 +957,15 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
       hdReach(B.UpperArmR, B.LowerArmR, B.FistR, W(K.tg, -side * (0.3 * lean + 0.15 * u), 1.15 * lean + (D.legTop + 0.06) * u, tz * lean + 0.33 * u), K.pl);
       return;
     }
+    if (P.k === 'drive'){
+      /* at the wheel: knees forward, both hands on it, and it turns with the road */
+      var st4 = (P.steer || 0) * 0.07, shd = B.UpperArmL.getWorldPosition(K.a).y - P.y;
+      K.pl.copy(K.fw).addScaledVector(K.rt, side * 0.2).y = 1.2; hdReach(B.UpperLegL, B.LowerLegL, B.FootL, W(K.tg, side * 0.11, D.legTop - 0.14, 0.3), K.pl, S.soleL);
+      K.pl.copy(K.fw).addScaledVector(K.rt, -side * 0.2).y = 1.2; hdReach(B.UpperLegR, B.LowerLegR, B.FootR, W(K.tg, -side * 0.11, D.legTop - 0.14, 0.3), K.pl, S.soleR);
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, side * 0.8); hdReach(B.UpperArmL, B.LowerArmL, B.FistL, W(K.tg, side * 0.15, shd - 0.08 - side * st4, 0.34), K.pl);
+      K.pl.set(0, -1, 0).addScaledVector(K.rt, -side * 0.8); hdReach(B.UpperArmR, B.LowerArmR, B.FistR, W(K.tg, -side * 0.15, shd - 0.08 + side * st4, 0.34), K.pl);
+      return;
+    }
     if (P.k === 'board'){
       /* surfing: side-on to the board with soft knees, arms out for balance, looking where they are going */
       var fr = B.UpperArmL.getWorldPosition(K.a).sub(o.position).dot(K.fw) > 0 ? 1 : -1, wob = Math.sin(P.t * 2.3) * 0.035, bend = 0.06 + Math.min(0.05, P.sp * 0.004), hy = o.rotation.y, shY;
@@ -1044,9 +1058,11 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     var M = HD.models[name], D = HD_MODELS[name];
     if (M) return M;
     M = HD.models[name] = { ready: false, scene: null, clips: [], free: [], used: [] };
+    if (D.make){ try { M.scene = D.make(HD.T); M.base = 1; M.y0 = 0; M.ready = true; } catch (e){ M.failed = true; try { window.console.error('model ' + name, e); } catch (e2) {} } return M; }      /* built here, not loaded (the fire engine and its friends) */
     new window.HD3.GLTFLoader().load(D.url, function(gl){ gl.scene.traverse(function(o){ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ if (m && 'metalness' in m){ m.metalness = 0; m.roughness = Math.max(0.6, m.roughness || 0); hdRim(m);
         /* the pack leaves skin near-black and clothes very dark: give them a warm skin and brighter clothes */
-        if (/skin/i.test(m.name || '')) m.color.setRGB(0.98, 0.74, 0.6, HD.T.SRGBColorSpace); else if (!/face|eye/i.test(m.name || '')){ var hsl = {}; m.color.getHSL(hsl); m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.min(0.62, hsl.l * 1.8 + 0.06)); } } }); } }); M.scene = gl.scene; M.clips = gl.animations || [];
+        if (/skin/i.test(m.name || '')) m.color.setRGB(0.98, 0.74, 0.6, HD.T.SRGBColorSpace); else if (/^face$/i.test(m.name || '')){ m.color.setRGB(0.13, 0.09, 0.08, HD.T.SRGBColorSpace); m.roughness = 0.25; }      /* dark, bright eyes, not white ones */
+        else if (!/face|eye/i.test(m.name || '')){ var hsl = {}; m.color.getHSL(hsl); m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.min(0.62, hsl.l * 1.8 + 0.06)); } } }); } }); M.scene = gl.scene; M.clips = gl.animations || [];
       if (D.paint){ try { D.paint(gl.scene, HD.T); } catch (e) {} }      /* a model's own colours (the unicorn's rainbow mane) */
       M.base = 1; M.y0 = 0;
       if (D.h){ try { gl.scene.updateMatrixWorld(true); var b = new HD.T.Box3().setFromObject(gl.scene), hh = b.max.y - b.min.y; if (hh > 0.01){ M.base = D.h / hh; M.y0 = -b.min.y * M.base; } } catch (e) {} }
@@ -1176,6 +1192,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
         if (ta && th){ o.position.x -= th * Math.sin(ta) * Math.sin(tyw); o.position.y += th * (1 - Math.cos(ta)); o.position.z -= th * Math.sin(ta) * Math.cos(tyw); }
         o.updateMatrixWorld(true);
       }
+      if (D.tick) D.tick(o, L);
       if (L.acc || (o.userData.anch && o.userData.anch.list)) hdAccTick(o, L);
     }
   }

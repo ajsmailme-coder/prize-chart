@@ -328,7 +328,7 @@
   function spainDraw(fx, fz){
     var L = ES_LIVE, ES = ISLE.ES, t = IS.t, near = function(x, z, r){ return Math.abs(x - fx) < (r || 46) && Math.abs(z - fz) < (r || 46); }, y;
     if (!L) return;
-    L.cars.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (near(at.x, at.z)){ if (txOn()) txTruck(c, at.x, 1, at.z, at.yaw); else esCar(c, at.x, 1, at.z, at.yaw); } });
+    L.cars.forEach(function(c, ci){ var at = routeAt(L.routes[c.route], c.s), rk = { 1: 'pol', 4: 'amb', 7: 'fire' }[ci]; if (near(at.x, at.z)){ if (rk) rescueRide(rk, at.x, 1, at.z, at.yaw, c.s * 2.6, { on: true }); else if (txOn()) txTruck(c, at.x, 1, at.z, at.yaw); else esCar(c, at.x, 1, at.z, at.yaw); } });
     if (txOn()) texasDraw(L, near, t);
     L.bikes.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); if (!near(at.x, at.z)) return; c.spin += 0; isleRide('bike', at.x, 1, at.z, at.yaw, c.s * 2, [0.2, 0.6, 0.9], true); esPerson(at.x, 1.45, at.z, at.yaw, c.look, 0, 'sit', 0.95); });
     if (near(ES.rail.x0 + L.train.s, ES.rail.z, 70)){ if (txOn()) txTrain(L.train); else esTrain(L.train); }

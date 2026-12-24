@@ -32,7 +32,7 @@
       library: [-50, -62, 'Library', '📚'], wall: [-20, -88, 'Writing Wall', '✏️'], snacks: [0, -66, 'BBQ Market', '🍖'], meadow: [76, 62, 'Longhorn Lake', '🐂']
     };
     var TX_STANDS = { juice: ['Lemonade', '🍋'], taco: ['BBQ Pit', '🍖'], ice: ['Ice Cream', '🍦'], pop: ['Taco Truck', '🌮'] };
-    var TX_PUMPS = [[60, 40], [70, 34], [86, 36], [96, 44], [64, 48]];
+    var TX_PUMPS = [[60, 40], [78, 45], [86, 36], [96, 44], [64, 48]];
     function onRoad(x, z, pad){
       var w = 3.2 + (pad || 0), r;
       if (Math.abs(z - ES.coast.z) < w && x > ES.coast.x0 - 1 && x < ES.coast.x1 + 1) return true;
