@@ -180,7 +180,7 @@
     else Q.good = 0;
   }
   /* The new look's light: warm sun, a soft blue-green haze in the distance and rich greens (matched to Adam's picture). */
-  function hdOwnTrees(){ return NEW3D && HD && !esWorld(IS.island); }
+  function hdOwnTrees(){ return NEW3D && HD; }
   function hdLook(){
     if (HD.looked) return; HD.looked = true;
     hdLight('day');
@@ -297,10 +297,12 @@
   /* Little living things: butterflies over the flowers, birds wheeling high up and specks of pollen drifting in the sunshine. */
   function hdLifeInit(){
     var T = HD.T, P = [], S = [], g, wing = [[0, 0.05], [0.17, 0.11], [0.14, -0.03], [0, 0.05], [0.14, -0.03], [0, -0.06], [0, -0.06], [0.14, -0.03], [0.1, -0.12]], mk, N = 24, NB = 7, i;
-    [1, -1].forEach(function(sd){ wing.forEach(function(w){ P.push(w[0] * sd, 0, w[1]); S.push(sd); }); });
-    mk = function(n, speed, lift){
+    /* birds: long swept wings with a bend in them, a slim body and a tail */
+    var gull = [[0, 0.028], [0.075, 0.022], [0.072, -0.012], [0, 0.028], [0.072, -0.012], [0, -0.022], [0.075, 0.022], [0.19, -0.03], [0.072, -0.012], [0, 0.065], [0.013, 0.02], [0, -0.055], [0, -0.04], [0.02, -0.078], [0, -0.068]], GP = [], GS = [];
+    [1, -1].forEach(function(sd){ wing.forEach(function(w){ P.push(w[0] * sd, 0, w[1]); S.push(sd); }); gull.forEach(function(w){ GP.push(w[0] * sd, 0, w[1]); GS.push(sd); }); });
+    mk = function(n, speed, lift, bird){
       var gg = new T.InstancedBufferGeometry(), ph = new Float32Array(n), q;
-      gg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); gg.setAttribute('aSide', new T.Float32BufferAttribute(S, 1));
+      gg.setAttribute('position', new T.Float32BufferAttribute(bird ? GP : P, 3)); gg.setAttribute('aSide', new T.Float32BufferAttribute(bird ? GS : S, 1));
       for (q = 0; q < n; q++) ph[q] = (q * 0.618) % 1; gg.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1));
       var mt = new T.MeshBasicMaterial({ side: T.DoubleSide });
       mt.onBeforeCompile = function(sh){ sh.uniforms.uTime = HD.windT; sh.vertexShader = 'uniform float uTime; attribute float aSide; attribute float aPh;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -308,7 +310,7 @@
       var im = new T.InstancedMesh(gg, mt, n); im.frustumCulled = false; im.count = 0; im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); HD.sc.add(im); return im;
     };
     HD.windT = HD.windT || { value: 0 };
-    HD.life = { fly: mk(N, '15.0', '0.95'), bird: mk(NB, '5.5', '0.6'), N: N, NB: NB, spots: [], cx: 1e9, cz: 1e9 };
+    HD.life = { fly: mk(N, '15.0', '0.95'), bird: mk(NB, '5.5', '0.42', true), N: N, NB: NB, spots: [], cx: 1e9, cz: 1e9 };
     for (i = 0; i < NB; i++) HD.life.bird.instanceColor.setXYZ(i, 0.05, 0.07, 0.11);
     /* pollen */
     var mp = new Float32Array(110 * 3), mr = new Float32Array(110); for (i = 0; i < 110; i++){ mp[i * 3] = Math.random(); mp[i * 3 + 1] = Math.random(); mp[i * 3 + 2] = Math.random(); mr[i] = Math.random(); }
@@ -422,7 +424,22 @@
       pose = { k: rk, x: p.x, y: p.y, z: p.z, yaw: p.yaw, spin: IS.wheelSpin[p.id] || 0, sp: sp, push: A.push, t: IS.t, dt: dt };
       if (rk !== 'pram'){ anim = 'Idle'; t = 0.2; }
     }
-    hdModel(name, p.x, pose && rk === 'pram' ? p.y : yy, p.z, p.yaw + turn, 1, anim, t, pose, acc, sp);
+    /* tricks turn the whole body, as they always have in the Classic look: a somersault goes right over round the hero's middle,
+       the super jump spins, a side step leans (Adam, 24 Dec 2026: "it doesn't somersault when you double click") */
+    var TRK = null, tk = p.trick ? p.trick.k : '', te, tT;
+    if (tk && tk !== 'roll' && !pose){
+      tT = ISLE.TRICK_T[tk] || 1;
+      if (tk === 'flip' || tk === 'back'){      /* how long until they land? The turn fits inside that, so they always come down on their feet */
+        var tvy = p.vy || 0, tdy = Math.max(0, p.y - ISLE.floorAt(IS.g, p.x, p.z, p.y));
+        tT = Math.max(0.3, Math.min(tT, p.trick.t + (tvy + Math.sqrt(tvy * tvy + 46 * tdy)) / 23));
+      }
+      te = Math.max(0, Math.min(1, p.trick.t / tT));
+      var tuck = Math.min(1, Math.sin(te * Math.PI) * 1.7); te = te * te * (3 - 2 * te) * 0.6 + te * 0.4;
+      if (tk === 'flip' || tk === 'back'){ TRK = { rx: (tk === 'flip' ? 1 : -1) * te * 6.2832, h: 0.9 }; anim = 'Idle'; t = 0.2; pose = { k: 'tuck', x: p.x, y: yy, z: p.z, yaw: p.yaw, u: tuck, back: tk === 'back', sp: sp, t: IS.t, dt: dt }; }
+      else if (tk === 'sup') turn += te * 12.566;
+      else if (tk === 'side') TRK = { rz: -(p.trick.d || 1) * Math.sin(te * Math.PI) * 0.38, h: 0 };
+    }
+    hdModel(name, p.x, pose && rk === 'pram' ? p.y : yy, p.z, p.yaw + turn, 1, anim, t, pose, acc, sp, TRK);
     return true;
   }
   /* ---------- the new look's trees, painted cottages, stony paths and textured ground (matched to Adam's picture) ---------- */
@@ -449,8 +466,91 @@
     return g;
   }
   function hdTrunk(h, r0, r1, lean){ var T = HD.T, g = new T.CylinderGeometry(r1, r0, h, 7, 3), a = g.getAttribute('position'), i; for (i = 0; i < a.count; i++){ var y = a.getY(i) + h / 2; a.setXYZ(i, a.getX(i) + (lean || 0) * y * y / h, y, a.getZ(i)); } g.computeVertexNormals(); return g; }
-  var HD_TREE_KINDS = ['oak', 'oak2', 'autumn', 'gold', 'blossom', 'lilac', 'pine', 'snowpine', 'birch'];
+  var HD_TREE_KINDS = ['oak', 'oak2', 'autumn', 'gold', 'blossom', 'lilac', 'pine', 'snowpine', 'birch', 'cactus', 'cactus2', 'mesq', 'palm', 'orange', 'olive', 'cypress', 'pinyon'];
+  var HD_WARM = { cactus: 1, cactus2: 1, mesq: 1, palm: 1, orange: 1, olive: 1, cypress: 1, pinyon: 1 };
+  /* ---- the warm lands: cactuses with ribs, prickles and flowers, palms with real fronds, orange and olive trees, cypresses ---- */
+  /* A tube along a path, all in one upright plane (az: which way that plane faces), with ribs down its sides, a round end and prickles. */
+  function hdTube(path, rad, az, o){
+    var seg = o.seg || 16, ribs = o.ribs || 0, pos = [], nor = [], col = [], side = [-Math.sin(az), 0, Math.cos(az)], R = [], i, j, k, a, b, l, tn, up, c0 = o.dark, c1 = o.lite;
+    function lin(c){ return [c[0] * c[0], c[1] * c[1], c[2] * c[2]]; } c0 = lin(c0); c1 = lin(c1);
+    function ring(p, t, r){
+      up = [t[1] * side[2] - t[2] * side[1], t[2] * side[0] - t[0] * side[2], t[0] * side[1] - t[1] * side[0]]; var out = [];
+      for (j = 0; j <= seg; j++){ var th = j / seg * 6.28318, rb = ribs ? Math.cos(ribs * th) : 0, rr = r * (1 + (o.rib || 0.11) * rb), cs = Math.cos(th), sn = Math.sin(th), n = [side[0] * cs + up[0] * sn, side[1] * cs + up[1] * sn, side[2] * cs + up[2] * sn], m = ribs ? 0.5 + 0.5 * rb : 0.5;
+        out.push([p[0] + n[0] * rr, p[1] + n[1] * rr, p[2] + n[2] * rr, n[0], n[1], n[2], c0[0] + (c1[0] - c0[0]) * m, c0[1] + (c1[1] - c0[1]) * m, c0[2] + (c1[2] - c0[2]) * m]); }
+      out.p = p; out.t = t; out.up = up; out.r = r; return out;
+    }
+    for (i = 0; i < path.length; i++){ a = path[Math.max(0, i - 1)]; b = path[Math.min(path.length - 1, i + 1)]; l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1; tn = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l]; R.push(ring(path[i], tn, rad * (path[i][3] || 1))); }
+    if (o.cap !== false){ var e = R[R.length - 1]; [[0.4, 0.9], [0.75, 0.66], [0.95, 0.32], [1, 0.03]].forEach(function(q){ R.push(ring([e.p[0] + e.t[0] * e.r * q[0], e.p[1] + e.t[1] * e.r * q[0], e.p[2] + e.t[2] * e.r * q[0]], e.t, e.r * q[1])); }); }
+    function vtx(v){ pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); col.push(v[6], v[7], v[8]); }
+    for (i = 0; i < R.length - 1; i++) for (j = 0; j < seg; j++){ vtx(R[i][j]); vtx(R[i + 1][j]); vtx(R[i + 1][j + 1]); vtx(R[i][j]); vtx(R[i + 1][j + 1]); vtx(R[i][j + 1]); }
+    if (o.spine) for (i = 0; i < path.length - 1; i++){      /* prickles in little pairs down every rib */
+      l = Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1], path[i + 1][2] - path[i][2]); var nS = Math.max(1, Math.round(l / o.spine));
+      for (k = 0; k < nS; k++) for (j = 0; j < ribs; j++){ var f = (k + 0.5 + (j % 2) * 0.4) / nS, th2 = j / ribs * 6.28318, q0 = R[i], cs2 = Math.cos(th2), sn2 = Math.sin(th2), n2 = [side[0] * cs2 + q0.up[0] * sn2, side[1] * cs2 + q0.up[1] * sn2, side[2] * cs2 + q0.up[2] * sn2], rr2 = q0.r * 1.08, c = [path[i][0] + (path[i + 1][0] - path[i][0]) * f + n2[0] * rr2, path[i][1] + (path[i + 1][1] - path[i][1]) * f + n2[1] * rr2, path[i][2] + (path[i + 1][2] - path[i][2]) * f + n2[2] * rr2];
+        [-1, 1].forEach(function(w){ var tp = [c[0] + n2[0] * 0.13 + q0.t[0] * 0.07 * w, c[1] + n2[1] * 0.13 + q0.t[1] * 0.07 * w, c[2] + n2[2] * 0.13 + q0.t[2] * 0.07 * w]; [[c[0] - q0.t[0] * 0.018, c[1] - q0.t[1] * 0.018, c[2] - q0.t[2] * 0.018], tp, [c[0] + q0.t[0] * 0.018, c[1] + q0.t[1] * 0.018, c[2] + q0.t[2] * 0.018]].forEach(function(v, vi, V){ void V; pos.push(v[0], v[1], v[2]); nor.push(n2[0], n2[1], n2[2]); col.push(1, 0.94, 0.72); }); }); } }
+    return { pos: pos, nor: nor, col: col };
+  }
+  function hdRaw(list){      /* pieces made of plain numbers, joined into one mesh; two: also seen from behind */
+    var T = HD.T, pos = [], nor = [], col = [], i, G;
+    list.forEach(function(P){
+      for (i = 0; i < P.pos.length; i++){ pos.push(P.pos[i]); nor.push(P.nor[i]); col.push(P.col[i]); }
+      if (P.two) for (i = 0; i < P.pos.length; i += 9) [0, 6, 3].forEach(function(o){ pos.push(P.pos[i + o], P.pos[i + o + 1], P.pos[i + o + 2]); nor.push(P.nor[i + o], P.nor[i + o + 1], P.nor[i + o + 2]); col.push(P.col[i + o] * 0.8, P.col[i + o + 1] * 0.8, P.col[i + o + 2] * 0.8); });
+    });
+    G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); G.setAttribute('color', new T.Float32BufferAttribute(col, 3)); G.computeBoundingSphere(); return G;
+  }
+  function hdPart(g, c, top, lo, hi, jit){ var G = hdJoin([{ g: g, c: c, top: top || c, lo: lo, hi: hi, jit: jit }]); return { pos: G.getAttribute('position').array, nor: G.getAttribute('normal').array, col: G.getAttribute('color').array }; }
+  function hdWarmGeo(kind){
+    var T = HD.T, P = [], i, k, g, CD = [0.13, 0.4, 0.2], CL = [0.34, 0.68, 0.34], bark = [0.42, 0.3, 0.2];
+    function arm(az, h, reach, up, r){ var c = Math.cos(az), s = Math.sin(az), pt = [], q; for (q = 0; q <= 5; q++){ var a = q / 5 * Math.PI / 2; pt.push([c * (0.2 + reach * Math.sin(a)), h + reach * 0.8 * (1 - Math.cos(a)), s * (0.2 + reach * Math.sin(a)), 1]); } pt.push([c * (0.2 + reach), h + reach * 0.8 + up, s * (0.2 + reach), 0.94]); P.push(hdTube(pt, r, az, { seg: 14, ribs: 7, dark: CD, lite: CL, spine: 0.42 })); return pt[pt.length - 1]; }
+    function bloom(p, r){ for (k = 0; k < 4; k++){ g = new T.IcosahedronGeometry(r, 0); g.scale(1, 0.7, 1); g.translate(p[0] + Math.cos(k * 1.57) * r * 0.9, p[1] + r * 0.55, p[2] + Math.sin(k * 1.57) * r * 0.9); P.push(hdPart(g, [1, 0.42, 0.62], [1, 0.72, 0.82], p[1], p[1] + r * 1.4)); } g = new T.IcosahedronGeometry(r * 0.6, 0); g.translate(p[0], p[1] + r * 0.95, p[2]); P.push(hdPart(g, [1, 0.85, 0.25])); }
+    if (kind === 'cactus' || kind === 'cactus2'){
+      var ht = kind === 'cactus' ? 3.7 : 3.1, e;
+      P.push(hdTube([[0, -0.1, 0, 0.86], [0, 0.8, 0, 1], [0, ht * 0.6, 0, 1.04], [0, ht, 0, 0.92]], 0.36, 0, { seg: 18, ribs: 9, dark: CD, lite: CL, spine: 0.36 })); bloom([0, ht + 0.3, 0], 0.13);
+      if (kind === 'cactus'){ e = arm(0, 1.45, 0.62, 0.95, 0.23); bloom([e[0], e[1] + 0.2, e[2]], 0.1); arm(Math.PI, 1.95, 0.55, 0.7, 0.2); }
+      else { e = arm(0.5, 1.15, 0.6, 1.1, 0.22); bloom([e[0], e[1] + 0.2, e[2]], 0.1); arm(2.7, 1.6, 0.55, 0.55, 0.2); arm(4.4, 0.9, 0.5, 0.5, 0.18); }
+      return hdRaw(P);
+    }
+    if (kind === 'mesq'){
+      [[0, 0.42, 0, 0.62], [0.5, 0.36, 0.25, 0.42], [-0.45, 0.4, -0.2, 0.44], [0.05, 0.62, -0.35, 0.4], [-0.1, 0.34, 0.5, 0.38]].forEach(function(q, n){ P.push(hdPart(hdBlob(q[3], q[0], q[1], q[2], 0.8, n * 1.9), [0.38, 0.42, 0.18], [0.66, 0.68, 0.36], q[1] - q[3], q[1] + q[3], 0.25)); });
+      return hdRaw(P);
+    }
+    if (kind === 'palm'){
+      var pt2 = [], tx, ty; for (i = 0; i <= 9; i++){ var u = i / 9; pt2.push([u * u * 0.75, u * 4.5, 0, 1 - u * 0.42 + (i % 2 ? 0.05 : -0.03)]); } tx = 0.75; ty = 4.5;
+      P.push(hdTube(pt2, 0.23, 0, { seg: 9, dark: [0.45, 0.33, 0.22], lite: [0.66, 0.5, 0.34], cap: false }));
+      for (k = 0; k < 3; k++){ g = new T.IcosahedronGeometry(0.16, 1); g.translate(tx + Math.cos(k * 2.1) * 0.2, ty - 0.12, Math.sin(k * 2.1) * 0.2); P.push(hdPart(g, [0.42, 0.26, 0.14])); }
+      for (k = 0; k < 11; k++){      /* fronds: a curving spine with leaves drooping from both sides */
+        var az = k / 11 * 6.283 + (k % 2) * 0.2, L = 2.3 + (k % 3) * 0.25, lift = k % 2 ? 0.75 : 0.35, F = { pos: [], nor: [], col: [], two: true }, prev = null, cs = Math.cos(az), sn = Math.sin(az);
+        for (i = 0; i <= 7; i++){ var w = i / 7, d = L * w, y = ty + lift * Math.sin(w * 2.2) * 1.1 - w * w * 1.45, wd = 0.5 * Math.sin(Math.min(1, w * 1.25 + 0.12) * Math.PI) + 0.03, dr = 0.22 + w * 0.2, cur = [[tx + cs * d - sn * wd, y - wd * dr * 2, sn * d + cs * wd], [tx + cs * d, y, sn * d], [tx + cs * d + sn * wd, y - wd * dr * 2, sn * d - cs * wd]], c = [0.08 + w * 0.14, 0.32 + w * 0.2, 0.08 + w * 0.02];
+          if (prev) [0, 1].forEach(function(z){ var A = prev[z], B = prev[z + 1], C = cur[z], D = cur[z + 1]; [[A, B, D], [A, D, C]].forEach(function(t){ t.forEach(function(v){ F.pos.push(v[0], v[1], v[2]); F.nor.push(cs * 0.2 + (z ? sn : -sn) * 0.35, 0.9, sn * 0.2 + (z ? -cs : cs) * 0.35); var sh = v === B || v === D ? (z ? 0.75 : 1.2) : (z ? 1.2 : 0.75); F.col.push(c[0] * sh, c[1] * sh, c[2] * sh); }); }); });
+          prev = cur; }
+        P.push(F);
+      }
+      return hdRaw(P);
+    }
+    if (kind === 'orange'){
+      P.push(hdPart(hdTrunk(1.6, 0.2, 0.15, 0.1), bark, [0.52, 0.38, 0.26], 0, 1.6));
+      [[0, 2.35, 0, 1.15], [0.65, 2.1, 0.3, 0.75], [-0.6, 2.15, -0.25, 0.78], [0.1, 2.9, -0.2, 0.75]].forEach(function(q, n){ P.push(hdPart(hdBlob(q[3], q[0], q[1], q[2], 0.92, n * 2.1), [0.1, 0.34, 0.12], [0.3, 0.6, 0.2], q[1] - q[3], q[1] + q[3], 0.2)); });
+      for (k = 0; k < 14; k++){ var a2 = k * 2.4, yy = 1.65 + (k % 7) * 0.24, rr = 1.22 - Math.abs(yy - 2.3) * 0.42; g = new T.IcosahedronGeometry(0.145, 1); g.translate(Math.cos(a2) * rr, yy, Math.sin(a2) * rr); P.push(hdPart(g, [0.95, 0.42, 0.04], [1, 0.66, 0.12], yy - 0.14, yy + 0.14)); }
+      return hdRaw(P);
+    }
+    if (kind === 'olive'){
+      P.push(hdPart(hdTrunk(1.7, 0.34, 0.2, 0.3), [0.44, 0.38, 0.32], [0.56, 0.5, 0.42], 0, 1.7));
+      [[0.2, 2.3, 0, 1.2], [1.1, 2.05, 0.35, 0.8], [-0.85, 2.1, -0.2, 0.85], [0.25, 2.8, -0.5, 0.85], [-0.2, 1.95, 0.85, 0.75]].forEach(function(q, n){ P.push(hdPart(hdBlob(q[3], q[0], q[1], q[2], 0.72, n * 1.7 + 3), [0.36, 0.44, 0.3], [0.62, 0.7, 0.5], q[1] - q[3], q[1] + q[3], 0.24)); });
+      return hdRaw(P);
+    }
+    if (kind === 'cypress'){
+      P.push(hdPart(hdTrunk(0.8, 0.17, 0.14), bark, [0.5, 0.36, 0.24], 0, 0.8));
+g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0.56, 3.1], [0.44, 4.1], [0.27, 5.1], [0.11, 5.9], [0.01, 6.4]].map(function(q){ return new T.Vector2(q[0], q[1]); }), 14);
+      var la = g.getAttribute('position'); for (i = 0; i < la.count; i++){ var ln = 1 + Math.sin(la.getY(i) * 3.4 + Math.atan2(la.getZ(i), la.getX(i)) * 3) * 0.08 + Math.sin(la.getY(i) * 7.1 + la.getX(i) * 6) * 0.05; la.setXYZ(i, la.getX(i) * ln, la.getY(i), la.getZ(i) * ln); } g.computeVertexNormals();
+      P.push(hdPart(g, [0.07, 0.25, 0.13], [0.22, 0.48, 0.22], 0.5, 6.2, 0.22));
+      return hdRaw(P);
+    }
+    /* the umbrella pine: a tall bare trunk and a wide flat top */
+    P.push(hdPart(hdTrunk(3.4, 0.24, 0.17, 0.25), [0.5, 0.32, 0.22], [0.62, 0.42, 0.28], 0, 3.4));
+    [[0.2, 3.9, 0, 1.5], [1.2, 3.75, 0.4, 0.95], [-0.95, 3.8, -0.35, 1.05], [0.3, 4.2, -0.7, 0.95], [0.1, 3.75, 0.95, 0.9]].forEach(function(q, n){ P.push(hdPart(hdBlob(q[3], q[0], q[1], q[2], 0.42, n * 2.3 + 1), [0.12, 0.32, 0.16], [0.34, 0.56, 0.26], q[1] - q[3] * 0.42, q[1] + q[3] * 0.42, 0.2)); });
+    return hdRaw(P);
+  }
   function hdTreeGeo(kind){
+    if (HD_WARM[kind]) return hdWarmGeo(kind);
     var T = HD.T, bark = [0.42, 0.3, 0.2], P = [], leaf, leafTop, i;
     var C = { oak: [[0.18, 0.42, 0.14], [0.45, 0.7, 0.26]], oak2: [[0.14, 0.36, 0.16], [0.36, 0.62, 0.22]], autumn: [[0.75, 0.32, 0.08], [1, 0.62, 0.2]], gold: [[0.7, 0.55, 0.12], [1, 0.85, 0.32]],
       blossom: [[0.85, 0.5, 0.65], [1, 0.82, 0.9]], lilac: [[0.48, 0.32, 0.78], [0.8, 0.66, 1]], birch: [[0.3, 0.52, 0.16], [0.62, 0.82, 0.3]] }[kind];
@@ -472,17 +572,21 @@
     if (o.zn === 'wood') return ['autumn', 'gold', 'autumn', 'birch', 'gold'][n % 5];
     if (o.zn === 'mega') return ['lilac', 'blossom', 'lilac'][n % 3];
     if (o.zn === 'forest') return ['oak', 'pine', 'oak2', 'oak', 'pine'][n % 5];
+    if (o.k === 'cactus') return n % 3 ? 'cactus' : 'cactus2';
+    if (HD_WARM[o.k]) return o.k;
+    if (IS.island === 'jungle') return ['palm', 'oak2', 'palm', 'oak', 'palm', 'oak2'][n % 6];
     var k = o.k != null ? o.k : (n * 7) % 9;
     if (IS.island === 'ice') return 'snowpine';
     return { 0: 'pine', 1: 'pine', 8: 'pine', 2: 'oak', 7: 'oak2', 3: 'birch', 4: 'blossom', 5: 'autumn', 6: 'oak' }[k] || 'oak';
   }
   function hdTreesInit(){
-    var T = HD.T, m = new T.MeshLambertMaterial({ vertexColors: true });
+    var T = HD.T, m = new T.MeshLambertMaterial({ vertexColors: true }), still3 = new T.MeshLambertMaterial({ vertexColors: true });
     HD.windT = HD.windT || { value: 0 };
-    m.onBeforeCompile = function(sh){ sh.uniforms.uTime = HD.windT; sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n float th = max(0.0, position.y - 2.2); vec4 twp = instanceMatrix * vec4(0.0,0.0,0.0,1.0); float tph = twp.x * 0.13 + twp.z * 0.11; transformed.x += sin(uTime * 0.9 + tph + position.y * 0.35) * th * 0.04; transformed.z += cos(uTime * 0.7 + tph * 1.3 + position.x * 0.5) * th * 0.035;'); };
-    HD.trees = { mesh: {}, cx: 1e9, cz: 1e9 };
-    HD_TREE_KINDS.forEach(function(k){ var im = new T.InstancedMesh(hdTreeGeo(k), m, 700); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; HD.sc.add(im); HD.trees.mesh[k] = im; });
+    m.onBeforeCompile = still3.onBeforeCompile = function(sh){ sh.uniforms.uTime = HD.windT; sh.uniforms.uSway = { value: this === still3 ? 0 : 1 }; sh.vertexShader = 'uniform float uTime; uniform float uSway; attribute float aFade; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vFade = min(aFade, smoothstep(1.6, 4.2, distance((instanceMatrix * vec4(position, 1.0)).xyz, cameraPosition))); float th = max(0.0, position.y - 2.2) * uSway; vec4 twp = instanceMatrix * vec4(0.0,0.0,0.0,1.0); float tph = twp.x * 0.13 + twp.z * 0.11; transformed.x += sin(uTime * 0.9 + tph + position.y * 0.35) * th * 0.04; transformed.z += cos(uTime * 0.7 + tph * 1.3 + position.x * 0.5) * th * 0.035;');
+      sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HD_DITHER.replace(/FADE/g, 'vFade')); };
+    HD.trees = { mesh: {}, fade: {}, cx: 1e9, cz: 1e9 };
+    HD_TREE_KINDS.forEach(function(k){ var tg = hdTreeGeo(k), nT = HD_WARM[k] ? 260 : 700; tg.setAttribute('aFade', new T.InstancedBufferAttribute(new Float32Array(nT).fill(1), 1)); var im = new T.InstancedMesh(tg, /^cactus|mesq/.test(k) ? still3 : m, nT); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; HD.sc.add(im); HD.trees.mesh[k] = im; });
   }
   function hdTrees(cx, cz){
     var Tr = HD.trees, T = HD.T, cnt = {}, R2 = 95 * 95, M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
@@ -492,21 +596,30 @@
     Tr.list = [];
     ISLE.decor().forEach(function(o, n){
       if (o.t !== 'pine' || (o.x - cx) * (o.x - cx) + (o.z - cz) * (o.z - cz) > R2 || roomClear(o.x, o.z)) return;
-      var k = hdTreeKind(o, n), im = Tr.mesh[k], s = (o.s || 1) * 0.95; if (cnt[k] >= 700) return;
+      var k = hdTreeKind(o, n), im = Tr.mesh[k], s = (o.s || 1) * 0.95; if (cnt[k] >= (HD_WARM[k] ? 260 : 700)) return;
       e.set(0, (n * 2.39) % 6.28, 0); q.setFromEuler(e); v.set(o.x, ISLE.groundAt(o.x, o.z) - 0.05, o.z); sc.set(s, s * (0.9 + (n % 5) * 0.06), s);
-      M4.compose(v, q, sc); Tr.list.push({ k: k, i: cnt[k], x: o.x, z: o.z, m: M4.clone(), hid: false }); im.setMatrixAt(cnt[k]++, M4);
+      var was = Tr.fade[n] == null ? 1 : Tr.fade[n];
+      M4.compose(v, q, sc); im.geometry.getAttribute('aFade').array[cnt[k]] = was; Tr.list.push({ k: k, i: cnt[k], n: n, x: o.x, z: o.z, y: v.y, s: s, f: was }); im.setMatrixAt(cnt[k]++, M4);
     });
-    HD_TREE_KINDS.forEach(function(k){ var im = Tr.mesh[k]; im.count = cnt[k]; im.instanceMatrix.needsUpdate = true; });
+    HD_TREE_KINDS.forEach(function(k){ var im = Tr.mesh[k]; im.count = cnt[k]; im.instanceMatrix.needsUpdate = true; im.geometry.getAttribute('aFade').needsUpdate = true; });
   }
-  /* Trees between the camera and the player shrink away, so the view is never blocked. */
+  /* A tree between the camera and a child fades so they can always be seen. The one you run into stays as it is – and stops you. */
   function hdTreeClear(){
-    var Tr = HD.trees, ex = IG.eye[0], ez = IG.eye[2], C = IS.cam, px = C.x, pz = C.z, dx = px - ex, dz = pz - ez, L2 = dx * dx + dz * dz || 1, zero = HD.zeroM || (HD.zeroM = new HD.T.Matrix4().makeScale(0.0001, 0.0001, 0.0001)), dirty = {};
+    var Tr = HD.trees, ex = IG.eye[0], ey = IG.eye[1], ez = IG.eye[2], dirty = {}, W = [], dt = Math.min(0.1, IS.ddt || 0.016), g = IS.g;
     if (!Tr || !Tr.list) return;
+    g.players.forEach(function(p){ if (p.local && !(p.dead > 0)) W.push([p.x, p.y + 0.9, p.z]); });
+    if (!W.length) W.push([IS.cam.x, IS.cam.y + 0.9, IS.cam.z]);
     Tr.list.forEach(function(t){
-      var ax = t.x - ex, az = t.z - ez, u = Math.max(0, Math.min(1, (ax * dx + az * dz) / L2)), qx = ex + dx * u - t.x, qz = ez + dz * u - t.z, hide = u > 0 && u < 1.05 && qx * qx + qz * qz < 6.5;
-      if (hide !== t.hid){ t.hid = hide; Tr.mesh[t.k].setMatrixAt(t.i, hide ? zero : t.m); dirty[t.k] = 1; }
+      var want = 1, j, dx, dz, L2, u, qx, qz, sy;
+      if (Math.abs(t.x - ex) < 26 && Math.abs(t.z - ez) < 26) for (j = 0; j < W.length; j++){
+        dx = W[j][0] - ex; dz = W[j][2] - ez; L2 = dx * dx + dz * dz || 1; u = ((t.x - ex) * dx + (t.z - ez) * dz) / L2;
+        if (u <= 0 || u > 1 - 0.35 / Math.sqrt(L2)) continue;      /* behind the camera, or level with the child and beyond */
+        qx = ex + dx * u - t.x; qz = ez + dz * u - t.z; sy = ey + (W[j][1] - ey) * u;
+        if (qx * qx + qz * qz < 4.4 * t.s * t.s && sy < t.y + 6.2 * t.s) want = 0.22;
+      }
+      if (t.f !== want){ t.f += (want - t.f) * Math.min(1, dt * 9); if (Math.abs(t.f - want) < 0.02) t.f = want; Tr.fade[t.n] = t.f; Tr.mesh[t.k].geometry.getAttribute('aFade').array[t.i] = t.f; dirty[t.k] = 1; }
     });
-    Object.keys(dirty).forEach(function(k){ Tr.mesh[k].instanceMatrix.needsUpdate = true; });
+    Object.keys(dirty).forEach(function(k){ Tr.mesh[k].geometry.getAttribute('aFade').needsUpdate = true; });
   }
   /* Cottages for the houses of questions: white walls, timber, a steep tiled roof in the house's colour and glowing windows. */
   function hdCottage(R){
@@ -611,6 +724,16 @@
     var m = new T.Mesh(g, mt); m.receiveShadow = true; HD.sc.add(m);
     HD.paths = { mesh: m, mask: mask };
   }
+  /* Another island: its own paths, cottages, trees and meadow, not the last island's. */
+  function hdIsleReset(){
+    if (!HD) return;
+    if (HD.paths){ HD.sc.remove(HD.paths.mesh); HD.paths.mesh.geometry.dispose(); HD.paths.mesh.material.dispose(); HD.paths = null; }
+    if (HD.cot) Object.keys(HD.cot).forEach(function(k){ HD.sc.remove(HD.cot[k]); HD.cot[k].traverse(function(o){ if (o.geometry) o.geometry.dispose(); }); });
+    HD.cot = null; HD.keep = null;
+    if (HD.trees){ HD_TREE_KINDS.forEach(function(k){ HD.trees.mesh[k].count = 0; }); HD.trees.cx = 1e9; HD.trees.list = []; HD.trees.fade = {}; }
+    if (HD.meadow){ HD.meadow.cx = 1e9; HD.meadow.solid = []; }
+    if (HD.life) HD.life.cx = 1e9;
+  }
   function hdOnPath(x, z){ return !!(HD.paths && HD.paths.mask[Math.round(x) + ',' + Math.round(z)]); }
   function hdNearPath(x, z){ if (!HD.paths) return false; for (var dx = -2; dx <= 2; dx++) for (var dz = -2; dz <= 2; dz++) if (HD.paths.mask[(Math.round(x) + dx) + ',' + (Math.round(z) + dz)]) return true; return false; }
   /* ---------- the meadow: long grass that sways and little flowers, scattered round the player ---------- */
@@ -619,11 +742,29 @@
     if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
     var Z = ISLE.zoneOf(x, z); if (Z && (Z.id === 'snow' || Z.id === 'zoo')) return false;                    /* no grass through the snow or on the zoo's paths */
     if (hdOnPath(x, z)) return false;
+    if (esWorld(IS.island) && Math.abs(x) < 126 && Math.abs(z) < 126){ var EP = ISLE.ES.pitch; if (ISLE.onRoad(x, z, 0.5) || ISLE.onRail(x, z, 1.2) || (Math.abs(x - EP.x) < EP.w / 2 + 0.6 && Math.abs(z - EP.z) < EP.d / 2 + 0.6)) return false; }      /* not on the roads, the railway or the football pitch */
     if (ISLE.onBridge(x, z) && x * x + z * z > 10000) return false;
     if (Math.abs(z) < 3.2 || (Math.abs(x) < 3.2 && z < 11) || x * x + z * z < 70) return false;     /* the paths and the square stay clear */
     return true;
   }
   var ZONE_GRASS = { mega: [0.78, 0.6, 1], forest: [0.3, 0.62, 0.28], wood: [0.78, 0.74, 0.32] };
+  /* Fading without see-through sorting: more and more pixels are left out. */
+  var HD_DITHER = ' if (FADE < 0.98 && FADE < fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;';
+  /* Big plants are solid, so they keep off anything the children need to get to. */
+  function hdPlantOk(x, z){
+    var K = HD.keep, i, q;
+    if (!K || HD.keepOf !== IS.rooms){
+      K = HD.keep = []; HD.keepOf = IS.rooms;
+      var add = function(a, b, r){ if (isFinite(a) && isFinite(b)) K.push([a, b, r]); };
+      (ISLE.GEMS || []).forEach(function(g){ add(g[0], g[1], 1.7); }); (ISLE.RINGS || []).forEach(function(r){ add(r.x, r.z, 6.6); add(r.x, r.z - 4, 6); });
+      (IS.g.rides || []).forEach(function(r){ add(r.x, r.z, 2.4); }); (ISLE.NPC_HOMES || []).forEach(function(n){ add(n[0], n[1], 1.8); }); (ISLE.TEACHERS || []).forEach(function(n){ add(n.x, n.z, 3); });
+      (ISLE.STANDS || []).forEach(function(s){ add(s.x, s.z + 1, 3.4); }); (ISLE.AREAS || []).forEach(function(a){ add(a.x, a.z, 4); }); (IS.chests || []).forEach(function(c){ add(c.x, c.z, 2.4); });
+      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
+      (ISLE.SPAWN || []).forEach(function(s){ add(s[0] != null ? s[0] : s.x, s[1] != null ? s[1] : s.z, 4); }); (ISLE.ISLE_PORTALS || ISLE.TELES || []).forEach(function(s){ add(s.x, s.z, 3); });
+    }
+    for (i = 0; i < K.length; i++){ q = K[i]; if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2] * q[2]) return false; }
+    return !ISLE.blockedAt(null, x, z, ISLE.groundAt(x, z));
+  }
   function hdMeadowInit(){
     var T = HD.T, G = 8000, F = 1200, g, m, i, pos = [], k, a, w, hgt;
     /* a clump: five thin blades leaning out a little */
@@ -653,8 +794,14 @@
     fm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(F * 3), 3); HD.sc.add(fm);
     /* bushes and ferns: soft round clumps in deep greens, like the picture */
     var bg = new T.IcosahedronGeometry(0.55, 1); bg.scale(1, 0.7, 1); bg.translate(0, 0.25, 0);
-    HD.heroAt = HD.heroAt || { value: new T.Vector3() };      /* plants duck out of the way of the camera, and part round the hero as they walk through */
-    var NEARK = function(mt, a, b, more){ mt.onBeforeCompile = function(sh){ if (more) more(sh); sh.uniforms.uHero = HD.heroAt; sh.vertexShader = 'uniform vec3 uHero;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 nwp = instanceMatrix * vec4(0.0,0.0,0.0,1.0); transformed *= smoothstep(' + a + ', ' + b + ', distance(nwp.xyz, cameraPosition)) * (0.22 + 0.78 * smoothstep(0.9, 2.8, distance(nwp.xz, uHero.xz)));'); }; return mt; };
+    /* plants stay exactly where they are (Adam, 24 Dec 2026: "things move when you run into them"): big ones are solid, little
+       ones you walk over. Right in front of the camera, or between it and the hero, they fade so the hero can always be seen. */
+    HD.heroAt = HD.heroAt || { value: new T.Vector3() };
+    var NEARK = function(mt, a, b){ mt.onBeforeCompile = function(sh){
+      sh.uniforms.uHero = HD.heroAt;
+      sh.vertexShader = 'uniform vec3 uHero; varying float vNear;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 nb = (instanceMatrix * vec4(0.0, 0.4, 0.0, 1.0)).xyz; vNear = smoothstep(' + a + ', ' + b + ', distance(nb, cameraPosition));\n' +
+        ' vec2 nd = uHero.xz - cameraPosition.xz, ne = nb.xz - cameraPosition.xz; float nl = max(dot(nd, nd), 0.01), nu = dot(ne, nd) / nl, nq = length(ne - nd * nu); vNear = min(vNear, 1.0 - 0.72 * (1.0 - smoothstep(0.55, 1.25, nq)) * smoothstep(0.0, 0.1, nu) * (1.0 - smoothstep(0.86, 0.94, nu)));');
+      sh.fragmentShader = 'varying float vNear;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + HD_DITHER.replace(/FADE/g, 'vNear')); }; return mt; };
     var bm = new T.InstancedMesh(bg, NEARK(new T.MeshLambertMaterial({ flatShading: false }), '2.4', '5.2'), 260); bm.frustumCulled = false; bm.count = 0; bm.castShadow = true; bm.receiveShadow = true;
     bm.instanceColor = new T.InstancedBufferAttribute(new Float32Array(260 * 3), 3); HD.sc.add(bm);
     /* ferns: arching fronds, like the ones along the path in the picture */
@@ -676,10 +823,11 @@
     var Md = HD.meadow, T = HD.T, R = 34, i, n = 0, f = 0, nb = 0, ns = 0, nf = 0, x, z, y, s, c, r, P = IS.pal, base = hdLin(P.top || [0.47, 0.76, 0.36]), M4 = HD.m4, q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc3 = new T.Vector3();
     var FL = [[1, 1, 0.96], [1, 1, 0.96], [1, 1, 0.96], [1, 0.5, 0.1], [1, 0.58, 0.14], [1, 0.82, 0.22], [1, 0.55, 0.7], [0.72, 0.6, 1]];
     if (Math.abs(cx - Md.cx) < 9 && Math.abs(cz - Md.cz) < 9) return;
-    Md.cx = cx; Md.cz = cz;
+    Md.cx = cx; Md.cz = cz; Md.solid = [];
     /* the same spots every time for the same place (a grid, nudged by a hash), so the grass doesn't jump about */
     function hsh(a, b){ var h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); }
-    var GK = HD.grassK == null ? 1 : HD.grassK;
+    var GK = HD.grassK == null ? 1 : HD.grassK, dry = txOn();
+    if (dry) GK *= 0.3;      /* Texas is a desert: dry tufts here and there, hardly any flowers, no ferns */
     for (x = Math.floor(cx - R); x < cx + R && n < Md.G; x += 0.7) for (z = Math.floor(cz - R); z < cz + R && n < Md.G; z += 0.7){
       var gx = Math.round(x / 0.7), gz = Math.round(z / 0.7), jx = gx * 0.7 + hsh(gx, gz) * 0.65, jz = gz * 0.7 + hsh(gz, gx) * 0.65;
       if ((jx - cx) * (jx - cx) + (jz - cz) * (jz - cz) > R * R) continue;
@@ -687,15 +835,17 @@
         var ss = 0.3 + hsh(gx, gz + 3) * 0.45, gy0 = ISLE.groundAt(jx, jz); e.set(0, hsh(gz, gx) * 6.28, 0); q.setFromEuler(e); v.set(jx, gy0 - 0.03, jz); sc3.set(ss * 1.3, ss * 0.4, ss); M4.compose(v, q, sc3); Md.stones.setMatrixAt(ns, M4);
         var sv = 0.4 + hsh(gx * 3, gz) * 0.22; Md.stones.instanceColor.setXYZ(ns, sv * sv * 0.92, sv * sv * 0.98, sv * sv * 1.12); ns++; }
       if (!hdGrassOk(jx, jz)) continue;
-      if (nf < 400 && hsh(gx * 7 + 2, gz * 5 - 1) > (hdNearPath(jx, jz) ? 0.9 : 0.987)){ var fs = 0.5 + hsh(gx, gz * 2) * 0.55; e.set(0, hsh(gx + 5, gz) * 6.28, 0); q.setFromEuler(e); v.set(jx, ISLE.groundAt(jx, jz), jz); sc3.set(fs, fs, fs); M4.compose(v, q, sc3); Md.fern.setMatrixAt(nf, M4); var fz2 = ISLE.zoneOf(jx, jz), fcl = fz2 && fz2.id === 'wood' ? [0.75, 0.42, 0.12] : [0.16, 0.42, 0.12]; Md.fern.instanceColor.setXYZ(nf, fcl[0], fcl[1], fcl[2]); nf++; }
+      var fv = hsh(gx * 7 + 2, gz * 5 - 1), fnear = fv > 0.9 && hdNearPath(jx, jz), fbig = fv > (fnear ? 0.984 : 0.9955) && hdPlantOk(jx, jz);
+      if (!dry && nf < 400 && (fbig || (fv > (fnear ? 0.9 : 0.987)))){ var fs = fbig ? 0.92 + hsh(gx, gz * 2) * 0.42 : 0.3 + hsh(gx, gz * 2) * 0.22; if (fbig) Md.solid.push({ x: jx, z: jz, r: 0.4 * fs, y: ISLE.groundAt(jx, jz), h: 0.72 * fs });      /* big ferns stop you, little ones you walk over */
+        e.set(0, hsh(gx + 5, gz) * 6.28, 0); q.setFromEuler(e); v.set(jx, ISLE.groundAt(jx, jz), jz); sc3.set(fs, fs, fs); M4.compose(v, q, sc3); Md.fern.setMatrixAt(nf, M4); var fz2 = ISLE.zoneOf(jx, jz), fcl = fz2 && fz2.id === 'wood' ? [0.75, 0.42, 0.12] : [0.16, 0.42, 0.12]; Md.fern.instanceColor.setXYZ(nf, fcl[0], fcl[1], fcl[2]); nf++; }
       if (GK < 1 && hsh(gx * 3 + 1, gz * 7 + 2) > GK) continue;      /* fewer blades on older iPads */
       y = ISLE.groundAt(jx, jz); r = hsh(gx + 3, gz - 7); s = 0.8 + r * 0.9;
       e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y - 0.02, jz); sc3.set(s, s * (0.7 + hsh(gx, gz + 9) * 0.7), s);
       M4.compose(v, q, sc3); Md.grass.setMatrixAt(n, M4);
       var zn = ISLE.zoneOf(jx, jz), bc = zn ? hdLin(ZONE_GRASS[zn.id]) : base;
       c = 0.5 + r * 0.35; Md.grass.instanceColor.setXYZ(n, bc[0] * c * 0.95, bc[1] * c * 1.05, bc[2] * c * 0.7); n++;
-      if (nb < 260 && hsh(gx * 5 - 3, gz * 2 + 7) > 0.985){ var bs = 0.7 + r * 0.9; e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y, jz); sc3.set(bs, bs * (0.8 + r * 0.4), bs); M4.compose(v, q, sc3); Md.bush.setMatrixAt(nb, M4); Md.bush.instanceColor.setXYZ(nb, bc[0] * 0.35, bc[1] * 0.45, bc[2] * 0.25); nb++; }
-      if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > 0.74){ var fc = FL[Math.floor(hsh(Math.floor(gx / 6) * 3 + 1, Math.floor(gz / 6)) * 3 + hsh(gx, gz * 5) * (FL.length - 3)) % FL.length], fsz = 0.85 + hsh(gx * 5, gz * 3) * 0.9; v.set(jx + 0.25, y, jz - 0.2); sc3.set(fsz, fsz * (0.8 + r * 0.6), fsz); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
+      if (nb < 260 && hsh(gx * 5 - 3, gz * 2 + 7) > 0.985 && hdPlantOk(jx, jz)){ var bs = 0.85 + r * 0.8; Md.solid.push({ x: jx, z: jz, r: 0.47 * bs, y: y, h: 0.62 * bs }); e.set(0, r * 6.28, 0); q.setFromEuler(e); v.set(jx, y, jz); sc3.set(bs, bs * (0.8 + r * 0.4), bs); M4.compose(v, q, sc3); Md.bush.setMatrixAt(nb, M4); Md.bush.instanceColor.setXYZ(nb, bc[0] * 0.35, bc[1] * 0.45, bc[2] * 0.25); nb++; }
+      if (f < Md.F && hsh(gx * 2 + 1, gz * 3 - 2) > (dry ? 0.9 : 0.74)){ var fc = FL[Math.floor(hsh(Math.floor(gx / 6) * 3 + 1, Math.floor(gz / 6)) * 3 + hsh(gx, gz * 5) * (FL.length - 3)) % FL.length], fsz = 0.85 + hsh(gx * 5, gz * 3) * 0.9; v.set(jx + 0.25, y, jz - 0.2); sc3.set(fsz, fsz * (0.8 + r * 0.6), fsz); M4.compose(v, q, sc3); Md.flowers.setMatrixAt(f, M4); Md.flowers.instanceColor.setXYZ(f, fc[0], fc[1], fc[2]); f++; }
     }
     Md.grass.count = n; Md.grass.instanceMatrix.needsUpdate = true; Md.grass.instanceColor.needsUpdate = true;
     Md.fern.count = nf; Md.fern.instanceMatrix.needsUpdate = true; Md.fern.instanceColor.needsUpdate = true;
@@ -703,9 +853,9 @@
     Md.bush.count = nb; Md.bush.instanceMatrix.needsUpdate = true; Md.bush.instanceColor.needsUpdate = true;
     Md.flowers.count = f; Md.flowers.instanceMatrix.needsUpdate = true; Md.flowers.instanceColor.needsUpdate = true;
   }
-  function hdModel(name, x, y, z, yaw, s, anim, t, pose, acc, sp){
+  function hdModel(name, x, y, z, yaw, s, anim, t, pose, acc, sp, tr){
     if (!HD || !HD_MODELS[name]) return false;
-    var L = HDM.list[HDM.n] || (HDM.list[HDM.n] = {}); L.name = name; L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; L.s = s || 1; L.anim = anim || ''; L.t = t || 0; L.pose = pose || null; L.acc = acc || null; L.sp = sp || 0; L.o = null; HDM.n++;
+    var L = HDM.list[HDM.n] || (HDM.list[HDM.n] = {}); L.name = name; L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; L.s = s || 1; L.anim = anim || ''; L.t = t || 0; L.pose = pose || null; L.acc = acc || null; L.sp = sp || 0; L.tr = tr || null; L.o = null; HDM.n++;
     return true;
   }
   /* ---------- riding poses: a little two-bone reach for each arm and leg, worked out in the world so it suits every hero ---------- */
@@ -786,6 +936,22 @@
       S.soleL = B.LowerLegL.worldToLocal(B.FootL.getWorldPosition(new T.Vector3())); S.soleR = B.LowerLegR.worldToLocal(B.FootR.getWorldPosition(new T.Vector3()));      /* the sole, as a point on the shin */
     }
     D = S.dims; L = D.leg * 0.95;
+    if (P.k === 'tuck'){
+      /* a somersault: chin in, back curled, knees up to the chest and arms round them; it opens out again for the landing */
+      u = P.u;
+      K.q.setFromAxisAngle(K.rt, 0.42 * u); hdWorldRot(B.Abdomen, K.q); K.q.setFromAxisAngle(K.rt, 0.3 * u); hdWorldRot(B.Torso, K.q); K.q.setFromAxisAngle(K.rt, 0.35 * u); hdWorldRot(B.Neck, K.q);
+      lean = 1 - u;
+      K.pl.copy(K.fw).addScaledVector(K.rt, side * 0.25).y = 1.1;
+      hdReach(B.UpperLegL, B.LowerLegL, B.FootL, W(K.tg, side * 0.085, D.legTop - 0.4 * lean - 0.13 * u, 0.02 * lean + 0.13 * u), K.pl, S.soleL);
+      K.pl.copy(K.fw).addScaledVector(K.rt, -side * 0.25).y = 1.1;
+      hdReach(B.UpperLegR, B.LowerLegR, B.FootR, W(K.tg, -side * 0.085, D.legTop - 0.4 * lean - 0.13 * u, 0.02 * lean + 0.13 * u), K.pl, S.soleR);
+      tz = P.back ? 0.1 : 0.3;      /* arms: thrown up to start and finish, wrapped round the shins in the middle */
+      K.pl.set(0, -0.6, 0).addScaledVector(K.rt, side).addScaledVector(K.fw, -0.2);
+      hdReach(B.UpperArmL, B.LowerArmL, B.FistL, W(K.tg, side * (0.3 * lean + 0.15 * u), 1.15 * lean + (D.legTop + 0.06) * u, tz * lean + 0.33 * u), K.pl);
+      K.pl.set(0, -0.6, 0).addScaledVector(K.rt, -side).addScaledVector(K.fw, -0.2);
+      hdReach(B.UpperArmR, B.LowerArmR, B.FistR, W(K.tg, -side * (0.3 * lean + 0.15 * u), 1.15 * lean + (D.legTop + 0.06) * u, tz * lean + 0.33 * u), K.pl);
+      return;
+    }
     if (P.k === 'board'){
       /* surfing: side-on to the board with soft knees, arms out for balance, looking where they are going */
       var fr = B.UpperArmL.getWorldPosition(K.a).sub(o.position).dot(K.fw) > 0 ? 1 : -1, wob = Math.sin(P.t * 2.3) * 0.035, bend = 0.06 + Math.min(0.05, P.sp * 0.004), hy = o.rotation.y, shY;
@@ -989,7 +1155,7 @@
       if (!M.ready) continue;
       o = M.free.shift();      /* the same copy for the same character each frame (first in, first out) */
       if (!o){ o = window.HD3.SkeletonUtils.clone(M.scene); o.userData.mixer = M.clips.length ? new T.AnimationMixer(o) : null; try { hdAnchors(o, M, D); } catch (e) { o.userData.anch = {}; } HD.sc.add(o); }
-      o.visible = true; o.position.set(L.x, L.y + (D.y || 0) + (M.y0 || 0), L.z); o.rotation.set(0, L.yaw + (D.yaw || 0), 0); o.scale.setScalar(L.s * (D.scale || 1) * (M.base || 1));
+      o.visible = true; o.position.set(L.x, L.y + (D.y || 0) + (M.y0 || 0), L.z); o.rotation.order = 'YXZ'; o.rotation.set(0, L.yaw + (D.yaw || 0), 0); o.scale.setScalar(L.s * (D.scale || 1) * (M.base || 1));
       if (o.userData.base && !(L.pose && L.pose.k !== 'pram')) hdPoseClear(o);      /* off the bike: back to the clean stance before the next move plays */
       if (o.userData.fist && !(L.pose && L.pose.k === 'pram')){ var FB = o.userData.bones; if (FB && FB.FistL){ FB.FistL.quaternion.copy(o.userData.fist[0]); FB.FistR.quaternion.copy(o.userData.fist[1]); } o.userData.fist = null; }      /* let go of the pram: hands back as they were */
       if (o.userData.mixer && L.anim){ var clip = T.AnimationClip.findByName(M.clips, L.anim) || M.clips[0]; if (o.userData.clip !== clip){ o.userData.mixer.stopAllAction(); o.userData.mixer.clipAction(clip).play(); o.userData.clip = clip; } o.userData.mixer.setTime(L.t); }
@@ -1004,6 +1170,12 @@
         if (L.pose.k === 'mount'){ L.pose.mo = null; for (j = 0; j < HDM.n; j++){ R = HDM.list[j]; if (R.o && R.name === 'mount:' + L.pose.kind && Math.abs(R.x - L.pose.x) + Math.abs(R.z - L.pose.z) < 0.02){ L.pose.mo = R.o; break; } } }
         try { hdRidePose(o, L.pose); } catch (e) { L.pose = null; }
       }
+      if (L.tr){      /* a trick: tip the whole body (over, or to the side) round a point up its middle, after it has been turned to face its way */
+        var ta = L.tr.rx || 0, th = (L.tr.h || 0) * L.s, tyw = L.yaw + (D.yaw || 0);
+        o.rotation.set(ta, tyw, L.tr.rz || 0);
+        if (ta && th){ o.position.x -= th * Math.sin(ta) * Math.sin(tyw); o.position.y += th * (1 - Math.cos(ta)); o.position.z -= th * Math.sin(ta) * Math.cos(tyw); }
+        o.updateMatrixWorld(true);
+      }
       if (L.acc || (o.userData.anch && o.userData.anch.list)) hdAccTick(o, L);
     }
   }
@@ -1012,7 +1184,7 @@
     var T = HD.T, C = IS.cam, w = IG.cw, h = IG.ch, i, k, o, im, gm, c, a, gl, n, P = IS.pal;
     if (HD.w !== w || HD.h !== h){ HD.r.setSize(w, h, false); HD.w = w; HD.h = h; }
     HD.cam.aspect = w / h; HD.cam.fov = IFOV * 180 / Math.PI; HD.cam.position.set(IG.eye[0], IG.eye[1], IG.eye[2]); HD.cam.lookAt(C.x, C.y + (IS.lookUp != null ? IS.lookUp : NEW3D ? 1.7 : 1), C.z); HD.cam.updateProjectionMatrix();
-    if (NEW3D){ hdLook(); HD.sc.fog.near = 45; HD.sc.fog.far = 170; if (!HD.paths && IS.rooms) hdPathsInit(); if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; if (HD.heroAt) HD.heroAt.value.set(C.x, C.y, C.z); hdMeadow(C.x, C.z); if (hdOwnTrees()){ if (!HD.trees) hdTreesInit(); hdTrees(C.x, C.z); hdTreeClear(); } hdCottages(C.x, C.z); if (!/nolife/.test(location.search)){ if (!HD.far) hdFarInit(); if (!HD.life) hdLifeInit(); hdLife(C.x, C.z); } if (HD.land && !HD.land.material.userData.painted){ HD.land.material.userData.painted = true; hdGroundPaint(HD.land.material); } }      /* soft mist and the meadow round the player */
+    if (NEW3D){ hdLook(); HD.sc.fog.near = 45; HD.sc.fog.far = 170; if (!HD.paths && IS.rooms) hdPathsInit(); if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; HD.heroAt.value.set(C.x, C.y, C.z); hdMeadow(C.x, C.z); if (hdOwnTrees()){ if (!HD.trees) hdTreesInit(); hdTrees(C.x, C.z); hdTreeClear(); } hdCottages(C.x, C.z); if (!/nolife/.test(location.search)){ if (!HD.far) hdFarInit(); if (!HD.life) hdLifeInit(); hdLife(C.x, C.z); } if (HD.land && !HD.land.material.userData.painted){ HD.land.material.userData.painted = true; hdGroundPaint(HD.land.material); } }      /* soft mist and the meadow round the player */
     else { HD.sc.fog.near = C.d + 40; HD.sc.fog.far = C.d + 170; }
     HD.sun.position.set(C.x + HD.sunDir.x * 90, C.y + HD.sunDir.y * 90, C.z + HD.sunDir.z * 90); HD.sun.target.position.set(C.x, C.y, C.z); HD.sun.target.updateMatrixWorld();
     var cnt = [0, 0, 0, 0, 0], gcnt = [0, 0, 0, 0, 0];
@@ -1035,6 +1207,7 @@
     if (IG.atlasDirty){ Lb.tex.needsUpdate = true; IG.atlasDirty = false; }
     if (HD.sea && HD.sea.material.uniforms){ var SU = HD.sea.material.uniforms; SU.uT.value = IS.t; SU.uSunDir.value.copy(HD.sunDir); }
     if (HD.sky){ HD.sky.position.copy(HD.cam.position); HD.sky.material.uniforms.uTime.value = IS.t; }
+    hdBanner();
     hdModels();
     hdRender();
     hdGovern();

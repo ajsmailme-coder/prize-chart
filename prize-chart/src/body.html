@@ -122,6 +122,43 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 #isle canvas.imap{border-radius:50%;width:118px;height:118px;border:4px solid #3fd8cf;box-shadow:0 0 0 3px rgba(255,255,255,.7),0 3px 12px rgba(10,26,92,.3)}
 #isle .iport{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-6px 4px -6px -8px;border-radius:50%;background:#fff;border:3px solid #3fd8cf;font-size:22px}
 .istick[data-float]:not([data-on]){left:22px !important;top:auto !important;bottom:26px;opacity:.42;border-color:#3fd8cf}
+/* ---------- the big map (Adam, 24 Dec 2026): tap the round map, tap a place, and you're there ---------- */
+#isle canvas.imap{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#isle.mapping .ihud{opacity:0;pointer-events:none}
+#isle.mapping .ihud *{pointer-events:none !important}
+.ibm{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(8,22,74,.78);color:#fff;font-family:var(--display);pointer-events:auto;animation:ibmin .22s ease-out}
+@keyframes ibmin{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+.ibm button{font-family:var(--display);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ibmh{flex:none;display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:980px}
+.ibmt{flex:0 1 auto;min-height:46px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:clamp(15px,2.2vw,20px);white-space:nowrap}
+.ibmt[aria-pressed="true"]{background:#FFC83D;color:#0A1A5C}
+.ibmx{flex:none;margin-left:auto;width:46px;height:46px;border:0;border-radius:15px;background:#fff;color:#0A1A5C;font-weight:900;font-size:26px;line-height:1}
+.ibmm{display:flex;gap:12px;align-items:stretch;justify-content:center;width:100%;max-width:1100px;min-height:0}
+.ibmm.tall{flex-direction:column;align-items:center;justify-content:flex-start;flex:1 1 0}
+.ibmb{position:relative;flex:none;border-radius:26px;overflow:hidden;box-shadow:0 0 0 5px #3fd8cf,0 0 0 9px rgba(255,255,255,.75),0 14px 34px rgba(0,0,0,.45);background:#3399e6}
+.ibmb canvas{display:block;width:100%;height:100%}
+.ibmp{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;border:3px solid #fff;border-radius:50%;background:rgba(255,255,255,.93);line-height:1;box-shadow:0 3px 9px rgba(10,26,92,.45);transition:transform .12s}
+.ibmp span{line-height:1}
+.ibmp:active{transform:scale(1.18)}
+.ibmp small{position:absolute;top:calc(100% - 5px);left:50%;transform:translateX(-50%);padding:2px 8px 1px;border-radius:999px;background:#0A1A5C;color:#fff;font:800 11.5px/1.25 var(--display);white-space:nowrap;pointer-events:none}
+.ibmp.ho{border-width:2px}
+.ibmp.fr{background:#FFE58A;border-color:#2348FF;z-index:3}
+.ibme{position:absolute;z-index:4;width:38px;height:38px;margin:-19px 0 0 -19px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:4px solid #2348FF;font-size:20px;line-height:1;pointer-events:none;box-shadow:0 3px 10px rgba(10,26,92,.5)}
+.ibme i{position:absolute;inset:-4px;border-radius:50%;border:4px solid #2348FF;animation:ibmepulse 1.5s ease-out infinite}
+@keyframes ibmepulse{from{transform:scale(1);opacity:.9}to{transform:scale(2.1);opacity:0}}
+.ibml{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));grid-auto-rows:min-content;gap:8px;align-content:start;padding:2px}
+.ibmm.tall .ibml{width:100%}
+.ibmc{display:flex;align-items:center;gap:9px;min-height:50px;padding:5px 12px;border:0;border-radius:16px;background:rgba(255,255,255,.95);color:#0A1A5C;text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.ibmc span{font-size:25px;line-height:1}.ibmc b{font-weight:800;font-size:clamp(14px,1.8vw,17px);line-height:1.15}
+.ibmc:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.ibmc.fr{background:#FFE58A}
+.ibmi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;width:min(100%,760px)}
+.ibmw{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px 13px;border:0;border-radius:22px;background:#fff;color:#0A1A5C;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.ibmw .ibmwi{font-size:46px;line-height:1}.ibmw b{font-weight:900;font-size:20px}.ibmw small{padding:4px 12px 3px;border-radius:999px;background:#2348FF;color:#fff;font:800 14px/1.2 var(--display)}
+.ibmw[data-why="1"] small{background:#E6E9F5;color:#556}
+.ibmw:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+@media (max-width:520px){.ibmt{padding:0 11px;font-size:14px;min-height:42px}.ibml{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:7px}.ibmc{min-height:44px;padding:3px 9px}.ibmi{grid-template-columns:repeat(2,1fr)}.ibmw .ibmwi{font-size:36px}.ibmw b{font-size:16px}}
+@media (max-height:460px){.ibm{gap:6px}.ibmt{min-height:36px}.ibmx{width:38px;height:38px}.ibmi{grid-template-columns:repeat(5,1fr)}}
 /* no iPad "Copy / Select" box from long presses or double taps in the game */
 #isle, #isle *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #isle input, #isle textarea{-webkit-user-select:text;user-select:text}

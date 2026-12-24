@@ -196,6 +196,7 @@
     ES_LIVE.donkey = { x: ES.windmills.x + 10, z: ES.windmills.z + 10, t: 0, tx: 0, tz: 0, walk: 0, yaw: 0 };
   }
   function wander(o, cx, cz, rad, sp, dt, avoid){
+    if (kidBy(o.x, o.z, 2)){ o.moving = false; return; }      /* they stop for a child, so there's time to say hello */
     o.t -= dt;
     if (o.t <= 0){ o.tx = cx + (Math.random() - 0.5) * 2 * rad; o.tz = cz + (Math.random() - 0.5) * 2 * rad; o.t = 3 + Math.random() * 5; if (avoid && avoid(o.tx, o.tz)){ o.tx = o.x; o.tz = o.z; } }
     var dx = o.tx - o.x, dz = o.tz - o.z, d = Math.hypot(dx, dz);
@@ -222,7 +223,9 @@
     moveOn(L.cars, 6); moveOn(L.bikes, 3.5);
     /* the train: out of the west tunnel, stops at the station, into the east tunnel, then round again */
     var T = L.train, len = ES.rail.x1 - ES.rail.x0 + 40;
-    if (T.st === 'run'){ var front = ES.rail.x0 + T.s, wantV = 16; if (front > ES.station.x + 10 && front < ES.station.x + 24 && !T.stopped) wantV = Math.max(1.5, (ES.station.x + 24 - front) * 0.9);
+    if (T.st === 'run'){ var front = ES.rail.x0 + T.s, wantV = 16, onLine = kids.some(function(p){ return Math.abs(p.z - ES.rail.z) < 2.4 && p.x > front - 1 && p.x < front + 30; });
+      if (onLine && t - (T.toot || -9) > 3){ T.toot = t; isleSfx('', [[330, 330, 0.5, 'sawtooth', 0.045], [415, 415, 0.5, 'sawtooth', 0.04], [330, 330, 0.7, 'sawtooth', 0.045, 0.6], [415, 415, 0.7, 'sawtooth', 0.04, 0.6]]); isleToast('🚂 Toot toot! Off the track!', 2); }
+      if (onLine) wantV = 0; if (front > ES.station.x + 10 && front < ES.station.x + 24 && !T.stopped) wantV = Math.max(1.5, (ES.station.x + 24 - front) * 0.9);
       T.v = (T.v || 0) + (wantV - (T.v || 0)) * Math.min(1, dt * 1.2); T.s += T.v * dt;
       if (!T.stopped && front >= ES.station.x + 23.5){ T.st = 'stop'; T.wait = 9; T.stopped = true; L.station.forEach(function(q, i){ if (i % 2 === 0) q.on = false; }); if (Math.abs(IS.g.players[0].x - ES.station.x) < 40 && Math.abs(IS.g.players[0].z - ES.station.z) < 40) isleSfx('', [[660, 660, 0.25, 'sine', 0.05], [550, 550, 0.35, 'sine', 0.05, 0.3]]); }
       if (T.s > len){ T.s = -30; T.stopped = false; L.station.forEach(function(q){ q.on = true; }); } }
@@ -247,6 +250,30 @@
     L.sails += dt * 0.6;
     if (txOn()) texasStep(L, dt);
     L.vb.t += dt;
+  }
+  /* What stops you in España and Texas: cars, bikes, the train, and everyone out and about. */
+  function spainSolids(dot, box){
+    var L = ES_LIVE, ES = ISLE.ES, tx = txOn(), T, i, n, st, front, x, gy = ISLE.groundAt;
+    if (!L) return;
+    L.cars.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); box(at.x, at.z, at.yaw, tx ? 1.08 : 0.88, tx ? 2.55 : 1.9, 1, tx ? 2 : 1.4, 'car'); });
+    L.bikes.forEach(function(c){ var at = routeAt(L.routes[c.route], c.s); box(at.x, at.z, at.yaw, 0.28, 0.8, 1, 1.8, 'person'); });
+    T = L.train; front = ES.rail.x0 + T.s; n = tx ? 7 : 4; st = tx ? 7.4 : 8.4;
+    for (i = 0; i < n; i++){ x = front - 4 - i * st; if (x < ES.rail.x0 - 2 || x > ES.rail.x1 + 2) continue; box(x, ES.rail.z, Math.PI / 2, 1.35, st / 2, 1, 3, 'train'); }
+    L.walkers.forEach(function(w){ var y = surfY(w.x, w.z, 1); dot(w.x, w.z, 0.36, y, 1.8, 'person'); if (w.dog) dot(w.x + w.dir * 1.2, w.z + 0.6, 0.28, y, 0.7, 'pet'); });
+    if (kidBy(ES.station.x, ES.station.z, 24)) L.station.forEach(function(q){ if (q.on) dot(q.x, q.z, 0.36, gy(q.x, q.z) + 0.5, 1.8, 'person'); });
+    L.shoppers.forEach(function(o){ dot(o.x, o.z, 0.36, 1, 1.8, 'person'); });
+    L.goats.forEach(function(o){ dot(o.x, o.z, tx ? 0.7 : 0.42, gy(o.x, o.z), tx ? 1.6 : 0.9, 'animal'); });
+    L.bulls.forEach(function(o){ dot(o.x, o.z, 0.75, gy(o.x, o.z), 1.5, 'animal'); });
+    L.flamingos.forEach(function(o){ dot(o.x, o.z, 0.25, Math.max(0, gy(o.x, o.z)), 1.4, 'animal'); });
+    L.dogs.forEach(function(o){ dot(o.x, o.z, 0.32, gy(o.x, o.z), 0.8, 'pet'); });
+    L.cats.forEach(function(o){ dot(o.x, o.z, 0.26, gy(o.x, o.z), 0.6, 'pet'); });
+    [-1, 1].forEach(function(q){ dot(-50 + Math.sin(IS.t + q) * 1.5, 98 + q * 3.2, 0.36, 0.4, 1.8, 'person'); });      /* beach volleyball */
+    (L.weeds || []).forEach(function(w){ dot(w.x, w.z, 0.5, gy(w.x, w.z), 1.2, 'plant'); });
+    dot(L.donkey.x, L.donkey.z, 0.6, gy(L.donkey.x, L.donkey.z), 1.4, 'animal');
+    if (!tx) L.kids.forEach(function(k){ dot(k.x, k.z, 0.28, 1, 1.3, 'person'); });
+    var sy = gy(ES.stage.x, ES.stage.z) + 0.6;
+    if (tx){ [-3, -1.5, 0, 1.5].forEach(function(dx){ dot(ES.stage.x + dx, ES.stage.z - 1.4, 0.36, sy, 1.8, 'person'); }); dot(ES.stage.x + 3.2, ES.stage.z - 1.8, 0.4, sy, 1.8, 'person'); if (L.rider) dot(ES.pitch.x + Math.cos(L.rider.a) * 8, ES.pitch.z + Math.sin(L.rider.a) * 5, 0.8, 1, 2.6, 'animal'); }
+    else { dot(ES.stage.x - 1.5, ES.stage.z - 2.4, 0.6, sy, 1.8, 'person'); dot(ES.stage.x + 2, ES.stage.z - 2.2, 0.4, sy, 1.8, 'person'); }
   }
   /* A grown-up (or a child, smaller) in the street: legs, body, arms, head, hair and maybe a hat. */
   function esPerson(x, y, z, yaw, P, walk, pose, sc){

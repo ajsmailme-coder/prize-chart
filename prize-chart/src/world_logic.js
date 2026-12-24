@@ -182,7 +182,7 @@
       moveAll(OAKS, BASE.oaks); moveAll(GOLD, BASE.gold); moveAll(PLOTS, BASE.plots); moveAll(NPC_HOMES, BASE.homes); moveAll(GEMS, BASE.gems);
       moveAll(HILLS, L.hills); moveAll(PONDS, L.ponds); moveAll(ICE, BASE.ice.concat(L.ice));
       if (SPAIN && L.groups){ var gm = L.groups.mine; MINE.z += gm[1]; FORGE.z += gm[1]; GOLD.forEach(function(q){ q[1] += gm[1]; }); RIVER.x = L.groups.river[0]; RIVER.z = L.groups.river[1]; }
-      HGT = null; DECOR = null; SOLID = null;
+      HGT = null; DECOR = null; setWalls(null, null);
       RIDES.forEach(function(rd, i){ if (rd.k === 'boat'){ rd.x = BASE.rides[i].x; rd.z = BASE.rides[i].z; toWater(rd); } });
       if (SPAIN){ GEMS.forEach(nudge); NPC_HOMES.forEach(nudge); RIDES.forEach(function(rd){ var q = nudge([rd.x, rd.z]); rd.x = q[0]; rd.z = q[1]; }); }
       return ISL;
@@ -271,12 +271,25 @@
       [[-6, -60], [6, -60], [-18, -66], [18, -66]].forEach(function(q){ out.push({ t: 'lamp', x: q[0], z: q[1], s: 1 }); });
     }
     /* The things you cannot walk through, as boxes: [x0, x1, z0, z1, y0, y1]. */
+    /* setWalls: the game tells the rules about what it builds itself – the houses, the castle, fences, treasure chests (add: more
+       boxes) – and about trees it leaves out to make room for them (skip), so nothing is invisible and nothing can be walked through. */
+    var WALL_SKIP = null, WALL_ADD = [], SG = null, CACTI = null;
+    function setWalls(skip, add){ WALL_SKIP = skip || null; WALL_ADD = add || []; SOLID = null; SG = null; CACTI = null; }
+    function gridSolids(){
+      var S = solids(), i, b, a, c, k;
+      SG = {};
+      for (i = 0; i < S.length; i++){ b = S[i]; for (a = Math.floor(b[0] / 8); a <= Math.floor(b[1] / 8); a++) for (c = Math.floor(b[2] / 8); c <= Math.floor(b[3] / 8); c++){ k = a * 1000 + c; (SG[k] || (SG[k] = [])).push(b); } }
+      return SG;
+    }
     function solids(){
       if (SOLID) return SOLID;
+      SG = null; CACTI = null;
       SOLID = [[TREE.x - 1.5, TREE.x + 1.5, TREE.z - 1.5, TREE.z + 1.5, 0, 9]];
+      WALL_ADD.forEach(function(b){ SOLID.push(b); });
       HILL.steps.forEach(function(s){ SOLID.push([HILL.x - 1, HILL.x + 1, s[0] - 0.5, s[0] + 0.5, s[1], s[1] + 0.5]); });
       decor().forEach(function(o){
         var y = groundAt(o.x, o.z);
+        if (WALL_SKIP && WALL_SKIP(o)) return;
         if (o.t === 'step'){ SOLID.push([o.x - o.s / 2, o.x + o.s / 2, o.z - o.s / 2, o.z + o.s / 2, y, y + o.h]); return; }
         if (o.t === 'library'){ SOLID.push([o.x - 7, o.x + 7, o.z - 3.5, o.z + 3.5, y, y + 7]); return; }
         if (o.t === 'wall'){ SOLID.push([o.x - 8, o.x + 8, o.z - 0.4, o.z + 0.4, y, y + 4]); return; }
@@ -300,6 +313,7 @@
         if (o.t === 'paella'){ SOLID.push([o.x - 1.3, o.x + 1.3, o.z - 1.3, o.z + 1.3, y, y + 0.9]); return; }
         if (o.t === 'sunshade' || o.t === 'net' || o.t === 'pitch' || o.t === 'bench') return;
         if (o.t === 'flag'){ SOLID.push([o.x - 0.2, o.x + 0.2, o.z - 0.2, o.z + 0.2, y, y + 7]); return; }
+        if (o.k === 'mesq'){ SOLID.push([o.x - 0.7 * o.s, o.x + 0.7 * o.s, o.z - 0.7 * o.s, o.z + 0.7 * o.s, y, y + 0.95 * o.s]); return; }      /* a desert bush is low: you can jump over it */
         var w = o.t === 'pine' ? 0.5 * o.s : o.t === 'bush' ? 0.5 * o.s : o.t === 'rock' ? o.s : o.t === 'lamp' ? 0.22 : o.t === 'house' ? 1.6 : o.t === 'chest' ? 0.8 : 0.46 * o.s;
         var top = o.t === 'pine' ? 4 : o.t === 'bush' ? 0.75 * o.s : o.t === 'rock' ? o.s * 1.15 : o.t === 'lamp' ? 3 : o.t === 'house' ? 5 : o.t === 'chest' ? 0.9 : 0.6 * o.s;
         SOLID.push([o.x - w, o.x + w, o.z - w, o.z + w, y, y + top]);
@@ -312,10 +326,11 @@
     function stoneSafe(L, col, row){ return L.st === 'done' || col >= L.n || (col <= L.at && row === L.right[col]); }
     /* One point on the map. Sets PF, the highest floor that can be stepped onto from height y, and PW, whether something stands in the way. */
     function probe(g, x, z, y){
-      var S = solids(), i, b, h = groundAt(x, z), L, c, col, row, top;
+      if (!SOLID) solids();
+      var S = (SG || gridSolids())[Math.floor(x / 8) * 1000 + Math.floor(z / 8)], i, b, h = groundAt(x, z), L, c, col, row, top;
       PF = DEEP; PW = false; PS = false;
       if (h > y + STEP) PW = true; else { PF = h; PS = h >= 0.3; }
-      for (i = 0; i < S.length; i++){
+      if (S) for (i = 0; i < S.length; i++){
         b = S[i];
         if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]){ if (b[5] > y + STEP){ if (b[4] < y + TALL) PW = true; } else if (b[5] > PF){ PF = b[5]; PS = false; } }
       }
@@ -344,6 +359,43 @@
       for (i = 0; i < 5; i++){ probe(g, x + RING9[i][0] * RAD, z + RING9[i][1] * RAD, y); if (PW) return true; }
       return false;
     }
+    /* ---------- things that stop you which aren't walls: people, animals, cars, parked bikes, bushes ----------
+       The game fills g.round every step with whatever is near the children playing on this iPad: a circle { x, z, r }, or a box that can
+       face any way { x, z, yaw, hw, hl }, each from height y0 to y1. You stop at it, or slide round it; it never moves out of your way. */
+    function roundOut(g, p, ox, oz){
+      var L = g.round, i, c, dx, dz, d, R0 = p.ride >= 0 || p.mount ? 0.5 : RAD, nx, nz, ux, uz, vn, cs, sn, lx, lz, qx, qz, hit = null, pass;
+      if (!L || !L.length) return null;
+      for (pass = 0; pass < 2; pass++) for (i = 0; i < L.length; i++){
+        c = L[i];
+        if (p.y > c.y1 - 0.02 || p.y + TALL < c.y0) continue;
+        dx = p.x - c.x; dz = p.z - c.z;
+        if (c.hw){
+          sn = Math.sin(c.yaw); cs = Math.cos(c.yaw); lx = dx * cs - dz * sn; lz = dx * sn + dz * cs;
+          qx = Math.max(-c.hw, Math.min(c.hw, lx)); qz = Math.max(-c.hl, Math.min(c.hl, lz)); ux = lx - qx; uz = lz - qz; d = Math.sqrt(ux * ux + uz * uz);
+          if (d >= R0) continue;
+          if (c.k === 'train'){ ux = lx < 0 ? -1 : 1; uz = 0; lx = ux * (c.hw + R0); }
+          else if (d > 1e-4){ ux /= d; uz /= d; lx = qx + ux * R0; lz = qz + uz * R0; }
+          else if (c.hw - Math.abs(lx) < c.hl - Math.abs(lz)){ ux = lx < 0 ? -1 : 1; uz = 0; lx = ux * (c.hw + R0); }      /* right inside (a train ran into them): out by the nearest side */
+          else { ux = 0; uz = lz < 0 ? -1 : 1; lz = uz * (c.hl + R0); }
+          nx = c.x + lx * cs + lz * sn; nz = c.z - lx * sn + lz * cs; d = ux * cs + uz * sn; uz = -ux * sn + uz * cs; ux = d;
+        } else {
+          d = Math.sqrt(dx * dx + dz * dz); if (d >= c.r + R0) continue;
+          if (d > 1e-4){ ux = dx / d; uz = dz / d; } else { ux = -Math.sin(p.yaw); uz = -Math.cos(p.yaw); }
+          nx = c.x + ux * (c.r + R0); nz = c.z + uz * (c.r + R0);
+        }
+        if (blockedAt(g, nx, nz, p.y)){ if (blockedAt(g, ox, oz, p.y)) continue; nx = ox; nz = oz; }      /* a wall behind them: stay where they were */
+        p.x = nx; p.z = nz; vn = p.vx * ux + p.vz * uz;
+        if (vn < 0){ if (!hit || -vn > hit.v) hit = { c: c, v: -vn, ux: ux, uz: uz }; p.vx -= vn * ux; p.vz -= vn * uz; }
+      }
+      return hit;
+    }
+    /* Is there a cactus right where they bumped into something? (Texas) */
+    function cactusBy(x, z){
+      var i, o, d;
+      if (!CACTI) CACTI = decor().filter(function(q){ return q.k === 'cactus' && q.t === 'pine' && !(WALL_SKIP && WALL_SKIP(q)); });
+      for (i = 0; i < CACTI.length; i++){ o = CACTI[i]; d = 0.5 * o.s + RAD + 0.22; if (Math.abs(x - o.x) < d && Math.abs(z - o.z) < d) return o; }
+      return null;
+    }
     function turnTo(a, b, k){ var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * Math.min(1, k); }
     /* ---------- tricks: flips, super jumps, rolls and side steps ---------- */
     var TRICK_T = { flip: 0.62, back: 0.66, sup: 1.05, roll: 0.5, side: 0.3 };
@@ -354,6 +406,13 @@
       if (c.roll && (p.ride >= 0 || p.mount)) c.roll = false;
       if (c.roll){ c.roll = false; if (p.ground && !(p.roll > 0)){ if (m > 0.2) p.yaw = Math.atan2(c.mx, c.mz); p.roll = 0.42; p.trick = { k: 'roll', t: 0 }; g.ev.push({ k: 'trick', p: p.id, t: 'roll' }); } }
       if (c.side){ dir = c.side; c.side = 0; if (p.ground && !(p.dash > 0)){ p.dash = 0.2; p.dvx = (c.sx != null ? c.sx : -Math.cos(p.yaw) * dir) * 11; p.dvz = (c.sz != null ? c.sz : Math.sin(p.yaw) * dir) * 11; c.sx = c.sz = null; p.trick = { k: 'side', t: 0, d: dir }; g.ev.push({ k: 'trick', p: p.id, t: 'side' }); } }
+    }
+    /* The somersault: a second tap of Jump in the air. Running, it is a forward flip; standing, a back flip. */
+    function flipNow(g, p, m){
+      p.dbl = true; p.vy = JUMP * 0.85; p.jbuf = 0;
+      p.trick = { k: m > 0.3 ? 'flip' : 'back', t: 0 };
+      if (p.trick.k === 'back'){ p.vx -= Math.sin(p.yaw) * 2.5; p.vz -= Math.cos(p.yaw) * 2.5; }
+      g.ev.push({ k: 'trick', p: p.id, t: p.trick.k });
     }
     /* One player, one small step of time: walk, bump into things, jump, fall, and pop back to dry land after a splash. */
     function stepPlayer(g, p, dt){
@@ -367,6 +426,7 @@
       if (p.trick){ p.trick.t += dt; if (p.trick.t >= TRICK_T[p.trick.k]) p.trick = null; }
       if (p.act){ p.act.t += dt; if (p.act.k === 'dance' && m > 0.5 && p.act.t > 0.5) p.act.t = 99; if (p.act.k !== 'arm' && p.act.t >= ACT_T[p.act.k]) endAct(g, p); }
       if (p.act){ c.mx = c.mz = 0; m = 0; c.jump = c.roll = c.sup = false; c.side = 0; }
+      if (p.hurt > 0){ p.hurt -= dt; if (p.hurt > 0.75){ c.mx = c.mz = 0; m = 0; c.jump = c.jump2 = c.roll = c.sup = false; c.side = 0; p.jbuf = p.fbuf = 0; } }
       tricks(g, p, c, m);
       tx = c.mx * SPEED; tz = c.mz * SPEED;
       if (p.ride >= 0){ f = RIDE_SPEED[g.rides[p.ride].k] || 1; var ahead = groundAt(p.x + p.vx * 0.25, p.z + p.vz * 0.25), here = groundAt(p.x, p.z); if (p.ground && ahead < here - 0.1){ p.boost = Math.min(2.2, (p.boost || 1) + dt * 1.6); } else p.boost = Math.max(1, (p.boost || 1) - dt * (ahead > here + 0.1 ? 2 : 0.8)); f *= p.boost; if (p.boost > 1.8 && !p.wheee){ p.wheee = true; g.ev.push({ k: 'wheee', p: p.id }); } else if (p.boost < 1.3) p.wheee = false; tx *= f; tz *= f; }
@@ -377,11 +437,19 @@
       p.ice = !!g.icy && p.ground && onIce(p.x, p.z) && p.ride < 0;
       if (p.ice){ k = Math.min(1, dt * 1.3); if (!(p.slip > 0) && Math.sqrt(p.vx * p.vx + p.vz * p.vz) > 3.5 && g.rnd() < dt * 0.6){ p.slip = 1.1; g.ev.push({ k: 'slip', p: p.id }); } }
       if (p.slip > 0){ p.slip -= dt; tx = p.vx * 0.97; tz = p.vz * 0.97; k = 1; }
+      if (p.hurt > 0.75) k = Math.min(1, dt * 2.2);      /* bounced off something prickly: they fly back a little way before their feet are their own again */
       p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k;
-      var BT = p.ride >= 0 && g.rides[p.ride].k === 'boat', ox = p.x, oz = p.z;
-      nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else p.vx = 0;
-      nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else p.vz = 0;
-      var PL = p.ride >= 0 && g.rides[p.ride].k === 'plane';
+      var BT = p.ride >= 0 && g.rides[p.ride].k === 'boat', ox = p.x, oz = p.z, PL = p.ride >= 0 && g.rides[p.ride].k === 'plane', v0 = Math.sqrt(p.vx * p.vx + p.vz * p.vz), wx = p.vx, wz = p.vz, stuck = false, hit = null, cac;
+      nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else { p.vx = 0; stuck = true; }
+      nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else { p.vz = 0; stuck = true; }
+      if (!BT && !(PL && p.alt > 1.6)) hit = roundOut(g, p, ox, oz);
+      if (stuck && v0 > 1.2 && !(p.hurt > 0) && !(PL && p.alt > 1.6) && (cac = cactusBy(p.x, p.z))){      /* ouch! */
+        var cx1 = p.x - cac.x, cz1 = p.z - cac.z, cl = Math.sqrt(cx1 * cx1 + cz1 * cz1) || 1;
+        p.hurt = 1.4; p.roll = 0; p.dash = 0; p.trick = null; p.vx = cx1 / cl * 7; p.vz = cz1 / cl * 7;
+        if (p.ride < 0 && p.ground){ p.vy = 5; p.ground = false; p.coy = 0; p.air = 0; p.dbl = true; }
+        g.ev.push({ k: 'ouch', p: p.id, x: cac.x, z: cac.z, w: 'cactus' });
+      } else if ((stuck || hit) && v0 > 4.6 && !(p.bump > 0) && !(p.hurt > 0) && Math.sqrt(p.vx * p.vx + p.vz * p.vz) < v0 * 0.45){ p.bump = 0.9; g.ev.push({ k: 'bump', p: p.id, x: p.x + wx / v0 * 0.5, z: p.z + wz / v0 * 0.5, w: hit ? hit.c.k : 'wall' }); }
+      if (p.bump > 0) p.bump -= dt;
       if (BT){
         /* the speed boat stays on the water: it stops at the shore */
         if (groundAt(p.x, p.z) > -0.25){ p.x = ox; p.z = oz; p.vx *= -0.2; p.vz *= -0.2; }
@@ -390,22 +458,24 @@
         p.y = 0.05; p.vy = 0; p.ground = true; p.air = 0; p.jbuf = 0; p.coy = 0; PL = true;
       } else if (PL){
         /* the little plane: speed up and it takes off, slow down and it lands; Jump climbs higher. Over the sea it never comes down. */
-        var gh = groundAt(p.x, p.z), base = Math.max(gh, 0), sp0 = Math.sqrt(p.vx * p.vx + p.vz * p.vz), want = sp0 > 4 ? 9 : 0;
+        var gh = groundAt(p.x, p.z), base = Math.max(gh, 0, floorAt(g, p.x, p.z, p.y)), sp0 = Math.sqrt(p.vx * p.vx + p.vz * p.vz), want = sp0 > 4 ? 9 : 0;
         if (c.jump){ c.jump = false; p.climb = 1.2; }
         if (p.climb > 0){ p.climb -= dt; want += 6; }
         if (gh < 0.3) want = Math.max(want, 4);
-        p.alt = (p.alt || 0) + (want - (p.alt || 0)) * Math.min(1, dt * (want > (p.alt || 0) ? 0.9 : 0.6));
+        p.alt = Math.max(0, p.y - base);      /* how high above whatever is underneath: the ground, or a roof */
+        p.alt += (want - p.alt) * Math.min(1, dt * (want > p.alt ? 0.9 : 0.6));
         p.y = base + p.alt; p.vy = 0; p.ground = p.alt < 0.25; p.air = 0; p.jbuf = 0; p.coy = 0;
       } else {
+        if (c.jump2){ c.jump2 = false; p.fbuf = 0.35; }      /* two taps landed in the same moment (a slow iPad): the second is a somersault waiting to happen */
         if (c.jump){
           c.jump = false;
-          if (!p.ground && p.coy <= 0 && !p.dbl && p.air > 0.06){      /* a second tap in the air: a flip, and a little more height */
-            p.dbl = true; p.vy = JUMP * 0.85; p.jbuf = 0;
-            p.trick = { k: m > 0.3 ? 'flip' : 'back', t: 0 };
-            if (p.trick.k === 'back'){ p.vx -= Math.sin(p.yaw) * 2.5; p.vz -= Math.cos(p.yaw) * 2.5; }
-            g.ev.push({ k: 'trick', p: p.id, t: p.trick.k });
-          } else p.jbuf = 0.16;
+          if (!p.ground && p.coy <= 0 && !p.dbl && p.air > 0.06) flipNow(g, p, m);      /* a second tap in the air: a flip, and a little more height */
+          else {
+            if (p.jbuf > 0 || (!p.ground && p.coy <= 0 && !p.dbl)) p.fbuf = 0.35;      /* the second tap of a quick double tap came before they were properly off the ground: the flip follows in a moment */
+            p.jbuf = 0.16;
+          }
         } else if (p.jbuf > 0) p.jbuf -= dt;
+        if (p.fbuf > 0){ p.fbuf -= dt; if (!p.ground && p.coy <= 0 && !p.dbl && p.air > 0.06){ p.fbuf = 0; flipNow(g, p, m); } }
         f = floorAt(g, p.x, p.z, p.y);
         if (p.ground){
           if (f < p.y - STEP){ p.ground = false; p.coy = 0.12; p.vy = 0; }
@@ -822,6 +892,6 @@
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
-      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, ZOO: ZOO, inZoo: inZoo, onBridge: onBridge, onTiles: onTiles, WONDER: WONDER, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
+      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, ZOO: ZOO, inZoo: inZoo, onBridge: onBridge, onTiles: onTiles, WONDER: WONDER, decor: decor, solids: solids, setWalls: setWalls, roundOut: roundOut, cactusBy: cactusBy, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();

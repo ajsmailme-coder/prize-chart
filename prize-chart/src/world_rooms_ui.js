@@ -16,6 +16,7 @@
   function roomName(k){ var n = ROOM_NAMES[IS.island]; return (n && n[k]) || ROOM_KINDS[k].name; }
   function roomsInit(){
     var I = ISLE, out = [], used = [], kinds = ['sums', 'words'], g = IS.g;
+    if (I.setWalls) I.setWalls(null, null);
     function ok(x, z){
       var dx, dz;
       for (dx = -4; dx <= 4; dx += 2) for (dz = -3; dz <= 5; dz += 2){ if (I.groundAt(x + dx, z + dz) !== 1) return false; if (I.blockedAt && I.blockedAt(g, x + dx, z + dz, 1)) return false; }
@@ -38,13 +39,16 @@
     /* one big castle far from the middle, and treasure chests hidden all round the edges */
     var far = [], a, d, x, z, k2;
     for (d = 96; d >= 56; d -= 10) for (a = 0; a < 16; a++){ x = Math.round(Math.cos(a / 16 * 6.283 + d) * d); z = Math.round(Math.sin(a / 16 * 6.283 + d) * d); far.push([x, z]); }
-    function okBig(x, z){ var dx, dz; if ((I.OAKS || []).some(function(q){ return Math.abs(q[0] - x) < 16 && Math.abs(q[1] - z) < 16; }) || (I.GOLD || []).some(function(q){ return Math.abs(q[0] - x) < 14 && Math.abs(q[1] - z) < 14; }) || (I.TX_PUMPS || []).some(function(q){ return I.texas && I.texas() && Math.abs(q[0] - x) < 14 && Math.abs(q[1] - z) < 14; })) return false; if ([I.FOREST, I.MINE, I.YARD, I.VILLAGE, I.PARK].some(function(o){ return o && Math.abs(o.x - x) < 26 && Math.abs(o.z - z) < 24; })) return false; for (dx = -9; dx <= 9; dx += 3) for (dz = -8; dz <= 12; dz += 3){ if (I.groundAt(x + dx, z + dz) !== 1) return false; if (I.blockedAt && I.blockedAt(g, x + dx, z + dz, 1)) return false; if (I.spain && I.spain() && I.onRoad && (I.onRoad(x + dx, z + dz, 2) || I.onRail(x + dx, z + dz, 2))) return false; } return true; }
+    for (d = 98; d >= 50; d -= 4) for (a = 0; a < 40; a++) far.push([Math.round(Math.cos(a / 40 * 6.283) * d), Math.round(Math.sin(a / 40 * 6.283) * d)]);
+    function okBig(x, z){ var dx, dz; if (I.inArea && I.inArea(x, z, 13)) return false; if ((I.TEACHERS || []).some(function(q){ return Math.abs(q.x - x) < 15 && Math.abs(q.z - z) < 16; }) || (I.NPC_HOMES || []).some(function(q){ return Math.abs(q[0] - x) < 13 && Math.abs(q[1] - z) < 14; }) || (g.rides || []).some(function(q){ return Math.abs(q.x - x) < 12 && Math.abs(q.z - z) < 15; }) || (I.GEMS || []).some(function(q){ return Math.abs(q[0] - x) < 11.5 && q[1] - z > -11 && q[1] - z < 12; })) return false; if ((I.OAKS || []).some(function(q){ return Math.abs(q[0] - x) < 16 && Math.abs(q[1] - z) < 16; }) || (I.GOLD || []).some(function(q){ return Math.abs(q[0] - x) < 14 && Math.abs(q[1] - z) < 14; }) || (I.TX_PUMPS || []).some(function(q){ return I.texas && I.texas() && Math.abs(q[0] - x) < 14 && Math.abs(q[1] - z) < 14; })) return false; if ([I.FOREST, I.MINE, I.YARD, I.VILLAGE, I.PARK].some(function(o){ return o && Math.abs(o.x - x) < 26 && Math.abs(o.z - z) < 24; })) return false; for (dx = -9; dx <= 9; dx += 3) for (dz = -8; dz <= 12; dz += 3){ if (I.groundAt(x + dx, z + dz) !== 1) return false; if (I.blockedAt && I.blockedAt(g, x + dx, z + dz, 1)) return false; if (I.spain && I.spain() && I.onRoad && (I.onRoad(x + dx, z + dz, 2) || I.onRail(x + dx, z + dz, 2))) return false; } return true; }
     for (k2 = 0; k2 < far.length; k2++) if (okBig(far[k2][0], far[k2][1])){ out.push({ k: 'castle', x: far[k2][0], z: far[k2][1], y: I.groundAt(far[k2][0], far[k2][1]), dz: 10.5, big: true }); break; }
     IS.chests = []; var r = ISLE.lcg(IS.island.length * 97 + 11), tries = 0;
     while (IS.chests.length < 6 && tries++ < 4000){ d = 50 + r() * 64; a = r() * 6.283; x = Math.round(Math.cos(a) * d); z = Math.round(Math.sin(a) * d);
       if (I.groundAt(x, z) < 0.4 || (I.blockedAt && I.blockedAt(g, x, z, I.groundAt(x, z))) || (I.spain && I.spain() && I.onRoad && (I.onRoad(x, z, 1) || I.onRail(x, z, 1))) || out.some(function(o){ return Math.abs(o.x - x) < 12 && Math.abs(o.z - z) < 14; }) || IS.chests.some(function(c){ return Math.hypot(c.x - x, c.z - z) < 30; })) continue;
       IS.chests.push({ x: x, z: z, y: I.groundAt(x, z), open: false }); }
     IS.rooms = out; IS.inside = null; IS.roomCool = null;
+    if (I.setWalls) wallsInit();
+    unstick();
   }
   function castleDraw(R){
     var K = ROOM_KINDS.castle, x = R.x, y = R.y, z = R.z, t = IS.t, st = [0.82, 0.79, 0.74], dk = [0.66, 0.63, 0.6], roof = { ice: [0.5, 0.8, 1], volcano: [0.7, 0.15, 0.1], jungle: [0.3, 0.6, 0.3], texas: [0.6, 0.35, 0.2] }[IS.island] || [0.25, 0.35, 0.85], q, k;

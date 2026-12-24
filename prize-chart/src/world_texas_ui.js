@@ -217,8 +217,9 @@
     L.rider = { a: 0 };
   }
   function texasStep(L, dt){
-    (L.weeds || []).forEach(function(w){ w.x += w.v * dt; w.rot += w.v * dt * 1.4; if (w.x > 118){ w.x = -118; w.z = -70 + Math.random() * 130; } });
-    if (L.rider) L.rider.a += dt * 0.7;
+    (L.weeds || []).forEach(function(w){ if (kidBy(w.x + 0.8, w.z, 1.1)) return;      /* a tumbleweed stops against a child, and rolls on when they move */
+      w.x += w.v * dt; w.rot += w.v * dt * 1.4; if (w.x > 118){ w.x = -118; w.z = -70 + Math.random() * 130; } });
+    if (L.rider){ var na = L.rider.a + 0.32; if (!kidBy(ISLE.ES.pitch.x + Math.cos(na) * 8, ISLE.ES.pitch.z + Math.sin(na) * 5, 2.2)) L.rider.a += dt * 0.7; }      /* he reins in for a child in front of him */
   }
   function texasDraw(L, near, t){
     var ES = ISLE.ES, y;

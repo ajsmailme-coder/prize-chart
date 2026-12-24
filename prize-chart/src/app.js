@@ -4312,7 +4312,7 @@ function APP(boot){
       touch();
     });
     document.addEventListener('keydown', function(ev){
-      if (IS){ if (ev.target && /^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) return; if (ev.key === 'Escape') ACTS['isle-quit'](); else if (isleKey(ev, true)) ev.preventDefault(); return; }
+      if (IS){ if (ev.target && /^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) return; if (ev.key === 'Escape'){ if (IS.mapUI) mapClose(); else ACTS['isle-quit'](); } else if (isleKey(ev, true)) ev.preventDefault(); return; }
       if (T && ev.key === 'Escape'){ trailClose(); return; }
       if (S && ev.key === 'Escape'){ snowClose(); return; }
       if (!G) return;

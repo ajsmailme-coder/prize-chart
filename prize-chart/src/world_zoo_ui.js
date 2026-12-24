@@ -176,6 +176,8 @@
     IS.zooAn.forEach(function(A){
       var P = A.pen, dx, dz, d, sp = P.a[4].slow ? 0.35 : 1.6, fed = (IS.zooFed || {})[P.i];
       if (Math.abs(A.x - fx) > 90 || Math.abs(A.z - fz) > 90) return;
+      var KB = kidBy(A.x, A.z, zooBeastR(P.a[4]) + 1.5);
+      if (KB){ A.speed = 0; if (!A.look) A.look = true; A.wait = Math.max(A.wait, 0.6); return; }      /* someone has come to see them: stand still */
       if (A.wait > 0){ A.wait -= dt; A.speed = 0; return; }
       dx = A.tx - A.x; dz = A.tz - A.z; d = Math.hypot(dx, dz);
       if (d < 0.4){
@@ -211,6 +213,7 @@
     var P = zooWalkPoints();
     IS.zooFolk.forEach(function(F){
       if (F.wait > 0){ F.wait -= dt; F.sp = 0; if (F.broom > 0) F.broom -= dt; return; }
+      var KF = kidBy(F.x, F.z, 1.5); if (KF){ F.sp = 0; F.yaw = Math.atan2(KF.x - F.x, KF.z - F.z); F.wait = 0.4; return; }
       var dx = F.tx - F.x, dz = F.tz - F.z, d = Math.hypot(dx, dz);
       if (d < 0.3){
         /* pick a neighbouring crossing: along the same row or column */
@@ -252,6 +255,32 @@
     var k, st = upTo == null ? 3 : upTo;
     if (st >= 1) for (k = 0; k <= 17; k += 2.125){ igCyl(P.x0 + k, gy + 0.6, P.z0, 0.1, 1.2, 0.1, wood); igCyl(P.x0, gy + 0.6, P.z0 + k, 0.1, 1.2, 0.1, wood); igCyl(P.x1, gy + 0.6, P.z0 + k, 0.1, 1.2, 0.1, wood); if (Math.abs(P.x0 + k - P.cx) > 1.6) igCyl(P.x0 + k, gy + 0.6, P.z1, 0.1, 1.2, 0.1, wood); }
     if (st >= 2) [0.45, 1.0].forEach(function(h2){ igCube(P.cx, gy + h2, P.z0, 17, 0.08, 0.08, wood); igCube(P.x0, gy + h2, P.cz, 0.08, 0.08, 17, wood); igCube(P.x1, gy + h2, P.cz, 0.08, 0.08, 17, wood); igCube(P.x0 + 3.6, gy + h2, P.z1, 7.3, 0.08, 0.08, wood); igCube(P.x1 - 3.6, gy + h2, P.z1, 7.3, 0.08, 0.08, wood); });
+  }
+  /* What stops you in the zoo: the gate, the kiosks, every fence (the gap at the front is the way in), the signs, and the trees, rocks and barns inside. */
+  function zooWalls(A){
+    var Z = ISLE.ZOO, gy = 1, e;
+    function box(x, z, hx, hz, h){ A.push([x - hx, x + hx, z - hz, z + hz, gy, gy + h]); }
+    box(ZGATE - 7, Z.z1, 0.8, 0.8, 7); box(ZGATE + 7, Z.z1, 0.8, 0.8, 7);
+    ZOO_KIOSKS.forEach(function(K){ box(K.x, K.z + 0.12, 1.85, 1.45, 3); });
+    for (e = Z.x0; e <= Z.x1; e += 4){ if (Math.abs(e - ZGATE) > 6) box(e, Z.z1, 0.12, 0.12, 1.6); box(e, Z.z0, 0.12, 0.12, 1.6); }
+    for (e = Z.z0; e <= Z.z1; e += 4){ box(Z.x0, e, 0.12, 0.12, 1.6); box(Z.x1, e, 0.12, 0.12, 1.6); }
+    zooPlots().forEach(function(PL){ if (!zooSave().built[PL.k]) box(PL.sx - 2.4, PL.z1 + 0.6, 0.14, 0.14, 2.9); });
+    zooPens().forEach(function(P){
+      var hab = P.a[3], x = P.x0, z = P.z0;
+      box(P.cx, P.z0, 8.55, 0.1, 1.2); box(P.x0, P.cz, 0.1, 8.55, 1.2); box(P.x1, P.cz, 0.1, 8.55, 1.2); box(P.x0 + 3.6, P.z1, 3.7, 0.1, 1.2); box(P.x1 - 3.6, P.z1, 3.7, 0.1, 1.2);
+      box(P.sx - 2.4, P.z1 + 0.6, 0.14, 0.14, 2.9);
+      if (hab === 'jun' || hab === 'bam' || hab === 'wood' || hab === 'out') [[2.5, 3], [14, 4], [3, 13.5], [14.5, 13]].forEach(function(q){ box(x + q[0], z + q[1], hab === 'bam' ? 0.75 : 0.22, hab === 'bam' ? 0.75 : 0.22, 2.4); });
+      if (hab === 'sav' || hab === 'des' || hab === 'out'){ box(x + 13, z + 12.5, 0.85, 0.7, 1.1); box(x + 4, z + 4, 0.6, 0.5, 0.85); if (hab === 'sav') box(x + 4, z + 13, 0.18, 0.18, 4); if (hab === 'des') box(x + 13, z + 4, 0.24, 0.24, 2.4); }
+      if (hab === 'arc') box(x + 4, z + 12, 2.5, 2, 1);
+      if (hab === 'farm'){ box(x + 13.5, z + 3.5, 2, 1.5, 3); box(x + 3.5, z + 4, 0.8, 0.8, 1); }
+    });
+  }
+  function zooBeastR(D){ var s = D.s || 1; if (D.glb) return 0.55; return Math.min(1.5, D.k === 'quad' || D.k === 'seal' ? s * 0.55 : D.k === 'croc' ? 0.95 : D.k === 'snake' ? 0.5 : D.k === 'turtle' ? 0.6 : s * 0.42); }
+  function zooSolids(dot){
+    var Z = ISLE.ZOO;
+    if (!kidBy((Z.x0 + Z.x1) / 2, (Z.z0 + Z.z1) / 2, Math.max(Z.x1 - Z.x0, Z.z1 - Z.z0) / 2 + 8)) return;
+    (IS.zooAn || []).forEach(function(A){ var D = A.pen.a[4]; dot(A.x, A.z, zooBeastR(D), ISLE.groundAt(A.x, A.z), 1.2 * (D.s || 1), 'animal'); });
+    (IS.zooFolk || []).forEach(function(F){ dot(F.x, F.z, 0.36 * F.s, 1, 1.8 * F.s, 'person'); });
   }
   function zooPooDraw(P, gy){
     var n = IS.zooPoo[P.i] || 0, k;
@@ -436,7 +465,7 @@
     }
     if (U.mode === 'build' && v.indexOf('pick:') === 0){ if (coinsOf(p.kid) < 20){ isleToast('A new pen costs 20 🪙 – do some zoo jobs to earn more!', 3); return; } if (!spend(p, 20)) return; IS.zooBuild = { k: U.k, a: v.slice(5), step: 0 }; U.mode = 'hammer'; speakAs('Great choice! Let’s build the pen.', 'guide'); zooPaint(); return; }
     if (U.mode === 'hammer' && v === 'hammer') zooDo('build', p, function(){ var B = IS.zooBuild; B.step++; isleSfx('', [[180, 120, 0.06, 'square', 0.06], [180, 120, 0.06, 'square', 0.06, 0.18]]); var PL = zooPlots()[B.k]; islePuff(PL.cx, 1.5, PL.cz, 16, [0.7, 0.55, 0.35], 2, 0, 0.14);
-      if (B.step >= 3){ var S = zooSave(); S.built[B.k] = B.a; IS.saveAt = IS.t + 1; IS.zooBuild = null; IS.zooPens = null; zooInit(); isleConfetti(PL.cx, 3, PL.cz, 120); jingle(true); earn(p, 10, 10, '🏗️ New pen built'); var NA = zooAnimal(S.built[B.k]); isleToast('🏗️ You built a new pen! Welcome, ' + NA[1] + '! ' + NA[2], 4); IS.zooUI = { mode: 'pen', i: 30 + B.k, q: null, pid: p.id }; }
+      if (B.step >= 3){ var S = zooSave(); S.built[B.k] = B.a; IS.saveAt = IS.t + 1; IS.zooBuild = null; IS.zooPens = null; zooInit(); wallsInit(); isleConfetti(PL.cx, 3, PL.cz, 120); jingle(true); earn(p, 10, 10, '🏗️ New pen built'); var NA = zooAnimal(S.built[B.k]); isleToast('🏗️ You built a new pen! Welcome, ' + NA[1] + '! ' + NA[2], 4); IS.zooUI = { mode: 'pen', i: 30 + B.k, q: null, pid: p.id }; }
       zooPaint(); });
   }
   /* ---- talking at a sign, a plot or a kiosk ---- */
