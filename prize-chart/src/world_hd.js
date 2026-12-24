@@ -121,6 +121,7 @@
   var HD_PEOPLE = { harry: 'Pirate_Male', effie: 'Ninja_Female', marni: 'Elf', josie: 'Cowboy_Female', alfie: 'Cowboy_Male', emily: 'Soldier_Female' };      /* adventure heroes, like Adam's picture */
   Object.keys(HD_PEOPLE).forEach(function(k){ HD_MODELS[HD_PEOPLE[k]] = { url: 'models/' + HD_PEOPLE[k] + '.glb', h: 1.7 }; });
   var HDA = {};      /* each player's animation clock */
+  [['Wolf', 1.15], ['Fox', 0.8], ['Stag', 1.9], ['Alpaca', 1.8]].forEach(function(q){ HD_MODELS[q[0]] = { url: 'models/' + q[0] + '.glb', h: q[1] }; });      /* zoo animals with proper 3D models */
   /* The Wizard and the walking characters as 3D people too, in the new look. */
   var HD_NPC = { wiz: 'Wizard', tilly: 'Chef_Female', sevens: 'Knight_Male', counts: 'Suit_Male', wobble: 'Doctor_Male_Old', betty: 'Doctor_Female_Young', fizzy: 'Casual3_Female', dizzy: 'Ninja_Male', sprocket: 'Worker_Male' };
   Object.keys(HD_NPC).forEach(function(k){ HD_MODELS[HD_NPC[k]] = { url: 'models/' + HD_NPC[k] + '.glb', h: k === 'wiz' ? 1.95 : 1.7 }; });
@@ -291,6 +292,7 @@
         line.push([mx + ox, mz + oz]); line.push([tx, tz]); });
       L.push({ pts: line, snow: Z.id === 'snow' });
     });
+    if (ISLE.ZOO) L.push({ pts: [[-178, 0], [-196, -60], [-206, -110], [-210, -140]] });      /* the path to the zoo gates */
     (IS.rooms || []).forEach(function(R){ if (!ISLE.zoneOf(R.x, R.z) && !R.big) L.push({ pts: [[0, 0], [R.x * 0.5 + 3, R.z * 0.5], [R.x, R.z + 4.2]] }); });
     return L;
   }
@@ -326,7 +328,7 @@
   function hdGrassOk(x, z){
     var h = ISLE.groundAt(x, z);
     if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
-    var Z = ISLE.zoneOf(x, z); if (Z && Z.id === 'snow') return false;                    /* no grass through the snow */
+    var Z = ISLE.zoneOf(x, z); if (Z && (Z.id === 'snow' || Z.id === 'zoo')) return false;                    /* no grass through the snow or on the zoo's paths */
     if (hdOnPath(x, z)) return false;
     if (ISLE.onBridge(x, z) && x * x + z * z > 10000) return false;
     if (Math.abs(z) < 3.2 || (Math.abs(x) < 3.2 && z < 11) || x * x + z * z < 70) return false;     /* the paths and the square stay clear */

@@ -59,7 +59,7 @@
   }
   function roomClear(x, z){ var w = HD && NEW3D ? 9 : 5.5, b = HD && NEW3D ? 8 : 4.5, f = HD && NEW3D ? 10 : 6; return (IS.rooms || []).some(function(R){ return R.big ? (Math.abs(x - R.x) < 13 && z > R.z - 11 && z < R.z + 14) : (Math.abs(x - R.x) < w && z > R.z - b && z < R.z + f); }); }
   function roomsDraw(fx, fz){
-    questDraw(fx, fz);
+    questDraw(fx, fz); zooDraw(fx, fz);
     (IS.chests || []).forEach(function(c){ if (Math.abs(c.x - fx) > 45 || Math.abs(c.z - fz) > 45) return; var y = c.y, w = [0.55, 0.34, 0.16], gd = [1, 0.8, 0.22];
       igCube(c.x, y + 0.45, c.z, 1.4, 0.9, 0.9, w); igCube(c.x, y + 0.92, c.z, 1.46, 0.12, 0.96, gd);
       if (c.open){ igPush(); igT(c.x, y + 0.95, c.z - 0.45); igRX(-1.1); igCube(0, 0.25, 0.45, 1.4, 0.5, 0.9, w); igPop(); }
@@ -120,10 +120,10 @@
   }
   /* Saying which land you've walked into. */
   function zoneStep(){
-    questStep();
+    questStep(); zooStep(IS.dtLast || 0.016); startSpot();
     var p = IS.g.players[0], Z;
     if (!p || !p.local || !ISLE.zoneOf) return;
-    Z = ISLE.zoneOf(p.x, p.z); Z = Z ? Z.id : '';
+    Z = ISLE.zoneOf(p.x, p.z); Z = Z && Z.id !== 'zoo' ? Z.id : '';
     if (Z === (IS.zoneIn || '')) return;
     IS.zoneIn = Z;
     if (!Z) return;
@@ -206,6 +206,7 @@
      A character gives you a quest out loud; a trail of golden sparkles shows the way; at the end there's a cheer and coins. */
   function questList(){
     var R = IS.rooms || [], first = function(k){ return R.filter(function(q){ return q.k === k; })[0]; }, out = [], c = first('castle');
+    if (ISLE.ZOO) out.push({ id: 'zoo', icon: '🦁', say: 'Can you find the Zoo? The animals need a zookeeper!', done: 'You found the Zoo! Go in and be the zookeeper!', via: [[-60, 0], [-178, 0], [-200, -90]], to: [-210, -138], coins: 20 });
     if (c) out.push({ id: 'castle', icon: '🏰', say: 'Can you make it to the Star Castle? I’ll meet you there!', done: 'You made it to the castle! Well done!', to: [c.x, c.z + 12], wiz: true });
     if (ISLE.WONDER) out.push({ id: 'tiles', icon: '🌈', say: 'Jump across the stepping tiles to Wonderland! Don’t fall in the water!', done: 'You made it to Wonderland! Amazing jumping!', via: [[90, 90], [97, 97]], to: [ISLE.WONDER.x, ISLE.WONDER.z], coins: 25 });
     [['sub', '⛄', 'Follow the sparkles to Frosty’s hut in the snow!', 'You found Frosty’s hut!'], ['add', '🐻', 'Can you find Bramble Bear’s cabin in the Maths Forest?', 'You found Bramble Bear’s cabin!'],
@@ -256,5 +257,17 @@
       igCyl(mx, my + 1.4 * s, mz, 0.8 * s, 2.8 * s, 0.8 * s, [0.98, 0.94, 0.86]); igSph(mx, my + 3 * s, mz, 3.4 * s, 1.7 * s, 3.4 * s, m[3]);
       for (k = 0; k < 6; k++){ var an2 = k * 1.05; igSph(mx + Math.cos(an2) * 1.2 * s, my + 3.55 * s, mz + Math.sin(an2) * 1.2 * s, 0.4 * s, 0.22 * s, 0.4 * s, [1, 1, 1]); } });
     for (k = 0; k < 20; k++){ var a3 = k * 2.4 + t * 0.4, r3 = 3 + (k % 5) * 2.4; igSph(W.x + Math.cos(a3) * r3, gy + 1 + ((k * 7 + t * 2) % 6), W.z + Math.sin(a3) * r3, 0.18, 0.18, 0.18, RB[k % 6], 1); }
+  }
+  /* Each game starts somewhere different (Adam, 24 Dec 2026: "so they don't get bored"). */
+  var START_SPOTS = [[6, 8, '🌟 Star Island square'], [0, -195, '❄️ Snowy Subtractions'], [195, 0, '✖️ Megaland'], [0, 195, '🌲 Maths Forest'], [-195, 0, '📚 Woodland Words'], [-210, -132, '🦁 the Zoo gates'], [150, 150, '🌈 Wonderland']];
+  function startSpot(){
+    if (IS.spawned || !IS.g || IS.island !== 'star' && !ISLE.ZOO) return;
+    IS.spawned = true;
+    if (IS.g.players.some(function(q){ return !q.local; }) || Math.random() < 0.25) return;      /* playing with friends: start together */
+    var S = START_SPOTS[1 + Math.floor(Math.random() * (START_SPOTS.length - 1))];
+    if (!(ISLE.groundAt(S[0], S[1]) >= 0.9)) return;
+    IS.g.players.forEach(function(q, k){ if (!q.local) return; q.x = S[0] + k * 1.6; q.z = S[1]; q.y = ISLE.groundAt(q.x, q.z); q.vx = q.vy = q.vz = 0; if (q.safe){ q.safe.x = q.x; q.safe.y = q.y; q.safe.z = q.z; } });
+    if (IS.cam){ IS.cam.x = S[0]; IS.cam.z = S[1]; }
+    setTimeout(function(){ isleToast('📍 You’re starting at ' + S[2] + '!', 3.5); }, 1200);
   }
 

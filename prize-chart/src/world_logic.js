@@ -103,8 +103,12 @@
     ];
     function superE(cx, cz, rx, rz){ var ex = Math.abs(cx) / rx, ez = Math.abs(cz) / rz; return ex * ex * ex * ex + ez * ez * ez * ez; }
     function outerE(cx, cz){ var a = Math.atan2(cz, cx); return superE(cx, cz, 366 + 10 * Math.sin(5 * a + 0.4), 366 + 10 * Math.sin(4 * a + 1.3)); }
+    /* The Zoo (Adam, 24 Dec 2026): a big square of land in the north-west, between the snow and the woods. */
+    var ZOO = { id: 'zoo', name: 'Zoo', icon: '🦁', q: 'zoo', x0: -276, x1: -144, z0: -276, z1: -144 };
+    function inZoo(x, z){ return x > ZOO.x0 && x < ZOO.x1 && z > ZOO.z0 && z < ZOO.z1; }
     function zoneOf(x, z){
       if (superE(x, z, 150, 150) < 1 || outerE(x, z) >= 1) return null;
+      if (inZoo(x, z)) return ZOO;
       var a = Math.atan2(z, x), best = null, bd = 9;
       ZONES.forEach(function(Z){ var d = Math.abs(Math.atan2(Math.sin(a - Z.a), Math.cos(a - Z.a))); if (d < bd){ bd = d; best = Z; } });
       return best;
@@ -121,6 +125,7 @@
       if (ei < 1.12 || eo > 0.86) return 0.4;                                                       /* beaches */
       hh = Math.sin(cx * 0.031 + 1.2) * Math.cos(cz * 0.027 - 0.4) + Math.sin(cx * 0.013 - cz * 0.017) * 0.6;
       var Z = zoneOf(cx, cz);
+      if (Z && Z.id === 'zoo') return 1;                                                           /* the zoo is flat */
       if (Z && Z.id === 'snow' && hh > 0.95) return 3;                                              /* snowy hills to slide about on */
       return hh > 1.05 ? 2 : 1;
     }
@@ -130,7 +135,7 @@
       var KIND = { snow: [0, 1, 8], forest: [0, 2, 7, 1, 2], wood: [5, 3, 5, 2, 4], mega: [4, 6, 2, 3] };
       while (out.length < n0 + 2600 && tries++ < 40000){
         x = Math.round((r() * 2 - 1) * 370 * 10) / 10; z = Math.round((r() * 2 - 1) * 370 * 10) / 10; Z = zoneOf(x, z);
-        if (!Z || groundAt(x, z) < 1 || groundAt(x + 1.8, z) < 1 || groundAt(x - 1.8, z) < 1 || groundAt(x, z + 1.8) < 1 || groundAt(x, z - 1.8) < 1) continue;
+        if (!Z || Z.id === 'zoo' || groundAt(x, z) < 1 || groundAt(x + 1.8, z) < 1 || groundAt(x - 1.8, z) < 1 || groundAt(x, z + 1.8) < 1 || groundAt(x, z - 1.8) < 1) continue;
         if (Math.abs(x) < 6 || Math.abs(z) < 6) continue;                                                 /* the long paths stay open */
         gap = Z.id === 'forest' ? 3.4 : Z.id === 'mega' ? 9 : 5.2;
         if (Z.id !== 'forest' && r() < 0.55) continue;
@@ -813,6 +818,6 @@
       HILLS: HILLS, hillAt: hillAt, ICE: ICE, onIce: onIce, RIVER: RIVER, inRiver: inRiver, FOREST: FOREST, YARD: YARD, MINE: MINE, FORGE: FORGE, TELE: TELE, OAKS: OAKS, GOLD: GOLD, PLOTS: PLOTS,
       AREAS: AREAS, STANDS: STANDS, setIsland: setIsland, ES: ES, onRoad: onRoad, onRail: onRail, onBeach: onBeach, routes: routes, spain: function(){ return SPAIN; }, texas: function(){ return TEXAS; }, TX_PUMPS: TX_PUMPS, areaOf: areaOf, mir: mir, landmark: function(){ return LANDMARK; }, island: function(){ return ISL; }, TEACHERS: TEACHERS, PONDS: PONDS, inArea: inArea,
       VILLAGE: VILLAGE, PARK: PARK, NPC_HOMES: NPC_HOMES, TRICK_T: TRICK_T, ACT_T: ACT_T, meet: meet, startAct: startAct, armTap: armTap, endAct: endAct,
-      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, onBridge: onBridge, onTiles: onTiles, WONDER: WONDER, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
+      heights: heights, groundAt: groundAt, zoneOf: zoneOf, ZONES: ZONES, ZOO: ZOO, inZoo: inZoo, onBridge: onBridge, onTiles: onTiles, WONDER: WONDER, decor: decor, solids: solids, floorAt: floorAt, blockedAt: blockedAt, stoneXZ: stoneXZ, stoneUp: stoneUp, newGame: newGame, tick: tick, answer: answer, byId: byId, has: has, starsOf: starsOf,
       countWrong: countWrong, letterWrong: letterWrong, three: three, lcg: lcg, code: isleCode, detail: isleDetail, score: isleScore, addRemote: addRemote, dropRemote: dropRemote, share: share, helpFor: helpFor, nextQ: nextQ, merge: merge };
   })();

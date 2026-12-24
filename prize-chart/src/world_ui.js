@@ -276,8 +276,9 @@
   /*__FRIEND_UI__*/
   /*__ROOMS_UI__*/
   /*__BOARD_UI__*/
+  /*__ZOO_UI__*/
   /* the ground of the four lands */
-  var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3] };
+  var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3], zoo: [0.78, 0.72, 0.62] };
   function isleMesh(){
     var v = [], P = IS.pal, H = ISLE.heights(), GW = ISLE.GW, GH = ISLE.GH, rnd = ISLE.lcg(5), i, j, h, x0, z0, cx, cz, c, k, lo, nb;
     function mul(c, m){ return [c[0] * m, c[1] * m, c[2] * m]; }
@@ -306,6 +307,7 @@
       if (h2 < 0) return h2 > -1 ? mul(P.shore, 0.82) : mul(P.shore, 0.7);
       cx = cx2; cz = cz2; h = h2;
       if (ISLE.onBridge(cx2, cz2) && h2 >= 1 && cx2 * cx2 + cz2 * cz2 > 100 * 100) return P.path;      /* the long bridges out to the four lands */
+      var ZC = zooCellColour(cx2, cz2); if (ZC) return ZC;
       if (ISLE.onTiles && ISLE.onTiles(cx2, cz2)) return [[1, 0.45, 0.45], [1, 0.75, 0.3], [1, 0.92, 0.4], [0.5, 0.88, 0.5], [0.45, 0.7, 1], [0.75, 0.55, 1]][Math.floor((Math.round((cx2 - 95) / 2)) / 3) % 6];      /* the rainbow stepping tiles */
       var ZN = ISLE.zoneOf(cx2, cz2);
       if (ZN){ c3 = ZONE_GROUND[ZN.id]; if (h2 < 0.5) return ZN.id === 'snow' ? [0.86, 0.92, 1] : P.shore; if (h2 >= 2) return mul(c3, ZN.id === 'snow' ? 1.02 : 0.9); return mul(c3, 0.96 + ((i2 * 7 + j2 * 13) % 5) * 0.015); }
@@ -819,6 +821,7 @@
     if (k === 'wiz') return IS.wiz && IS.wiz.st !== 'sleep' ? { x: IS.wiz.x, y: IS.wiz.y + 2.7, z: IS.wiz.z } : null;
     if (/^n\d$/.test(k)){ n = g.npcs && g.npcs[+k.slice(1)]; return n ? { x: n.x, y: n.y + 2.4, z: n.z } : null; }
     if (IS.teach && IS.teach[k]){ n = IS.teach[k]; return { x: n.x, y: n.y + 2.6, z: n.z }; }
+    if (k.indexOf('zoo:') === 0){ n = zooTalker(k); return n ? { x: n.x, y: 4, z: n.z } : null; }
     return null;
   }
   /* A big round button floats over the heads of characters near you: tap it to talk, no need to walk right up to them. */
@@ -826,7 +829,7 @@
     var box = $('isle-taps'), me = IS.g.players.filter(function(q){ return q.local; })[0], L = [], i, el, s;
     if (!box || !me) return;
     if (!busyK){
-      ['wiz'].concat((IS.g.npcs || []).map(function(n){ return 'n' + n.i; })).concat(Object.keys(IS.teach || {})).forEach(function(k){ var q = talkPos(k); if (!q) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 16 && d > 2.5) L.push({ k: k, q: q, d: d }); });
+      ['wiz'].concat((IS.g.npcs || []).map(function(n){ return 'n' + n.i; })).concat(Object.keys(IS.teach || {})).concat(ISLE.inZoo && ISLE.inZoo(me.x, me.z) ? zooPens().map(function(P){ return 'zoo:' + P.i; }) : []).forEach(function(k){ var q = talkPos(k); if (!q) return; var d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 16 && d > 2.5) L.push({ k: k, q: q, d: d }); });
       L.sort(function(a, b){ return a.d - b.d; }); L = L.slice(0, 3);
     }
     for (i = 0; i < 3; i++){
@@ -1395,6 +1398,7 @@
   function lobbyChanged(){ var el = $('lobby-now'); if (el) lobbyFill(el); }
   if (boot) setInterval(function(){ if ($('lobby-now')) lobbyChanged(); }, 3000);
   function isleStep(dt){
+    IS.dtLast = dt;
     var g = IS.g, K = IS.keys, two = IS.who.length > 1, t, i, p, pd, mx, mz, b, q, T = ISLE.TREE;
     IS.t += dt; t = IS.t; IS.camDt = (IS.camDt || 0) + dt;
     lbSync(false);
@@ -1462,7 +1466,9 @@
 
   /* ---------- the words on top of the picture ---------- */
   function isleNext(p){
-    var g = IS.g, best = null, bd = 1e9, two = g.players.length > 1;
+    var g = IS.g, best = null, bd = 1e9, two = g.players.length > 1, ZG = zooGoal(p);
+    if (ZG) return ZG;      /* in the zoo: the next zookeeper job */
+    if (IS.quest && IS.quest.p === p){ var QP = IS.quest.pts[IS.quest.i]; return { x: QP[0], z: QP[1], text: IS.quest.q.icon + ' Follow the sparkles' }; }
     function see(x, z, text){ var d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (d < bd){ bd = d; best = { x: x, z: z, text: text }; } }
     ISLE.RINGS.forEach(function(r){ if (!ISLE.has(g, p, r.id)) see(r.x, r.z, 'Find a blue ring'); });
     if (!ISLE.has(g, p, 'hill')) see(ISLE.HILL.x, ISLE.HILL.z + 3, 'Climb Jump Hill');
@@ -1666,6 +1672,7 @@
     if (key === 'yard') return { name: 'Builder’s Yard', icon: '🏠', voice: 'seller', x: ISLE.YARD.x, y: ISLE.groundAt(ISLE.YARD.x, ISLE.YARD.z + 6) + 2.4, z: ISLE.YARD.z + 6, ent: null };
     if (key === 'tele') return { name: 'Transporter', icon: '✨', voice: 'wizard', x: ISLE.TELE.x, y: 3, z: ISLE.TELE.z, ent: null };
     if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; return { name: n.name + ' the ' + n.k, icon: PET_ICON[n.k], voice: 'guide', x: n.x, y: n.y + 1.2, z: n.z, ent: null }; }
+    if (key.indexOf('zoo:') === 0) return zooTalker(key);
     if (key.indexOf('inf:') === 0){ A = ES_INFO[+key.slice(4)]; return { name: A.name, icon: A.icon, voice: 'lola', x: A.x, y: ISLE.groundAt(A.x, A.z) + 3.3, z: A.z, ent: null }; }
     if (key === 'lib') return { name: 'Library', icon: '📚', voice: 'guide', x: LIB().x, y: ISLE.groundAt(LIB().x, LIB().z) + 7.2, z: LIB().z - 1.4, ent: null };
     return { name: 'Writing Wall', icon: '✏️', voice: 'guide', x: WALL().x, y: ISLE.groundAt(WALL().x, WALL().z - 2) + 4.6, z: WALL().z - 3.4, ent: null };
@@ -1682,6 +1689,7 @@
     IS.met[key] = IS.t;
     if (/^n\d$/.test(key)){ T = BOT_TALK[BOTS[+key.slice(1)].id]; line(key, again ? fill(pickNew(AGAIN, 'again'), p) : fill(T.greet[Math.floor(Math.random() * T.greet.length)], p)); }
     else if (key === 'wiz') line(key, again ? fill('Hello {name}!', p) : fill('Hello {name}! I am Wizard Whizzbang.', p));
+    else if (key.indexOf('zoo:') === 0) line(key, 'Hello zookeeper! These are the ' + zooTalker(key).name.toLowerCase() + '.');
     else if (LANG[key]) line(key, again ? fill(pickNew(['Ah, {name}! Again! Très bien!', 'Welcome back, {name}!', '{name}! My favourite student!'], 'langagain'), p) : fill(LANG[key].hi, p));
     else if (key.indexOf('st:') === 0){ L = talker(key); line(key, fill(pickNew(['Hello {name}! Welcome to the ' + L.name + '! What would you like?', 'Hi {name}! What can I get you today?', 'Ooh, a customer! Hello {name}! Have a look at the menu!'], 'shop'), p)); }
     else if (key.indexOf('pet:') === 0){ n = IS.pets[+key.slice(4)]; petNoise(n); C0line(key, n); }
@@ -1702,6 +1710,7 @@
     var effie = p && p.kid === 'effie' && !(FR && FR.hard);
     if (key === 'wiz') return [['quest', 'Would you like a quest? I’ll show you the way!', '🗺'], ['hard', 'Would you like to do some sums?', '🔢'], ['lead', 'Shall I help you find a star?', '⭐'], ['words', 'How about a word game?', '🔤'], ['hardten', 'Shall we do ten wizard sums?', '🔟'], ['go', 'Shall I take you somewhere?', '🗺']];
     if (/^n\d$/.test(key)) return [['quest', 'Shall I give you a quest?', '🗺'], ['sum', 'Shall I ask you a sum?', '🔢'], ['words', effie ? 'Can you read a word for me?' : 'Shall we play a word game?', '🔤'], ['race', 'Do you want to race me?', '🏁', 1], ['hi5', 'High five?', '✋', 1], ['ten', 'Shall we do ten sums?', '🔟'], ['joke', 'Do you want to hear a joke?', '😂']];
+    if (key && key.indexOf('zoo:') === 0) return zooOffers(+key.slice(4), p);
     if (key && key.indexOf('inf:') === 0) return [['infq', 'Shall I ask you a question about it?', '❓'], ['inft', 'Shall I tell you again?', '🔁']];
     if (LANG[key]) return [['word', 'Shall I teach you a new word?', '👋'], ['count', 'Shall we count to ten?', '🔢'], ['cool', 'Shall I tell you something cool?', '😎']];      /* the teachers teach, they don't quiz (Adam, 24 Dec 2026) */
     return null;
@@ -1736,6 +1745,7 @@
     if (v === 'offno' && C && offersFor(C.key, p)){ var OL = offersFor(C.key, p); C.offer = (C.offer || 0) + 1; isleSfx('pop'); if (C.offer >= OL.length){ C.offer = 0; v = 'bye'; } else { C.busy = false; line(C.key, OL[C.offer][1]); return; } }
     if (v === 'bye' && C){ IS.byeKey = C.key; kidSay(p, 'Bye bye!', false); if (C.key === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } speakAs(pickNew(['Bye bye! See you soon!', 'Goodbye! Have fun!', 'Bye! Come back any time!'], 'bye'), talker(C.key).voice); IS.chat = null; return; }
     if (!C || C.busy) return;
+    if (C.key.indexOf('zoo:') === 0 && /^z(feed|count|fact|sweep)$/.test(v) && zooChat(v, C, p)) return;
     if (v === 'quest'){ var qk = C.key; IS.byeKey = qk; IS.chat = null; if (qk === 'wiz'){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t; } kidSay(p, 'Yes please!', false); questStart(p, talker(qk).voice); return; }
     if (/^pay\d$/.test(v) && C.pay){ payAnswer(p, C.opts[+v.slice(3)]); return; }
     if (v === 'tap' && C.step === 'tap'){ C.taps++; isleSfx('', [[220, 120, 0.1, 'square', 0.06]]); if (/^oak:/.test(C.key)) IS.shake[+C.key.slice(4)] = IS.t; else islePuff(p.x, p.y + 1, p.z, 5, [0.6, 0.55, 0.5], 2, 0, 0.1); if (C.taps >= 3){ C.step = 'menu'; C.onTaps(); } return; }
@@ -1900,7 +1910,7 @@
         else speakAs('Here we are! The ' + W.to.place + '!', 'wizard');
         W.to = null; return;
       }
-      if (d > 9){ W.yaw = Math.atan2(dx, dz); if (d > 40){ W.st = 'idle'; W.to = null; return; } if (t2(W, 'wait', 12) && !busyNow()) speakAs(fill(pickNew(['Come on, {name}! This way!', 'Over here, {name}!', 'Follow me! Not far now!'], 'come'), p), 'wizard'); return; }
+      if (d > 9){ W.yaw = Math.atan2(dx, dz); if (d > 40){ W.st = 'idle'; W.to = null; return; } if (t2(W, 'wait', 25) && !busyNow()) speakAs(fill(pickNew(['Come on, {name}! This way!', 'Over here, {name}!', 'Follow me! Not far now!'], 'come'), p), 'wizard'); return; }
       sp = 5.6; W.x += tx / f * Math.min(f, sp * dt); W.z += tz / f * Math.min(f, sp * dt); W.yaw = Math.atan2(tx, tz);
     } else if (!(IS.chat && IS.chat.key === 'wiz')){
       /* he wanders about on his own, never far from the middle of things, and pops up now and then */
@@ -1939,7 +1949,8 @@
       if (IS.chat && IS.chat.slot === i && IS.chat.key !== IS.byeKey && chatNear(IS.chat.key, p)){ tgt = { p: p, i: i, key: IS.chat.key }; break; }
       if (IS.chatEnd && IS.t - IS.chatEnd < 1.2) continue;
       if (IS.callKey && p.local){ var cp = talkPos(IS.callKey); if (cp && Math.abs(cp.x - p.x) < 18 && Math.abs(cp.z - p.z) < 18) key = IS.callKey; else IS.callKey = ''; }      /* you tapped the circle over their head */
-      n = !key && ISLE.meet(g, p); if (n) key = 'n' + n.i;
+      if (!key && p.local){ key = zooKeyNear(p); if (key && !IS.chat) IS.okKey = key; }      /* a zoo sign: straight to talking, no hello first */
+      n = !key && ISLE.meet(g, p); if (n && Math.hypot(n.x - p.x, n.z - p.z) < 2.4) key = 'n' + n.i;      /* only when you walk right up to them */
       if (!key && W && W.st !== 'sleep' && Math.abs(W.x - p.x) < 3.4 && Math.abs(W.z - p.z) < 3.4) key = 'wiz';
       if (!key) Object.keys(IS.teach).forEach(function(k){ var T = IS.teach[k]; if (Math.abs(T.x - p.x) < 3.4 && Math.abs(T.z - p.z) < 3.4) key = k; });
       if (!key) ISLE.OAKS.forEach(function(q, k){ if (!key && (IS.chop[k] == null || (IS.chat && IS.chat.key === 'oak:' + k)) && Math.abs(q[0] - p.x) < 2 && Math.abs(q[1] - p.z) < 2) key = 'oak:' + k; });
@@ -1952,6 +1963,7 @@
       if (!key) (IS.pets || []).forEach(function(P2){ if (!key && !P2.owner && Math.abs(P2.x - p.x) < 2.8 && Math.abs(P2.z - p.z) < 2.8) key = 'pet:' + P2.i; });
       if (!key && Math.abs(p.x - LIB().x) < 4 && p.z > LIB().z - 2 && p.z < LIB().z + 4) key = 'lib';
       if (!key && Math.abs(p.x - WALL().x) < 7.5 && p.z > WALL().z - 4 && p.z < WALL().z) key = 'wall';
+      if (key && key !== IS.callKey && (PEOPLE_KEY.test(key) || key === 'wiz' || LANG[key]) && (IS.quiet || 0) > IS.t) key = '';      /* a quiet spell after a chat or a ❌ – nobody comes up asking (Adam, 24 Dec 2026) */
       if (key && key === IS.byeKey) key = '';
       else if (!key && IS.byeKey) IS.byeKey = '';
       if (key){ tgt = { p: p, i: i, key: key }; break; }
@@ -1987,7 +1999,7 @@
     var holdK = (IS.chat && IS.chat.key) || invK;
     if (holdK){ if (holdK === 'wiz' && IS.wiz){ IS.wiz.st = 'idle'; IS.wiz.to = null; IS.wiz.roam = IS.t + 3; } else if (/^n\d$/.test(holdK) && g.npcs[+holdK.slice(1)]){ var hn = g.npcs[+holdK.slice(1)]; hn.st = 'idle'; hn.wait = 2; hn.speed = 0; } }
     talkTaps(holdK);
-    if (!tgt || !tgt.key || tgt.inv){ if (IS.chat){ IS.chat = null; IS.chatEnd = IS.t; } }
+    if (!tgt || !tgt.key || tgt.inv){ if (IS.chat){ IS.chat = null; IS.chatEnd = IS.t; IS.quiet = IS.t + 40; } }
     else if (!IS.chat || IS.chat.key !== tgt.key) startChat(tgt.key, tgt.i);
     C = IS.chat;
     sig = !tgt ? '' : tgt.inv ? 'inv|' + tgt.inv + '|' + tgt.i : tgt.team ? ['t', IS.team.n, IS.team.wait ? 1 : 0, tgt.i].join('|') : tgt.key ? [tgt.key, tgt.i, C.line, C.step, C.busy ? 1 : 0, tgt.p.hold ? tgt.p.hold.k + tgt.p.hold.n : ''].join('|') : tgt.o ? ['o', tgt.o.id, tgt.i, tgt.p.hold ? 1 : 0].join('|') : ['r', tgt.r.i, tgt.i].join('|');
@@ -2046,7 +2058,7 @@
   function isleInvite(k, yes){
     if (!IS || !k) return;
     if (yes){ IS.okKey = k; isleSfx('', [[660, 660, 0.06, 'triangle', 0.05], [880, 880, 0.08, 'triangle', 0.05, 0.06]]); }
-    else { IS.inv = IS.inv || {}; IS.inv[k] = IS.t + 40; IS.okKey = ''; isleSfx('pop'); }
+    else { IS.inv = IS.inv || {}; IS.inv[k] = IS.t + 120; IS.okKey = ''; IS.quiet = IS.t + 45; isleSfx('pop'); }
     isleMeetCard();
   }
   function isleBubPlace(){
