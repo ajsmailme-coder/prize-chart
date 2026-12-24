@@ -91,6 +91,14 @@ section{display:flex;flex-direction:column;gap:12px;min-width:0}
 
 /* less clutter (Adam, Dec 2026): the missions pill sits up in the top bar, the talking bubble is smaller and has no name on it */
 #isle button.imiss{top:max(10px,env(safe-area-inset-top));left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 168px);padding:9px 12px;font-size:13px}
+#isle .izoo{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:6;background:rgba(255,255,255,.94);border-radius:22px;padding:10px 14px;box-shadow:0 6px 24px rgba(10,26,92,.25);max-width:min(92vw,720px);text-align:center;color:#0A1A5C}
+#isle .izoo .izt{margin:2px 0 8px;font-weight:800;font-size:17px}
+#isle .izoo .izq{margin:2px 0 8px;font-weight:900;font-size:30px}
+#isle .izoo .izr{display:flex;gap:8px;justify-content:center;flex-wrap:nowrap;overflow-x:auto}
+#isle .izoo .izr.wrap{flex-wrap:wrap}
+#isle .izoo .izb{border:0;border-radius:16px;padding:10px 12px;background:#EAF1FF;color:#0A1A5C;font:inherit;font-weight:800;font-size:16px;white-space:nowrap}
+#isle .izoo .izb.big{font-size:26px;padding:10px 18px;background:#FFE58A}
+#isle .izoo .izb:disabled{opacity:.4}
 #isle button.iqlev{pointer-events:auto;position:absolute;z-index:4;top:calc(max(10px,env(safe-area-inset-top)) + 46px);right:calc(max(12px,env(safe-area-inset-right)) + 168px);border:0;border-radius:999px;padding:7px 12px;background:#fff;color:#0A1A5C;font:inherit;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(10,26,92,.15)}
 #isle div.imisslist{top:calc(max(10px,env(safe-area-inset-top)) + 54px);left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 168px)}
 #isle .iinv{padding:4px 6px;gap:6px}

@@ -1410,7 +1410,7 @@ function APP(boot){
   function lsSet(k, v){ try { window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k){ try { return JSON.parse(window.sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function ssSet(k, v){ try { window.sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, hero: V.hero, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet, fid: V.fid, fLook: V.fLook, stats: V.stats }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, hero: V.hero, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, zoo: V.zoo, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet, fid: V.fid, fLook: V.fLook, stats: V.stats }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -4356,6 +4356,7 @@ function APP(boot){
     ['coins', 'xp'].forEach(function(f){ if (p[f] && typeof p[f] === 'object'){ V[f] = {}; ['harry', 'effie'].forEach(function(k){ if (isNum(p[f][k]) && p[f][k] >= 0) V[f][k] = Math.min(1e6, Math.floor(p[f][k])); }); } });
     if (Array.isArray(p.wall)) V.wall = p.wall.filter(function(w){ return w && KIDS[w.kid] && Array.isArray(w.s); }).slice(-8);
     if (Array.isArray(p.coinBank)) V.coinBank = p.coinBank.filter(function(c){ return c && KIDS[c.kid] && isNum(c.pts); }).slice(-10);
+    if (p.zoo && typeof p.zoo === 'object') V.zoo = { built: p.zoo.built || {}, extra: p.zoo.extra || {} };
     if (Array.isArray(p.houses)) V.houses = p.houses.filter(function(x){ return x && KIDS[x.kid]; }).slice(-8);
     if (p.stash && typeof p.stash === 'object') V.stash = p.stash;
     if (p.pet && typeof p.pet === 'object') V.pet = p.pet;

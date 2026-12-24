@@ -104,7 +104,7 @@
     function superE(cx, cz, rx, rz){ var ex = Math.abs(cx) / rx, ez = Math.abs(cz) / rz; return ex * ex * ex * ex + ez * ez * ez * ez; }
     function outerE(cx, cz){ var a = Math.atan2(cz, cx); return superE(cx, cz, 366 + 10 * Math.sin(5 * a + 0.4), 366 + 10 * Math.sin(4 * a + 1.3)); }
     /* The Zoo (Adam, 24 Dec 2026): a big square of land in the north-west, between the snow and the woods. */
-    var ZOO = { id: 'zoo', name: 'Zoo', icon: '🦁', q: 'zoo', x0: -276, x1: -144, z0: -276, z1: -144 };
+    var ZOO = { id: 'zoo', name: 'Zoo', icon: '🦁', q: 'zoo', x0: -326, x1: -144, z0: -276, z1: -144 };
     function inZoo(x, z){ return x > ZOO.x0 && x < ZOO.x1 && z > ZOO.z0 && z < ZOO.z1; }
     function zoneOf(x, z){
       if (superE(x, z, 150, 150) < 1 || outerE(x, z) >= 1) return null;
