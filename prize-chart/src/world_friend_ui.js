@@ -2,9 +2,9 @@
      They open the friends' link, pick their name, make a character and play. Everything they win stays on their own iPad:
      no chart, no points, nothing written to the family's database. On the island they meet Harry and Effie (and each other)
      through the same live room the family's iPads use, and can only "talk" with the ready-made lines and emotes. */
-  /* band: whose game board they share – Marni (5) with Effie, Josie and Alfie (7) with Harry; Emily and Olivia (10) get Year 5 work, Harley (11) mostly Year 6
+  /* band: whose game board they share – Marni (5) with Effie, Josie and Alfie (7) with Harry; Emily and Olivia (10) get Year 5 work, Harlie (11) mostly Year 6
      (hard). What each one is asked goes by their age: see the questions by school year (world_curr_ui.js). */
-  var FRIENDS = { marni: { name: 'Marni', band: 'effie' }, josie: { name: 'Josie', band: 'harry' }, alfie: { name: 'Alfie', band: 'harry' }, emily: { name: 'Emily', band: 'harry', hard: true }, olivia: { name: 'Olivia', band: 'harry', hard: true }, harley: { name: 'Harley', band: 'harry', hard: true } };
+  var FRIENDS = { marni: { name: 'Marni', band: 'effie' }, josie: { name: 'Josie', band: 'harry' }, alfie: { name: 'Alfie', band: 'harry' }, emily: { name: 'Emily', band: 'harry', hard: true }, olivia: { name: 'Olivia', band: 'harry', hard: true }, harley: { name: 'Harlie', band: 'harry', hard: true } };
   /* Emily and Olivia are 10: Year 5 work at the rings (and the six to twelve times tables for the counting stones). */
   function friendLevel(k, lv){
     if (!FR || !FR.hard || k !== FR.band) return lv;
