@@ -6265,7 +6265,7 @@ function APP(boot){
   /* ---------- proper 3D models (glTF), placed by the game with hdModel and drawn only in HD ---------- */
   var HD_MODELS = {};          /* name -> { url, scale, y, yaw, h } : filled in as models are added; h = height to stand, in island units */
   /* The new look's people (Quaternius, CC0 – models/LICENSES.txt): each player is a proper animated person. */
-  var HD_PEOPLE = { harry: 'Pirate_Male', effie: 'Ninja_Female', marni: 'Elf', josie: 'Cowboy_Female', alfie: 'Cowboy_Male', emily: 'Soldier_Female', olivia: 'Pirate_Female' };      /* adventure heroes, like Adam's picture */
+  var HD_PEOPLE = { harry: 'Pirate_Male', effie: 'Ninja_Female', marni: 'Elf', josie: 'Cowboy_Female', alfie: 'Cowboy_Male', emily: 'Soldier_Female', olivia: 'Pirate_Female', harley: 'Witch' };      /* adventure heroes, like Adam's picture */
   Object.keys(HD_PEOPLE).forEach(function(k){ HD_MODELS[HD_PEOPLE[k]] = { url: 'models/' + HD_PEOPLE[k] + '.glb', h: 1.7 }; });
   var HDA = {};      /* each player's animation clock */
   [['Wolf', 1.15], ['Fox', 0.8], ['Stag', 1.9], ['Alpaca', 1.8]].forEach(function(q){ HD_MODELS[q[0]] = { url: 'models/' + q[0] + '.glb', h: q[1] }; });      /* zoo animals with proper 3D models */
@@ -7148,9 +7148,9 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
      They open the friends' link, pick their name, make a character and play. Everything they win stays on their own iPad:
      no chart, no points, nothing written to the family's database. On the island they meet Harry and Effie (and each other)
      through the same live room the family's iPads use, and can only "talk" with the ready-made lines and emotes. */
-  /* band: whose game board they share – Marni (5) with Effie, Josie and Alfie (7) with Harry; Emily and Olivia (10) get Year 5 work
+  /* band: whose game board they share – Marni (5) with Effie, Josie and Alfie (7) with Harry; Emily and Olivia (10) get Year 5 work, Harley (11) mostly Year 6
      (hard). What each one is asked goes by their age: see the questions by school year (world_curr_ui.js). */
-  var FRIENDS = { marni: { name: 'Marni', band: 'effie' }, josie: { name: 'Josie', band: 'harry' }, alfie: { name: 'Alfie', band: 'harry' }, emily: { name: 'Emily', band: 'harry', hard: true }, olivia: { name: 'Olivia', band: 'harry', hard: true } };
+  var FRIENDS = { marni: { name: 'Marni', band: 'effie' }, josie: { name: 'Josie', band: 'harry' }, alfie: { name: 'Alfie', band: 'harry' }, emily: { name: 'Emily', band: 'harry', hard: true }, olivia: { name: 'Olivia', band: 'harry', hard: true }, harley: { name: 'Harley', band: 'harry', hard: true } };
   /* Emily and Olivia are 10: Year 5 work at the rings (and the six to twelve times tables for the counting stones). */
   function friendLevel(k, lv){
     if (!FR || !FR.hard || k !== FR.band) return lv;
@@ -7199,7 +7199,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
       h('div', { class: 'ihero', 'data-island': 'star' }, h('h2', { text: 'Star Island 🏝️' }), h('p', { text: 'Who is playing?' }), hear('friend-who-hear', 4, 'Who is playing? Tap your name.')),
       h('div', { class: 'ibody' },
         h('div', { class: 'iwho fwho', role: 'group', 'aria-label': 'Who is playing' }, Object.keys(FRIENDS).map(function(id){
-          return h('button', { type: 'button', id: 'friend-is-' + id, 'data-act': 'friend-is', 'data-v': id, 'aria-pressed': String(!!FR && FR.id === id) }, h('span', { class: 'fbig', 'aria-hidden': 'true', text: ({ marni: '🌸', josie: '⭐', alfie: '🚀', emily: '🌈', olivia: '🦋' })[id] || '⭐' }), FRIENDS[id].name);
+          return h('button', { type: 'button', id: 'friend-is-' + id, 'data-act': 'friend-is', 'data-v': id, 'aria-pressed': String(!!FR && FR.id === id) }, h('span', { class: 'fbig', 'aria-hidden': 'true', text: ({ marni: '🌸', josie: '⭐', alfie: '🚀', emily: '🌈', olivia: '🦋', harley: '🦄' })[id] || '⭐' }), FRIENDS[id].name);
         })))));
   }
   /* The home screen on a friend's iPad. */
@@ -7587,8 +7587,8 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
   /* ---------- logins and the island leaderboard ----------
      Each player logs in with their name and their age. The leaderboard counts coins won, maths answered right and language
      words learned, for all seven players, kept in the database (only these totals). Taking the top spot sets off fireworks. */
-  var AGES = { harry: 7, effie: 5, marni: 5, josie: 7, alfie: 7, emily: 10, olivia: 10 };
-  var LB_PLAYERS = ['harry', 'effie', 'marni', 'josie', 'alfie', 'emily', 'olivia'];
+  var AGES = { harry: 7, effie: 5, marni: 5, josie: 7, alfie: 7, emily: 10, olivia: 10, harley: 11 };
+  var LB_PLAYERS = ['harry', 'effie', 'marni', 'josie', 'alfie', 'emily', 'olivia', 'harley'];
   var LB_CATS = [['c', '🪙 Coins'], ['m', '🔢 Maths'], ['l', '🌍 Languages']];
   var LB = { scores: null, top: {}, at: 0, busy: false, tab: 'c' };
   /* The age check: a row of numbers to tap. Right age, in you go. */
@@ -8179,7 +8179,8 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
   function zooGreet(key){ var id = key.slice(4), T = zooTalker(key); if (!T) return 'Hello!'; if (id === 'ice' || id === 'food') return 'Hello! Welcome to the ' + T.name.toLowerCase() + '!'; if (id.charAt(0) === 'b') return 'This is a spare plot. You can build a new pen here!'; return 'Hello zookeeper! These are the ' + T.name.toLowerCase() + '.'; }
   /* ---------- questions by school year (Adam, 24 Dec 2026: "all players' ages are relevant to the education") ----------
      What each child is asked follows the national curriculum in England for their age: Year 1 for the five-year-olds (Effie,
-     Marni), Year 2 for the sevens (Harry, Josie, Alfie) and Year 5 with a little Year 6 for the tens (Emily, Olivia).
+     Marni), Year 2 for the sevens (Harry, Josie, Alfie) and Year 5 with a little Year 6 for the tens (Emily, Olivia);
+     Harley (11) gets mostly Year 6 maths.
      Checked against the Department for Education's programmes of study for maths and English (gov.uk, read 24 Dec 2026).
      Every question is short enough to read in its box: nothing is read out unless the child taps 🔊. */
   function ageOf(p){ var id = p && (p.id || p.kid); return (id && AGES[id]) || (p && p.kid === 'effie' ? 5 : 7); }
@@ -8496,7 +8497,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
 
   /* ---------- handing them out ---------- */
   /* maths for this child; hard = a step further (the Wizard's harder ones, the last rooms of the castle) */
-  function currMaths(p, hard){ var Y = yearOf(p); return Y >= 5 ? cpick(hard && rint(0, 2) === 0 ? Y6M : Y5M)() : Y === 2 ? cpick(Y2M)() : cpick(Y1M)(); }
+  function currMaths(p, hard){ var Y = yearOf(p); return Y >= 5 ? cpick((ageOf(p) >= 11 ? rint(0, 2) > 0 : hard && rint(0, 2) === 0) ? Y6M : Y5M)() : Y === 2 ? cpick(Y2M)() : cpick(Y1M)(); }
   function currWords(p){ var Y = yearOf(p); return cpick(Y >= 5 ? Y5W : Y === 2 ? Y2W : Y1W)(); }
   /* Year 5 sums by kind, for the four lands' houses */
   function currZone(kind){
@@ -11598,7 +11599,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
   }
   function speakOk(text, who, done){ speakAs(text, who, done, 1); }
   /* each child speaks with their own voice – a girl's voice for the girls, a boy's for the boys – whatever character they've picked */
-  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1, olivia: 1 };
+  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1, olivia: 1, harley: 1 };
   function voiceOf(p){ var L = IS.look[p.id] || {}; return OWN_VOICE[p.id] ? p.id : L.skin || L.base || p.kid; }
   function whatOf(p){ var L = IS.look[p.id] || {}; return L.skin ? ANIMALS[L.skin].name.toLowerCase() : (L.base || p.kid) === 'harry' ? 'reindeer' : 'snow fairy'; }
   function fill(s, p){ return s.replace(/\{name\}/g, nameOf(p)).replace(/\{what\}/g, whatOf(p)); }
@@ -14584,7 +14585,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     var exp = NET.play && NET.play.expires ? new Date(NET.play.expires) : null, ok = exp && exp.getTime() > Date.now();
     return h('div', { class: 'flinkbox', id: 'friends-link' },
       h('h3', { text: 'Friends’ link 🏝️' }),
-      h('p', { class: 'sub', id: 'friends-link-when', text: 'For Marni, Josie, Alfie and Emily to play on Star Island. It never shows the chart. ' + (exp ? (ok ? 'This link works until ' : 'The last link ran out on ') + exp.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '.' : 'No link made yet.') }),
+      h('p', { class: 'sub', id: 'friends-link-when', text: 'For ' + Object.keys(FRIENDS).map(function(k){ return FRIENDS[k].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' to play on Star Island. It never shows the chart. ' + (exp ? (ok ? 'This link works until ' : 'The last link ran out on ') + exp.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '.' : 'No link made yet.') }),
       G.flink ? h('p', { class: 'flinkurl', id: 'friends-link-url', text: G.flink }) : null,
       G.flink ? h('button', { class: 'btn go', type: 'button', id: 'friends-share', 'data-act': 'friends-share', text: '📤 Send it to the friends' }) : null,
       h('button', { class: 'btn sm', type: 'button', id: 'friends-new', 'data-act': 'friends-new', text: G.flink ? '🔄 Make another new one' : '🔄 Make a new link (the old one stops working)' }));

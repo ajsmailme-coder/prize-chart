@@ -1759,7 +1759,7 @@
   }
   function speakOk(text, who, done){ speakAs(text, who, done, 1); }
   /* each child speaks with their own voice – a girl's voice for the girls, a boy's for the boys – whatever character they've picked */
-  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1, olivia: 1 };
+  var OWN_VOICE = { harry: 1, effie: 1, marni: 1, josie: 1, alfie: 1, emily: 1, olivia: 1, harley: 1 };
   function voiceOf(p){ var L = IS.look[p.id] || {}; return OWN_VOICE[p.id] ? p.id : L.skin || L.base || p.kid; }
   function whatOf(p){ var L = IS.look[p.id] || {}; return L.skin ? ANIMALS[L.skin].name.toLowerCase() : (L.base || p.kid) === 'harry' ? 'reindeer' : 'snow fairy'; }
   function fill(s, p){ return s.replace(/\{name\}/g, nameOf(p)).replace(/\{what\}/g, whatOf(p)); }

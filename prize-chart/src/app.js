@@ -3572,7 +3572,7 @@ function APP(boot){
     var exp = NET.play && NET.play.expires ? new Date(NET.play.expires) : null, ok = exp && exp.getTime() > Date.now();
     return h('div', { class: 'flinkbox', id: 'friends-link' },
       h('h3', { text: 'Friends’ link 🏝️' }),
-      h('p', { class: 'sub', id: 'friends-link-when', text: 'For Marni, Josie, Alfie and Emily to play on Star Island. It never shows the chart. ' + (exp ? (ok ? 'This link works until ' : 'The last link ran out on ') + exp.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '.' : 'No link made yet.') }),
+      h('p', { class: 'sub', id: 'friends-link-when', text: 'For ' + Object.keys(FRIENDS).map(function(k){ return FRIENDS[k].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' to play on Star Island. It never shows the chart. ' + (exp ? (ok ? 'This link works until ' : 'The last link ran out on ') + exp.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '.' : 'No link made yet.') }),
       G.flink ? h('p', { class: 'flinkurl', id: 'friends-link-url', text: G.flink }) : null,
       G.flink ? h('button', { class: 'btn go', type: 'button', id: 'friends-share', 'data-act': 'friends-share', text: '📤 Send it to the friends' }) : null,
       h('button', { class: 'btn sm', type: 'button', id: 'friends-new', 'data-act': 'friends-new', text: G.flink ? '🔄 Make another new one' : '🔄 Make a new link (the old one stops working)' }));

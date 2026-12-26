@@ -368,7 +368,7 @@
   /* ---------- proper 3D models (glTF), placed by the game with hdModel and drawn only in HD ---------- */
   var HD_MODELS = {};          /* name -> { url, scale, y, yaw, h } : filled in as models are added; h = height to stand, in island units */
   /* The new look's people (Quaternius, CC0 – models/LICENSES.txt): each player is a proper animated person. */
-  var HD_PEOPLE = { harry: 'Pirate_Male', effie: 'Ninja_Female', marni: 'Elf', josie: 'Cowboy_Female', alfie: 'Cowboy_Male', emily: 'Soldier_Female', olivia: 'Pirate_Female' };      /* adventure heroes, like Adam's picture */
+  var HD_PEOPLE = { harry: 'Pirate_Male', effie: 'Ninja_Female', marni: 'Elf', josie: 'Cowboy_Female', alfie: 'Cowboy_Male', emily: 'Soldier_Female', olivia: 'Pirate_Female', harley: 'Witch' };      /* adventure heroes, like Adam's picture */
   Object.keys(HD_PEOPLE).forEach(function(k){ HD_MODELS[HD_PEOPLE[k]] = { url: 'models/' + HD_PEOPLE[k] + '.glb', h: 1.7 }; });
   var HDA = {};      /* each player's animation clock */
   [['Wolf', 1.15], ['Fox', 0.8], ['Stag', 1.9], ['Alpaca', 1.8]].forEach(function(q){ HD_MODELS[q[0]] = { url: 'models/' + q[0] + '.glb', h: q[1] }; });      /* zoo animals with proper 3D models */

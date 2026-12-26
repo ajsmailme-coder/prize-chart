@@ -1,6 +1,7 @@
   /* ---------- questions by school year (Adam, 24 Dec 2026: "all players' ages are relevant to the education") ----------
      What each child is asked follows the national curriculum in England for their age: Year 1 for the five-year-olds (Effie,
-     Marni), Year 2 for the sevens (Harry, Josie, Alfie) and Year 5 with a little Year 6 for the tens (Emily, Olivia).
+     Marni), Year 2 for the sevens (Harry, Josie, Alfie) and Year 5 with a little Year 6 for the tens (Emily, Olivia);
+     Harley (11) gets mostly Year 6 maths.
      Checked against the Department for Education's programmes of study for maths and English (gov.uk, read 24 Dec 2026).
      Every question is short enough to read in its box: nothing is read out unless the child taps 🔊. */
   function ageOf(p){ var id = p && (p.id || p.kid); return (id && AGES[id]) || (p && p.kid === 'effie' ? 5 : 7); }
@@ -317,7 +318,7 @@
 
   /* ---------- handing them out ---------- */
   /* maths for this child; hard = a step further (the Wizard's harder ones, the last rooms of the castle) */
-  function currMaths(p, hard){ var Y = yearOf(p); return Y >= 5 ? cpick(hard && rint(0, 2) === 0 ? Y6M : Y5M)() : Y === 2 ? cpick(Y2M)() : cpick(Y1M)(); }
+  function currMaths(p, hard){ var Y = yearOf(p); return Y >= 5 ? cpick((ageOf(p) >= 11 ? rint(0, 2) > 0 : hard && rint(0, 2) === 0) ? Y6M : Y5M)() : Y === 2 ? cpick(Y2M)() : cpick(Y1M)(); }
   function currWords(p){ var Y = yearOf(p); return cpick(Y >= 5 ? Y5W : Y === 2 ? Y2W : Y1W)(); }
   /* Year 5 sums by kind, for the four lands' houses */
   function currZone(kind){

@@ -1,8 +1,8 @@
   /* ---------- logins and the island leaderboard ----------
      Each player logs in with their name and their age. The leaderboard counts coins won, maths answered right and language
      words learned, for all seven players, kept in the database (only these totals). Taking the top spot sets off fireworks. */
-  var AGES = { harry: 7, effie: 5, marni: 5, josie: 7, alfie: 7, emily: 10, olivia: 10 };
-  var LB_PLAYERS = ['harry', 'effie', 'marni', 'josie', 'alfie', 'emily', 'olivia'];
+  var AGES = { harry: 7, effie: 5, marni: 5, josie: 7, alfie: 7, emily: 10, olivia: 10, harley: 11 };
+  var LB_PLAYERS = ['harry', 'effie', 'marni', 'josie', 'alfie', 'emily', 'olivia', 'harley'];
   var LB_CATS = [['c', '🪙 Coins'], ['m', '🔢 Maths'], ['l', '🌍 Languages']];
   var LB = { scores: null, top: {}, at: 0, busy: false, tab: 'c' };
   /* The age check: a row of numbers to tap. Right age, in you go. */
