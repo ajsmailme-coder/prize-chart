@@ -53,7 +53,7 @@
       h('div', { class: 'ihero', 'data-island': 'star' }, h('h2', { text: 'Star Island 🏝️' }), h('p', { text: 'Who is playing?' }), hear('friend-who-hear', 4, 'Who is playing? Tap your name.')),
       h('div', { class: 'ibody' },
         h('div', { class: 'iwho fwho', role: 'group', 'aria-label': 'Who is playing' }, Object.keys(FRIENDS).map(function(id){
-          return h('button', { type: 'button', id: 'friend-is-' + id, 'data-act': 'friend-is', 'data-v': id, 'aria-pressed': String(!!FR && FR.id === id) }, h('span', { class: 'fbig', 'aria-hidden': 'true', text: ({ marni: '🌸', josie: '⭐', alfie: '🚀', emily: '🌈', olivia: '🦋', harley: '🦄' })[id] || '⭐' }), FRIENDS[id].name);
+          return h('button', { type: 'button', id: 'friend-is-' + id, 'data-act': 'friend-is', 'data-v': id, 'aria-pressed': String(!!FR && FR.id === id) }, (FR && FR.id === id && growFace(FR.band, 'fbig')) || h('span', { class: 'fbig', 'aria-hidden': 'true', text: ({ marni: '🌸', josie: '⭐', alfie: '🚀', emily: '🌈', olivia: '🦋', harley: '🦄' })[id] || '⭐' }), FRIENDS[id].name);
         })))));
   }
   /* The home screen on a friend's iPad. */
@@ -65,7 +65,7 @@
         friendNote(),
         lobbyBox(),
         API ? lbBox() : null,
-        h('div', { class: 'fme' }, friendDoll()),
+        h('div', { class: 'fme' }, growFace(FR.band, 'fbig') || friendDoll()),
         h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'friend-make', 'data-act': 'friend-make', text: '🎨 My character' }), h('button', { class: 'ibig', type: 'button', id: 'friend-play', 'data-act': 'friend-play', text: '🏝️ Play!' })),
         h('ul', { class: 'ihow' }, h('li', { text: 'Do sums and words to win stars and coins.' }), h('li', { text: 'Hold your character to wave and say hello.' }), h('li', { text: 'Wave to Harry and Effie if they are there!' })),
         h('p', { class: 'ilab2' }, h('button', { type: 'button', class: 'flink', id: 'friend-not', 'data-act': 'friend-who', text: 'Not ' + FR.name + '? Change name' })))));

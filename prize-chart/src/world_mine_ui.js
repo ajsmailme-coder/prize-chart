@@ -278,15 +278,15 @@
     });
     if (R.treasure) mineHoard(T, R.treasure, t);
     /* the cart and whoever is in it */
-    var p = R.p, ON = shopOn(p), acc = [ON.head, ON.hand].filter(function(q){ return !!q; }), name = heroOf(p.id), lx = -Math.cos(at.yaw) * R.lean * 0.28, lz = Math.sin(at.yaw) * R.lean * 0.28, rat = R.v > 1 ? Math.sin(R.s * 5.4) * 0.018 : 0, roll = -R.lean * 0.13, pose = null, hy = at.y + (T.car === 'sled' ? 0.42 : 0.4) + rat, anim = R.cheer > R.t || R.whee || R.st === 'win' ? 'Victory' : 'Idle';
+    var p = R.p, acc = wornOn(p) || [], name = heroOf(p.id), lx = -Math.cos(at.yaw) * R.lean * 0.28, lz = Math.sin(at.yaw) * R.lean * 0.28, rat = R.v > 1 ? Math.sin(R.s * 5.4) * 0.018 : 0, roll = -R.lean * 0.13, pose = null, hy = at.y + (T.car === 'sled' ? 0.42 : 0.4) + rat, anim = R.cheer > R.t || R.whee || R.st === 'win' ? 'Victory' : 'Idle';
     if (R.st !== 'tip'){
       mineCar(T, at.x, at.y + 0.08 + rat, at.z, at.yaw, at.pit, roll, R.spin);
-      if (!(HD && NEW3D && hdModel(name, at.x + lx, hy, at.z + lz, at.yaw, 1, anim, t, pose, acc.length ? acc : null, 0, { rz: roll * 1.6, h: 0 }))) mineKid(p, at.x + lx, hy, at.z + lz, at.yaw, anim === 'Victory');
+      if (!growCart(p, at.x + lx, hy, at.z + lz, at.yaw, anim === 'Victory', { rz: roll * 1.6, h: 0 }) && !(HD && NEW3D && hdModel(name, at.x + lx, hy, at.z + lz, at.yaw, 1, anim, t, pose, acc.length ? acc : null, 0, { rz: roll * 1.6, h: 0 }))) mineKid(p, at.x + lx, hy, at.z + lz, at.yaw, anim === 'Victory');
     } else {
       var u = Math.min(1, R.tip / 0.55), v = Math.min(1, R.tip / 1.05), c = R.crashAt, f2 = [Math.sin(c.yaw), Math.cos(c.yaw)], arc = Math.sin(Math.PI * v) * 2.1;
       mineCar(T, c.x + f2[0] * u * 1.1, c.y + 0.1 + Math.sin(Math.PI * u) * 0.5, c.z + f2[1] * u * 1.1, c.yaw, -0.1 - u * 0.25, u * u * 1.75, R.spin + R.tip * 14 * Math.exp(-R.tip * 1.2));
       var hx = c.x + (R.land[0] - c.x) * v, hz = c.z + (R.land[2] - c.z) * v, hy2 = c.y + 0.4 + (R.land[1] + 0.55 - c.y - 0.4) * v + arc;
-      if (!(HD && NEW3D && hdModel(name, hx, hy2, hz, c.yaw + (v >= 1 ? Math.PI : 0), 1, v < 1 ? 'Jump' : 'Idle', v < 1 ? 0.4 : t, null, acc.length ? acc : null, 0, v < 1 ? { rx: v * 6.283, h: 0.9 } : { rz: 0.16 + Math.sin(t * 5) * 0.05, h: 0 }))) mineKid(p, hx, hy2, hz, c.yaw, false);
+      if (!growCart(p, hx, hy2, hz, c.yaw + (v >= 1 ? Math.PI : 0), v < 1, v < 1 ? { rx: v * 6.283, h: 0.9 } : null) && !(HD && NEW3D && hdModel(name, hx, hy2, hz, c.yaw + (v >= 1 ? Math.PI : 0), 1, v < 1 ? 'Jump' : 'Idle', v < 1 ? 0.4 : t, null, acc.length ? acc : null, 0, v < 1 ? { rx: v * 6.283, h: 0.9 } : { rz: 0.16 + Math.sin(t * 5) * 0.05, h: 0 }))) mineKid(p, hx, hy2, hz, c.yaw, false);
       if (v >= 1) for (k = 0; k < 4; k++) igCube(R.land[0] + Math.sin(t * 4 + k * 1.57) * 0.55, R.land[1] + 2.75, R.land[2] + Math.cos(t * 4 + k * 1.57) * 0.55, 0.16, 0.16, 0.16, [1, 0.9, 0.3], 0.9);      /* seeing stars */
     }
     (R.fx || []).forEach(function(q){ var z = q.s * Math.min(1, q.l * 2.4); igCube(q.x, q.y, q.z, z, z, z, q.c, 0.7); });

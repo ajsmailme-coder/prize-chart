@@ -106,24 +106,24 @@
   }
   /* ---------- the shop's shelves: used on the start-up screen and from the 🛍️ button in the game ---------- */
   function shopFill(box){
-    var p = shopMe(), kid = p ? p.kid : '', tab = IS.shopTab || 'wear', sel = IS.shopSel && SHOP_BY[IS.shopSel] && SHOP_BY[IS.shopSel][1] === tab ? IS.shopSel : '', I = SHOP_BY[sel], S = shopOf(kid), need;
+    var p = shopMe(), kid = p ? p.kid : '', tab = storeTab(), store = STORES[IS.shopStore], sel = IS.shopSel && SHOP_BY[IS.shopSel] && SHOP_BY[IS.shopSel][1] === tab ? IS.shopSel : '', I = SHOP_BY[sel], S = shopOf(kid), need;
     box.textContent = '';
     add(box, [
-      h('div', { class: 'ishead' }, h('span', { class: 'iscoins', id: 'shop-coins', text: '🪙 ' + coinsOf(kid) }), shopWhoDom() || h('b', { class: 'itpt', text: 'Coin shop' }), h('button', { class: 'itdone sm', type: 'button', id: 'shop-done', 'data-act': 'shop-done', text: '✅ Done' })),
-      h('div', { class: 'istabs', role: 'tablist' }, SHOP_TABS.map(function(T2){ return h('button', { type: 'button', class: 'istab', role: 'tab', id: 'shop-tab-' + T2[0], 'data-act': 'shop-tab', 'data-v': T2[0], 'aria-selected': String(tab === T2[0]) }, h('span', { 'aria-hidden': 'true', text: T2[1] }), ' ' + T2[2]); })),
+      h('div', { class: 'ishead' }, h('span', { class: 'iscoins', id: 'shop-coins', text: '🪙 ' + coinsOf(kid) }), shopWhoDom() || h('b', { class: 'itpt', text: store ? store.icon + ' ' + (IS.island === 'spain' ? store.es : store.name) : 'Coin shop' }), h('button', { class: 'itdone sm', type: 'button', id: 'shop-done', 'data-act': 'shop-done', text: '✅ Done' })),
+      h('div', { class: 'istabs', role: 'tablist' }, storeTabs().map(function(T2){ return h('button', { type: 'button', class: 'istab', role: 'tab', id: 'shop-tab-' + T2[0], 'data-act': 'shop-tab', 'data-v': T2[0], 'aria-selected': String(tab === T2[0]) }, h('span', { 'aria-hidden': 'true', text: T2[1] }), ' ' + T2[2]); })),
       h('div', { class: 'isgrid', id: 'shop-grid' }, SHOP.filter(function(q){ return q[1] === tab; }).map(function(q){
-        var own = !!S.own[q[0]], on = own && (q[2] ? S.on[q[2]] === q[0] : true);
+        var own = !!S.own[q[0]] || !q[5], on = own && (q[2] ? S.on[q[2]] === q[0] : true);
         return h('button', { type: 'button', class: 'isitem' + (own ? ' own' : '') + (on ? ' on' : '') + (q[7] === 'soon' ? ' soon' : ''), id: 'shop-item-' + q[0], 'data-act': 'shop-pick', 'data-v': q[0], 'aria-pressed': String(sel === q[0]) },
           h('span', { class: 'isic', 'aria-hidden': 'true', text: q[3] }), h('b', { text: q[4] }),
-          h('small', { text: q[7] === 'soon' ? 'Soon' : own ? (q[2] ? (on ? '✓ On' : '✓ Yours') : '✓ Yours') : '🪙 ' + q[5] }));
+          h('small', { text: q[7] === 'soon' ? 'Soon' : own ? (q[2] ? (on ? '✓ On' : q[5] ? '✓ Yours' : 'Free') : '✓ Yours') : '🪙 ' + q[5] }));
       })),
       I ? h('div', { class: 'isbar', id: 'shop-bar' },
         h('p', { class: 'isdesc', id: 'shop-desc' }, h('b', { text: I[3] + ' ' + I[4] + '. ' }), I[6]),
         I[7] === 'soon' ? h('span', { class: 'isneed', text: '🔒 ' + I[5] + ' 🪙 when it opens' }) :
-        S.own[I[0]] ? (I[2] ? h('button', { class: 'isbuy', type: 'button', id: 'shop-toggle', 'data-act': 'shop-toggle', 'data-v': I[0], text: S.on[I[2]] === I[0] ? 'Take it off' : 'Put it on' }) : h('span', { class: 'isneed ok', text: '✓ It’s yours. Look out for the questions!' })) :
+        S.own[I[0]] || !I[5] ? (I[2] ? h('button', { class: 'isbuy', type: 'button', id: 'shop-toggle', 'data-act': 'shop-toggle', 'data-v': I[0], text: S.on[I[2]] === I[0] ? 'Take it off' : 'Put it on' }) : h('span', { class: 'isneed ok', text: '✓ It’s yours. Look out for the questions!' })) :
         (need = I[5] - coinsOf(kid)) > 0 ? h('span', { class: 'isneed', id: 'shop-need', text: 'You need ' + need + ' more 🪙' }) :
         h('button', { class: 'isbuy', type: 'button', id: 'shop-buy', 'data-act': 'shop-buy', 'data-v': I[0], text: 'Buy for ' + I[5] + ' 🪙' })) :
-      h('p', { class: 'isdesc hint', id: 'shop-hint', text: 'Tap something to try it on. Win coins by answering questions and looking after the zoo animals.' })]);
+      h('p', { class: 'isdesc hint', id: 'shop-hint', text: IS.shopStore === 'salon' ? 'Tap anything you like. It’s all free!' : 'Tap something to try it on. Win coins by answering questions and looking after the zoo animals.' })]);
   }
   /* Where the camera goes so the hero (and whatever they ride) sits in the clear space above a panel: returns [distance, look-up].
      The panel is measured, so it works on a phone, an iPad, upright or on its side. */
@@ -153,7 +153,7 @@
     root.classList.add('shopping');
   }
   function shopClose(){
-    var el = $('isle-shop');
+    var el = $('isle-shop'); IS.shopStore = '';
     IS.shopTry = null; IS.shopSel = '';
     if (IS.title){ titlePick(''); titleCoins(); return; }
     if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -163,11 +163,11 @@
   }
   function shopRepaint(){ var box = IS.title ? $('title-pick') : $('isle-shop'); if (box) shopFill(box); }
   var SHOP_ACTS = {
-    'shop-open': function(){ shopOpen(); },
+    'shop-open': function(){ if (IS && !IS.shopUI) IS.shopStore = ''; shopOpen(); },
     'pick-who': function(b){ var v = b.getAttribute('data-v'); if (!IS || !shopLocals().some(function(q){ return q.id === v; })) return; IS.pickWho = v; IS.shopTry = null; IS.shopSel = ''; isleSfx('pop'); if (IS.title && IS.title.pick === 'hero') titlePick('hero'); else shopRepaint(); titleCoins(); shopHud(); },
     'shop-done': function(){ if (IS) shopClose(); },
     'shop-tab': function(b){ var v = b.getAttribute('data-v'); if (!IS || !SHOP_TABS.some(function(T2){ return T2[0] === v; })) return; IS.shopTab = v; IS.shopSel = ''; IS.shopTry = null; shopRepaint(); },
-    'shop-pick': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p || !SHOP_BY[v]) return; IS.shopSel = v; IS.shopTry = SHOP_BY[v][2] && SHOP_BY[v][7] !== 'soon' ? { kid: p.kid, id: v } : null; isleSfx('pop'); shopRepaint(); },
+    'shop-pick': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p || !SHOP_BY[v]) return; if (!SHOP_BY[v][5] && SHOP_BY[v][2]){ shopOf(p.kid).own[v] = 1; IS.shopSel = v; IS.shopTry = null; shopToggle(p, v); if (shopOf(p.kid).on[SHOP_BY[v][2]] === v){ islePuff(p.x, p.y + 1.3, p.z, 14, [1, 0.8, 0.95], 2, 0.9, 0.08); isleSfx('', [[1047, 1568, 0.12, 'sine', 0.05], [1568, 2093, 0.16, 'sine', 0.05, 0.1]]); } shopRepaint(); return; } IS.shopSel = v; IS.shopTry = SHOP_BY[v][2] && SHOP_BY[v][7] !== 'soon' ? { kid: p.kid, id: v } : null; isleSfx('pop'); shopRepaint(); },
     'shop-buy': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p) return; if (shopBuy(p, v)){ if (IS.shopUI && SHOP_MOUNT[v]) IS.shopUI.rode = true; IS.shopTry = null; shopRepaint(); } },
     'shop-toggle': function(b){ var v = b.getAttribute('data-v'), p = shopMe(); if (!IS || !p) return; IS.shopTry = null; shopToggle(p, v); shopRepaint(); },
     'shop-mount': function(b){ var p = shopLocals()[+(b && b.getAttribute('data-slot')) || 0], m; if (!IS || !p || IS.title) return; m = shopMountOf(p); if (!m || p.ride >= 0 || p.act || IS.inside || IS.zooUI) return; p.mount = p.mount ? '' : m; isleSfx(p.mount ? 'yes' : 'pop'); if (IS.net) IS.net.dirty = true; shopHud(); }

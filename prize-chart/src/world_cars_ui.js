@@ -8,7 +8,7 @@
   var CAR_KEYS = ['zip', 'bolt', 'comet'], CAR_BAY = { zip: -3.7, bolt: 0, comet: 3.7 }, CAR_HOOPS = 6;
   function isCar(k){ return !!(RESCUE[k] && RESCUE[k].car); }
   function carBay(k){ var S = IS.carAt; return S ? { x: S.x + CAR_BAY[k], z: S.z + 1.6 } : { x: 420 + CAR_BAY[k] * 3, z: 400 }; }
-  function carClear(x, z){ var S = IS.carAt; return !!(S && Math.abs(x - S.x) < 8.2 && z > S.z - 5.5 && z < S.z + 13); }
+  function carClear(x, z){ var S = IS.carAt; return storeClear(x, z) || !!(S && Math.abs(x - S.x) < 8.2 && z > S.z - 5.5 && z < S.z + 13); }
   function carsInit(){
     var I = ISLE, g = IS.g, out = null, r, a, x, z, M = IS.mineAt, S = IS.station; IS.carAt = null; IS.crace = null; I.setWalls(function(o){ return o.t === 'pine'; }, null);
     function ok(x, z){
@@ -27,8 +27,9 @@
     for (r = 24; r < 124 && !out; r += 2) for (a = 0; a < 60; a++){ x = Math.round(Math.sin(a / 60 * 6.283) * r); z = Math.round(Math.cos(a / 60 * 6.283) * r); if (ok(x, z)){ out = { x: x, z: z, y: 1 }; break; } }
     IS.carAt = out; I.setWalls(null, null);
     (g.rides || []).forEach(function(q){ if (!isCar(q.k)) return; var H = carBay(q.k); q.x = H.x; q.z = H.z; q.yaw = 0; if (I.RIDES[q.i]){ I.RIDES[q.i].x = H.x; I.RIDES[q.i].z = H.z; } });
+    storesInit();
   }
-  function carWalls(A){ var S = IS.carAt; if (!S) return; A.push([S.x - 6.3, S.x + 6.3, S.z - 3.3, S.z - 2.5, S.y, S.y + 4.4]); A.push([S.x - 6.5, S.x + 6.5, S.z - 2.5, S.z + 8.6, S.y - 0.5, S.y + 0.12]); }
+  function carWalls(A){ storeWalls(A); var S = IS.carAt; if (!S) return; A.push([S.x - 6.3, S.x + 6.3, S.z - 3.3, S.z - 2.5, S.y, S.y + 4.4]); A.push([S.x - 6.5, S.x + 6.5, S.z - 2.5, S.z + 8.6, S.y - 0.5, S.y + 0.12]); }
   /* ---- what they look like: built here, nobody's badge on them ---- */
   function carMake(k){ return function(T){
     var G = new T.Group(), P = [], L = [], D = [], M = rvMats(T), K = RESCUE[k], a = K.a, b = K.b, dk = [0.07, 0.07, 0.09], grey = [0.3, 0.31, 0.36], wh = null, g, i, a2 = [Math.min(1, a[0] * 1.12 + 0.05), Math.min(1, a[1] * 1.2 + 0.05), Math.min(1, a[2] * 1.12 + 0.05)];
@@ -80,6 +81,7 @@
     G.add(new T.Mesh(hdJoin(P), M.dull)); G.add(new T.Mesh(hdJoin(L), M.lamp)); G.add(rvStick(T, [rvSticker(T, 11.6, 1.2, 0, 3.86, -2.63, 0, 0, 0, 1024, 128)], tx));
     G.traverse(function(o){ if (o.isMesh){ o.frustumCulled = true; o.castShadow = true; o.receiveShadow = true; } }); return G; } };
   function carsDraw(fx, fz){
+    storesDraw(fx, fz);
     var S = IS.carAt, R = IS.crace, i, a, T, s;
     if (S && Math.abs(S.x - fx) < 100 && Math.abs(S.z - fz) < 100){
       if (HD && NEW3D) hdModel('rs:cars', S.x, S.y, S.z, 0, 1, '', 0);

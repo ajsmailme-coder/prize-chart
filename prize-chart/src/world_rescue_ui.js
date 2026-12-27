@@ -344,7 +344,7 @@
   function rescueStep(dt){
     var R = IS.rescue, p, d, t = IS.t, drv = rescueSolo(), root = $('isle'), F, T, a, el;
     rescueTidy();
-    if ((drv ? drv.id : '') !== (IS.drvOn || '')){ IS.drvOn = drv ? drv.id : ''; if (root) root.classList.toggle('driving', !!drv); IS.g.players.forEach(function(q, n){ var bt = $('isle-jump' + n), sp = bt && bt.querySelector('span'); if (sp) sp.textContent = q.local && isCar(rideOf(q)) ? 'Turbo' : q.local && RESCUE[rideOf(q)] ? 'Siren' : 'Jump'; }); }
+    if ((drv ? drv.id + rideOf(drv) : '') !== (IS.drvOn || '')){ IS.drvOn = drv ? drv.id + rideOf(drv) : ''; if (root) root.classList.toggle('driving', !!drv); IS.g.players.forEach(function(q, n){ var bt = $('isle-jump' + n), sp = bt && bt.querySelector('span'); if (sp) sp.textContent = q.local && isCar(rideOf(q)) ? 'Turbo' : q.local && RESCUE[rideOf(q)] ? 'Siren' : 'Jump'; }); }
     if (drv && isCar(rideOf(drv))){ if (R) rescueStop(); rescueFollow(drv, dt); carStep(drv, dt); return; } if (IS.crace) carStep(null, dt);
     if (!drv){ if (R) rescueStop(); return; }
     if (R && (R.p.ride < 0 || rideOf(R.p) !== R.k)) R = null;

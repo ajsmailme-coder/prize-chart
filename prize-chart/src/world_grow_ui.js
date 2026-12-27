@@ -55,9 +55,32 @@
   function growIn(x){ var u = {}, i, v; if (!x || typeof x !== 'object' || !GIANTS[x.k]) return null; for (i = 2; i <= 10; i++){ v = x.u && x.u[i]; if (v === 0 || v === 1 || v === 2) u[i] = v; } return { k: x.k, l: Math.max(1, Math.min(10, Math.floor(+x.l) || 1)), u: u }; }
   function growPrefs(o){ var out = {}; if (o && typeof o === 'object') Object.keys(o).forEach(function(id){ var S = o[id], G; function n(v, hi){ return Math.max(0, Math.min(hi, Math.floor(+v) || 0)); } if (!/^[a-z]{3,8}$/.test(id) || !S || typeof S !== 'object') return; G = growIn(S); out[id] = { l: n(S.l, 10), t: n(S.t, 99), a: n(S.a, 999), c: n(S.c, 9999), k: G ? G.k : '', on: S.on === 0 ? 0 : 1, u: G ? G.u : {}, m: n(S.m, 9999) }; if (!G) out[id].l = 0; }); return out; }
   function growLook(p){      /* the giant they are just now, or null */
-    var G; if (!p || !IS || rideOf(p) || p.mount || p.ride >= 0) return null;
+    var G; if (!p || !IS || IS.title || rideOf(p) || p.mount || p.ride >= 0) return null;
     if (!p.local) return (IS.look[p.id] && IS.look[p.id].grow) || null;
     if (IS.shopUI || IS.inside) return null; G = growOf(p.kid); return G.on && GIANTS[G.k] && G.l > 0 ? G : null;
+  }
+  /* Who they look like, wherever they are: a giant stays that giant on a bike, in a car or a boat, on a pony and on the start-up screen,
+     just small enough to fit (Adam, 27 Dec 2026: "we need it to remain the same character"). Only in the shop and the hero picker are they themselves. */
+  function growForm(p){
+    var G; if (!p || !IS) return null; if (!p.local) return (IS.look[p.id] && IS.look[p.id].grow) || null;
+    if (IS.title && IS.title.pick === 'hero') return null; G = growOf(p.kid); return G.on && GIANTS[G.k] && G.l > 0 ? G : null;
+  }
+  /* where a giant sits: [across, up to the seat, forward, how tall, 1 = sitting] */
+  var GROW_SEAT = { bike: [0, 1.0, -0.15, 1.7, 1], scooter: [0, 0.24, 0, 1.7, 0], pram: [0, 0, 0, 1.8, 0], boat: [0, 0.86, -0.5, 1.95, 1], plane: [0, 1.0, -0.55, 1.8, 1], pol: [0, 1.98, -0.75, 1.9, 1], fire: [0, 3.0, -0.6, 2.3, 1], amb: [0, 2.82, -0.8, 2.2, 1], zip: [0, 0.96, -0.35, 1.85, 1], board: [0, 0.36, 0, 1.75, 0], pony: [0, 1.42, -0.1, 1.7, 1], unicorn: [0, 1.42, -0.1, 1.7, 1], deer: [0, 1.5, -0.1, 1.7, 1] };
+  GROW_SEAT.bolt = GROW_SEAT.comet = GROW_SEAT.zip;
+  function growCart(p, x, y, z, yaw, cheer, tr){      /* in the mine cart */
+    var L = growForm(p), k; if (!L || !HD || !NEW3D || !hdReady(k = giantName(L, shopOn(p).dye))) return false;
+    hdModel(k, x, y, z, yaw, 0.85, '', 0, null, null, 0, tr); HDM.list[HDM.n - 1].ex = { k: L.k, acc: wornOn(p), u: L.u, ph: 0, sw: 0, up: cheer ? 1 : 0, air: false, roar: 0, time: IS.t, hold: cheer ? 0 : 1 }; return true;
+  }
+  /* Their picture, taken when they grow or change: it is on their name when they log in. Kept on this iPad only. */
+  function growPhoto(p){
+    var cv = $('isle-cv'), h0 = growNow(p), a, b, s, x, y, c, k; if (!cv || !growLook(p)) return;
+    try { isleDraw(); if (HD && NEW3D && HD.r && HD.r.domElement) cv = HD.r.domElement; a = isleProj(p.x, p.y + h0 * 1.12, p.z); b = isleProj(p.x, p.y + h0 * 0.2, p.z); if (!a || !b) return; k = cv.width / (cv.clientWidth || 1); s = Math.max(40, (b[1] - a[1]) * k); x = a[0] * k - s / 2; y = a[1] * k; x = Math.max(0, Math.min(cv.width - s, x)); y = Math.max(0, Math.min(cv.height - s, y));
+      c = document.createElement('canvas'); c.width = c.height = 200; c.getContext('2d').drawImage(cv, x, y, s, s, 0, 0, 200, 200); localStorage.setItem('prize-giant-' + p.kid, c.toDataURL('image/jpeg', 0.82)); } catch (e) {}
+  }
+  function growFace(kid, cls){      /* for the log-in screens: their giant's picture, or its emoji; null when they are not one */
+    var G = (V.grow || {})[kid], pic = '', el; if (!G || !G.on || !(G.l > 0) || !GIANTS[G.k]) return null; try { pic = localStorage.getItem('prize-giant-' + kid) || ''; } catch (e) {}
+    el = h('span', { class: (cls || '') + ' gface', 'aria-hidden': 'true' }); if (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(pic)) el.appendChild(h('img', { src: pic, alt: '' })); else el.appendChild(h('span', { text: GIANTS[G.k].icon })); el.appendChild(h('i', { text: 'Level ' + G.l })); return el;
   }
   function growSend(p){ var G = growOf(p.kid); return G.on && GIANTS[G.k] && G.l > 0 ? { k: G.k, l: G.l, u: G.u } : null; }
   function growNow(p){ var h = IS && IS.gh && IS.gh[p.id]; return h || 1.7; }
@@ -151,7 +174,7 @@
     G.l++; U.won = giantWon(G.l); G.on = 1; G.t = G.a = G.c = 0; U.mode = 'grow'; U.t = 0; U.boom = 0; U.from = from; U.to = GROW_H[G.l]; IS.net.dirty = true; savePrefs();
     isleSfx('', [[260, 520, 0.2, 'triangle', 0.07], [330, 660, 0.2, 'triangle', 0.07, 0.28], [390, 780, 0.2, 'triangle', 0.07, 0.56], [520, 1040, 0.4, 'triangle', 0.08, 0.84]]); growPaint(); growPill();
   }
-  function growClose(){ var el = $('isle-grow'), root = $('isle'); if (el) el.remove(); if (root) root.classList.remove('growing'); if (!IS || !IS.growUI) return; IS.growUI = null; growPill(); IS.net.dirty = true; IS.saveAt = IS.t + 0.5; }
+  function growClose(){ var el = $('isle-grow'), root = $('isle'); if (IS && IS.growUI && (IS.growUI.mode === 'grow' || IS.growUI.snap)) growPhoto(IS.growUI.p); if (el) el.remove(); if (root) root.classList.remove('growing'); if (!IS || !IS.growUI) return; IS.growUI = null; growPill(); IS.net.dirty = true; IS.saveAt = IS.t + 0.5; }
   function growPanel(p){ if (!IS || IS.step !== 'play' || IS.title || IS.growUI || !growFreeUI(p)) return; isleSfx('pop'); growOpenUI(p, 'panel'); }
   function growFreeUI(p){ return !(IS.inside || IS.zooUI || IS.shopUI || IS.mapUI || IS.typing || IS.book || IS.ridePlay || IS.qq || rescueScene()) && !!p; }
   function growGo(){      /* off to where the mission is */
@@ -203,7 +226,7 @@
     if (v === 'who'){ loc = IS.g.players.filter(function(q){ return q.local; }); U.p = loc[loc[0] === U.p ? 1 : 0]; }
     else if (v === 'me'){ G.on = 0; } else if ((m = /^k:(\w+)$/.exec(v)) && GIANTS[m[1]] && G.l && (GIANTS[m[1]].at || 0) > G.l){ isleSfx('no'); isleToast('🔒 ' + GIANTS[m[1]].icon + ' Win ' + GIANTS[m[1]].name + ' at level ' + GIANTS[m[1]].at + '!', 2.6); return; }
     else if (m && GIANTS[m[1]] && G.l){ G.k = m[1]; G.on = 1; } else if ((m = /^u:(\d+)_([012])$/.exec(v)) && +m[1] <= G.l) G.u[m[1]] = +m[2];
-    isleSfx('pop'); IS.net.dirty = true; IS.saveAt = IS.t + 0.5; growPaint();
+    U.snap = 1; isleSfx('pop'); IS.net.dirty = true; IS.saveAt = IS.t + 0.5; growPaint();
   }
   /* Which way round to look from: the side with no wall, tree or block in the way. */
   function growAim(U){
@@ -222,7 +245,7 @@
     IS.gPT = dt <= 0 ? want : (IS.gPT || 0) + (want - (IS.gPT || 0)) * Math.min(1, dt * 3); return Math.min(1.35, pt + IS.gPT);
   }
   /* ---------- the giants themselves, built here: two units tall, facing +z ---------- */
-  function giantPal(k, L){ var G = GIANTS[k], a = G.a, b = G.b, c = G.c, u = L.u, q; if (u[2] != null){ q = [[[0.84, 0.16, 0.15], [1, 0.4, 0.3]], [[0.12, 0.36, 0.86], [0.34, 0.62, 1]], [[0.95, 0.36, 0.64], [1, 0.62, 0.8]]][u[2]]; a = q[0]; b = q[1]; } if (u[10] === 0){ a = [0.95, 0.66, 0.08]; b = [1, 0.86, 0.3]; c = [1, 0.95, 0.65]; } else if (u[10] === 1){ a = [0.42, 0.84, 0.95]; b = [0.8, 0.97, 1]; c = [0.95, 1, 1]; } else if (u[10] === 2){ a = [0.13, 0.09, 0.36]; b = [0.42, 0.2, 0.66]; c = [0.95, 0.5, 0.85]; } return { a: a, b: b, c: c }; }
+  function giantPal(k, L){ var G = GIANTS[k], a = G.a, b = G.b, c = G.c, u = L.u, q; if (u[2] != null){ q = [[[0.84, 0.16, 0.15], [1, 0.4, 0.3]], [[0.12, 0.36, 0.86], [0.34, 0.62, 1]], [[0.95, 0.36, 0.64], [1, 0.62, 0.8]]][u[2]]; a = q[0]; b = q[1]; } if (L.dye && DYES[L.dye]){ q = DYES[L.dye][2]; a = q ? [q[0] * 0.86, q[1] * 0.8, q[2] * 0.86] : [1, 0.3, 0.6]; b = q ? [Math.min(1, q[0] + 0.15), Math.min(1, q[1] + 0.2), Math.min(1, q[2] + 0.15)] : [0.35, 0.85, 1]; } if (u[10] === 0){ a = [0.95, 0.66, 0.08]; b = [1, 0.86, 0.3]; c = [1, 0.95, 0.65]; } else if (u[10] === 1){ a = [0.42, 0.84, 0.95]; b = [0.8, 0.97, 1]; c = [0.95, 1, 1]; } else if (u[10] === 2){ a = [0.13, 0.09, 0.36]; b = [0.42, 0.2, 0.66]; c = [0.95, 0.5, 0.85]; } return { a: a, b: b, c: c }; }
   function giantMake(k, L){ return function(T){
     var G = new T.Group(), Q = {}, N = {}, C = giantPal(k, L), u = L.u, dark = [0.1, 0.08, 0.12], white = [1, 1, 1], hipY = 0.5, i, a, g, sd, skin = [0.98, 0.76, 0.6];
     var glow = u[10] != null, M = new T.MeshStandardMaterial({ vertexColors: true, roughness: u[10] === 1 ? 0.15 : u[10] === 0 ? 0.3 : 0.82, metalness: 0 }), MG = new T.MeshBasicMaterial({ vertexColors: true }); if (glow) M.emissive = new T.Color().setRGB(C.a[0] * 0.22, C.a[1] * 0.2, C.a[2] * 0.22);
@@ -351,23 +374,30 @@
   }; }
   function giantTick(o, L){
     var D = o.userData, X = L.ex || {}, n = D.gn, t = X.time || 0, sw = X.sw || 0, s = Math.sin(X.ph || 0), up, rr = X.roar || 0; if (!n){ n = D.gn = {}; o.traverse(function(q){ if (q.name) n[q.name] = q; }); }
+    if (X.acc || D.wear) giantWear(o, X);
     up = X.up || 0;
     n.legL.rotation.x = X.air ? 0.5 : -s * 0.75 * sw; n.legR.rotation.x = X.air ? -0.35 : s * 0.75 * sw;
     n.armL.rotation.set(up ? -0.2 : s * 0.7 * sw, 0, up ? 2.5 + Math.sin(t * 9) * 0.16 : 0.2 + Math.sin(t * 1.9) * 0.05 + rr * 0.9); n.armR.rotation.set(up ? -0.2 : -s * 0.7 * sw, 0, up ? -2.5 - Math.sin(t * 9) * 0.16 : -0.2 - Math.sin(t * 1.9) * 0.05 - rr * 0.9);
+    if (X.sit) n.legL.rotation.set(-1.4, 0.22, 0); else n.legL.rotation.y = 0; if (X.sit) n.legR.rotation.set(-1.4, -0.22, 0); else n.legR.rotation.y = 0;
+    if (X.hold){ n.armL.rotation.set(-1.05, 0, 0.12 + rr * 0.9); n.armR.rotation.set(-1.05, 0, -0.12 - rr * 0.9); }
     n.Torso.position.y = 0.5 + Math.abs(Math.cos(X.ph || 0)) * 0.045 * sw + Math.sin(t * 1.9) * 0.008; n.Torso.rotation.set(sw * 0.08 - rr * 0.14, s * 0.1 * sw, s * 0.05 * sw);
     n.Head.rotation.set(-sw * 0.06 - rr * 0.2, sw ? 0 : Math.sin(t * 0.7) * 0.16, 0); n.Eyes.scale.y = (t * 0.29 + o.id * 0.37) % 1 > 0.965 ? 0.12 : 1; n.Mouth.scale.set(1 + rr * 0.35, 1 + rr * 1.9, 1);
     if (X.k === 'bongo' && rr > 0.05){ up = Math.sin(t * 26); n.armL.rotation.set(-1.25 - up * 0.3, 0, -0.75 * rr); n.armR.rotation.set(-1.25 + up * 0.3, 0, 0.75 * rr); }      /* beats his chest */
     if (n.batL){ up = Math.sin(t * (X.air ? 15 : sw > 0.2 ? 8 : 2.4)) * (X.air ? 0.55 : 0.22); n.batL.rotation.y = 0.45 + up - rr * 0.5; n.batR.rotation.y = -0.45 - up + rr * 0.5; }
     if (n.Tail) n.Tail.rotation.y = Math.sin(t * 2.2 + s) * 0.3; if (n.wingL){ up = Math.sin(t * (sw > 0.2 || X.air ? 13 : 4)) * 0.4; n.wingL.rotation.y = 0.35 + up; n.wingR.rotation.y = -0.35 - up; } if (n.Cape) n.Cape.rotation.x = 0.1 + sw * 0.55 + Math.sin(t * 5) * 0.05; if (n.flameL){ up = 0.55 + sw * 0.7 + (X.air ? 1 : 0) + Math.sin(t * 31) * 0.14; n.flameL.scale.y = n.flameR.scale.y = up; }
   }
-  function giantName(L){ var k = 'gi:' + L.k, i, a = []; for (i = 2; i <= 10; i++) if (i !== 9) a.push(L.u[i] != null && i <= L.l ? L.u[i] : 'n'); k += ':' + a.join(''); if (!HD_MODELS[k]) HD_MODELS[k] = { make: giantMake(L.k, { l: L.l, u: (function(){ var o = {}, j; for (j = 2; j <= L.l; j++) if (L.u[j] != null) o[j] = L.u[j]; return o; })() }), tick: giantTick, isl: true }; return k; }
+  function giantName(L, dye){ var k = 'gi:' + L.k, i, a = []; if (dye && DYES[dye]) k += '/' + dye; for (i = 2; i <= 10; i++) if (i !== 9) a.push(L.u[i] != null && i <= L.l ? L.u[i] : 'n'); k += ':' + a.join(''); if (!HD_MODELS[k]) HD_MODELS[k] = { make: giantMake(L.k, { l: L.l, dye: dye, u: (function(){ var o = {}, j; for (j = 2; j <= L.l; j++) if (L.u[j] != null) o[j] = L.u[j]; return o; })() }), tick: giantTick, isl: true }; return k; }
   function growDraw(p, yy, cheer){
-    var L = growLook(p), U = IS.growUI, ht, sp, A, dt, roar, TR = null, t = IS.t, te, s, c, w, k; if (!L) return false; if (U && U.p === p && U.mode === 'grow' && U.t < 1.5 && L.l === 1 && Math.floor(U.t * 7) % 2 === 0) return false;      /* flickers between the child and the giant */
-    ht = growNow(p); if (ht < 1.72 && L.l > 0) ht = 1.72; s = ht / 2; sp = p.speed || 0; IS.gph = IS.gph || {}; A = IS.gdt = IS.gdt || {}; dt = Math.max(0, Math.min(0.1, t - (A[p.id] || t))); A[p.id] = t; IS.gph[p.id] = (IS.gph[p.id] || 0) + sp * dt * 2.9 / Math.pow(ht, 0.75);
+    var L = growLook(p), SEAT = null, U = IS.growUI, ht, sp, A, dt, roar, TR = null, t = IS.t, te, s, c, w, k;
+    if (!L){ L = growForm(p); if (!L) return false; k = rideOf(p) || p.mount || ''; SEAT = (IS.title || IS.shopUI) && !k ? [0, 0, 0, 2.0, 0] : GROW_SEAT[k]; if (!SEAT) return false; if (p.act) SEAT = [0, 0, 0, 1.8, 0]; } if (U && U.p === p && U.mode === 'grow' && U.t < 1.5 && L.l === 1 && Math.floor(U.t * 7) % 2 === 0) return false;      /* flickers between the child and the giant */
+    ht = growNow(p); if (ht < 1.72 && L.l > 0) ht = 1.72; if (SEAT) ht = SEAT[3]; s = ht / 2; sp = p.speed || 0; IS.gph = IS.gph || {}; A = IS.gdt = IS.gdt || {}; dt = Math.max(0, Math.min(0.1, t - (A[p.id] || t))); A[p.id] = t; IS.gph[p.id] = (IS.gph[p.id] || 0) + sp * dt * 2.9 / Math.pow(ht, 0.75);
     roar = Math.max(0, 1 - Math.abs(t - (p.roar || -9) - 0.35) / 0.4); if (t < (p.roar || -9)) roar = 0;
     if (p.trick){ te = Math.max(0, Math.min(1, p.trick.t / (p.trick.k === 'roll' ? 0.45 : 0.6))); if (p.trick.k === 'roll' || p.trick.k === 'flip') TR = { rx: te * 6.2832, h: 1 }; else if (p.trick.k === 'back') TR = { rx: -te * 6.2832, h: 1 }; else if (p.trick.k === 'side') TR = { rz: -(p.trick.d || 1) * Math.sin(te * Math.PI) * 0.3, h: 0 }; }
-    if (HD && NEW3D){ k = giantName(L); if (hdReady(k)){ hdModel(k, p.x, yy, p.z, p.yaw + (p.trick && p.trick.k === 'sup' ? Math.min(1, p.trick.t) * 12.566 : 0), s, '', 0, null, null, sp, TR); HDM.list[HDM.n - 1].ex = { k: L.k, ph: IS.gph[p.id], sw: Math.min(1, sp / 3), up: cheer || (!p.ground && !p.trick) ? 1 : 0, air: !p.ground && !p.trick, roar: roar, time: t }; return true; } }
+    if (HD && NEW3D){ k = giantName(L, shopOn(p).dye); if (hdReady(k)){
+      if (SEAT){ c = rideOf(p); w = c === 'boat' ? Math.sin(t * 3) * 0.05 : 0; hdModel(k, p.x + Math.sin(p.yaw) * SEAT[2], p.y + SEAT[1] + w - (SEAT[4] ? 0.5 * s : 0), p.z + Math.cos(p.yaw) * SEAT[2], p.yaw, s, '', 0, null, null, sp, c || p.mount ? null : TR); HDM.list[HDM.n - 1].ex = { k: L.k, acc: wornOn(p), u: L.u, ph: IS.gph[p.id], sw: c && c !== 'pram' || p.mount ? 0 : Math.min(1, sp / 3), up: cheer ? 1 : 0, air: false, roar: roar, time: t, sit: SEAT[4], hold: c && c !== 'pram' && !cheer ? 1 : 0 }; return true; }
+      hdModel(k, p.x, yy, p.z, p.yaw + (p.trick && p.trick.k === 'sup' ? Math.min(1, p.trick.t) * 12.566 : 0), s, '', 0, null, null, sp, TR); HDM.list[HDM.n - 1].ex = { k: L.k, acc: wornOn(p), u: L.u, ph: IS.gph[p.id], sw: Math.min(1, sp / 3), up: cheer || (!p.ground && !p.trick) ? 1 : 0, air: !p.ground && !p.trick, roar: roar, time: t }; return true; } }
     /* the Classic look: the same giant in simple shapes */
+    if (SEAT) yy = p.y + SEAT[1] - (SEAT[4] ? 0.5 * s : 0);
     c = giantPal(L.k, L); w = Math.sin(IS.gph[p.id]) * 0.12 * Math.min(1, sp / 3); igPush(); igT(p.x, yy, p.z); igRY(p.yaw); igS(s, s, s);
     [-1, 1].forEach(function(x){ igCube(x * 0.24, 0.25, x * w * 2, 0.34, 0.5, 0.4, c.a); igCube(x * 0.62, (cheer ? 1.4 : 0.86), -x * w * 2, 0.24, 0.62, 0.28, c.a); igSph(x * 0.16, 1.58, 0.36, 0.2, 0.22, 0.12, [1, 1, 1]); igSph(x * 0.16, 1.57, 0.43, 0.1, 0.11, 0.06, [0.08, 0.06, 0.1]); if (L.u[3] != null && L.l >= 3) igCone(x * 0.3, 1.98, 0, 0.16, 0.34, 0.16, [0.98, 0.9, 0.7]); });
     igSph(0, 0.88, 0, 1.06, 1.06, 0.9, c.a); igSph(0, 0.84, 0.2, 0.7, 0.74, 0.62, c.c); igSph(0, 1.5, 0, 0.84, 0.84, 0.78, c.b); igCube(0, 1.33, 0.38, 0.26, 0.06 + roar * 0.14, 0.06, [0.36, 0.05, 0.1]); if (L.u[8] != null && L.l >= 8) igCone(0, 2.05, 0, 0.44, 0.4, 0.44, [1, 0.8, 0.2]); igPop(); return true;

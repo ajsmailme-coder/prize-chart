@@ -286,6 +286,7 @@
   /*__MINE_UI__*/
   /*__RESCUE_UI__*/
   /*__CARS_UI__*/
+  /*__STORES_UI__*/
   /*__GROW_UI__*/
   /* the ground of the four lands */
   var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3], zoo: [0.78, 0.72, 0.62] };
@@ -1519,7 +1520,7 @@
     if (IS.title) titleStep(dt);
     solidStep();
     ISLE.tick(g, dt);
-    if (IS.ridePlay) mineStep(dt); else { roomsStep(); mineNear(); rescueStep(dt); } roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt); growStep(dt);
+    if (IS.ridePlay) mineStep(dt); else { roomsStep(); mineNear(); storeNear(); rescueStep(dt); } storeStep(); roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt); growStep(dt);
     if (IS.net.on) isleLink(dt);
     for (i = IS.balls.length - 1; i >= 0; i--){ b = IS.balls[i]; if (t - b.t0 >= b.dur){ IS.balls.splice(i, 1); IS.aim[b.p] = 0; ISLE.answer(g, b.p, b.j); } }
     isleEvents();

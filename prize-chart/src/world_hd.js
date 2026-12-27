@@ -416,7 +416,7 @@
     /* riding: on a bike they sit astride, hold the handlebars and pedal; on a scooter they stand on the deck and push with one
        foot; with a pram they walk and hold the handle (Adam, 24 Dec 2026) */
     var pose = null, ON = shopOn(p), acc = null, mt = !rk && !p.act && p.mount ? p.mount : '';
-    if (ON.head || ON.back || ON.hand) acc = [ON.head, ON.back, ON.hand].filter(function(x){ return !!x; });
+    acc = wornOn(p); void ON;
     var turn = 0;
     if (mt === 'board'){ yy = p.y + 0.34 + Math.sin(IS.t * 3.2 + p.slot) * 0.04; if (!cheer && p.ground){ anim = 'Idle'; t = 0.2; turn = 1.15; pose = { k: 'board', x: p.x, y: yy, z: p.z, yaw: p.yaw, turn: turn, sp: sp, t: IS.t, dt: dt }; } }
     else if (mt && MOUNT_MODEL[mt] && hdReady('mount:' + mt)){ pose = { k: 'mount', kind: mt, x: p.x, y: p.y, z: p.z, yaw: p.yaw, sp: sp, t: IS.t, dt: dt, cheer: !!cheer }; anim = 'Idle'; t = 0.2; }      /* a cheer in the saddle keeps them in the saddle */
@@ -746,6 +746,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
     var Z = ISLE.zoneOf(x, z); if (Z && (Z.id === 'snow' || Z.id === 'zoo')) return false;                    /* no grass through the snow or on the zoo's paths */
     if (hdOnPath(x, z)) return false;
+    if (['salon', 'tech'].some(function(k){ var S2 = storeAt(k); return S2 && Math.abs(x - S2.x) < 4.6 && z > S2.z - 4 && z < S2.z + 6.8; })) return false;
     if (IS.carAt && Math.abs(x - IS.carAt.x) < 7 && z > IS.carAt.z - 3.6 && z < IS.carAt.z + 9.4) return false;
     if (IS.station && Math.abs(x - IS.station.x) < 7.6 && z > IS.station.z - 4.6 && z < IS.station.z + 13) return false;      /* nor through the rescue station's yard */
     if (rescueAt(x, z, 2.9)) return false;
@@ -766,7 +767,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
       (ISLE.GEMS || []).forEach(function(g){ add(g[0], g[1], 1.7); }); (ISLE.RINGS || []).forEach(function(r){ add(r.x, r.z, 6.6); add(r.x, r.z - 4, 6); });
       (IS.g.rides || []).forEach(function(r){ add(r.x, r.z, 2.4); }); (ISLE.NPC_HOMES || []).forEach(function(n){ add(n[0], n[1], 1.8); }); (ISLE.TEACHERS || []).forEach(function(n){ add(n.x, n.z, 3); });
       (ISLE.STANDS || []).forEach(function(s){ add(s.x, s.z + 1, 3.4); }); (ISLE.AREAS || []).forEach(function(a){ add(a.x, a.z, 4); }); (IS.chests || []).forEach(function(c){ add(c.x, c.z, 2.4); });
-      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); if (IS.mineAt){ add(IS.mineAt.x, IS.mineAt.z - 2, 9.5); add(IS.mineAt.x - 1, IS.mineAt.z + 6, 6); } if (IS.carAt) [-5, 0, 5].forEach(function(dx){ [-2, 2, 6, 11].forEach(function(dz){ add(IS.carAt.x + dx, IS.carAt.z + dz, 3.6); }); }); if (IS.station) [-5, 0, 5].forEach(function(dx){ [-2, 4, 10, 14].forEach(function(dz){ add(IS.station.x + dx, IS.station.z + dz, 5.4); }); }); (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
+      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); if (IS.mineAt){ add(IS.mineAt.x, IS.mineAt.z - 2, 9.5); add(IS.mineAt.x - 1, IS.mineAt.z + 6, 6); } ['salon', 'tech'].forEach(function(k){ var S2 = storeAt(k); if (S2) [-3, 1, 5, 8].forEach(function(dz){ add(S2.x - 2, S2.z + dz, 3.6); add(S2.x + 2, S2.z + dz, 3.6); }); }); if (IS.carAt) [-5, 0, 5].forEach(function(dx){ [-2, 2, 6, 11].forEach(function(dz){ add(IS.carAt.x + dx, IS.carAt.z + dz, 3.6); }); }); if (IS.station) [-5, 0, 5].forEach(function(dx){ [-2, 4, 10, 14].forEach(function(dz){ add(IS.station.x + dx, IS.station.z + dz, 5.4); }); }); (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
       (ISLE.SPAWN || []).forEach(function(s){ add(s[0] != null ? s[0] : s.x, s[1] != null ? s[1] : s.z, 4); }); (ISLE.ISLE_PORTALS || ISLE.TELES || []).forEach(function(s){ add(s.x, s.z, 3); });
     }
     for (i = 0; i < K.length; i++){ q = K[i]; if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2] * q[2]) return false; }
@@ -1126,24 +1127,29 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     if (!hd || !to || !fr) return;      /* not a person */
     box = new T.Box3().setFromObject(o); hd.getWorldPosition(v); to.getWorldPosition(v2);
     A.top = mk(hd, 0, box.max.y, v.z); A.back = mk(to, 0, v2.y + ((nk ? nk.getWorldPosition(new T.Vector3()).y : v2.y + 0.45) - v2.y) * 0.62, v2.z - 0.3);
-    A.fist = new T.Object3D(); A.fist.position.set(0, 0.15, 0.03); fr.add(A.fist); A.fl = fl;
+    A.fist = new T.Object3D(); A.fist.position.set(0, 0.15, 0.03); fr.add(A.fist); A.fl = fl; if (fl){ A.fistl = new T.Object3D(); A.fistl.position.set(0, 0.15, 0.03); fl.add(A.fistl); }
+    /* between the eyes, and how big the head is there: for headphones, bows and face paint */
+    (function(){ var fb = null, w = 0, f = v.z, q = new T.Vector3(), yy, top = box.max.y; o.traverse(function(m1){ if (m1.isMesh && /^face$/i.test((m1.material && m1.material.name) || '')) fb = new T.Box3().setFromObject(m1); }); var any = !fb; yy = fb ? (fb.min.y + fb.max.y) / 2 : v.y + (top - v.y) * 0.4;
+      o.traverse(function(m1){ if (!m1.isMesh || !m1.geometry || !(any || /skin|hair|face/i.test((m1.material && m1.material.name) || ''))) return; var P1 = m1.geometry.getAttribute('position'), n1; for (n1 = 0; n1 < P1.count; n1++){ if (m1.getVertexPosition) m1.getVertexPosition(n1, q); else q.fromBufferAttribute(P1, n1); q.applyMatrix4(m1.matrixWorld); if (Math.abs(q.y - yy) < 0.09 / (M.base || 1) && Math.abs(q.x) < (any ? 0.27 : 0.5) / (M.base || 1)){ w = Math.max(w, Math.abs(q.x)); f = Math.max(f, q.z); } } });
+      A.eyes = mk(hd, 0, yy, v.z); A.fit = { w: Math.min(0.3, w * (M.base || 1)), up: Math.min(0.42, (top - yy) * (M.base || 1)), z: (f - v.z) * (M.base || 1) }; })();
     A.list = {};
   }
   function hdAccSync(o, M, list){
     var A = o.userData.anch, T = HD.T, id, def, mesh, i, k = 1 / (M.base || 1);
     if (!A || !A.list) return;
-    for (id in A.list) A.list[id].visible = false;
-    if (!list) return;
+    for (id in A.list){ A.list[id].visible = false; if (A.list[id].userData.two) A.list[id].userData.two.visible = false; }
+    hdDye(o, list); if (!list) return;
     for (i = 0; i < list.length; i++){
-      id = list[i]; def = HD_ACC[id]; if (!def) continue;
+      id = list[i]; def = HD_ACC[id]; if (!def || !def.make || (def.fit && !A.fit)) continue;
       mesh = A.list[id];
       if (!mesh){
-        mesh = def.make(T); mesh.traverse(function(q){ if (q.isMesh){ q.frustumCulled = false; if (q.castShadow !== false && def.at !== 'float') q.castShadow = true; } });
+        mesh = def.make(T, A.fit); mesh.traverse(function(q){ if (q.isMesh){ q.frustumCulled = false; if (q.castShadow !== false && def.at !== 'float') q.castShadow = true; } });
         if (def.at === 'float'){ HD.sc.add(mesh); if (mesh.userData.string) HD.sc.add(mesh.userData.string); }
         else { mesh.scale.multiplyScalar(k); mesh.position.y += (def.y || 0) * k; A[def.at].add(mesh); }
+        if (def.nails && A.fistl){ mesh.userData.two = def.make(T); mesh.userData.two.scale.copy(mesh.scale); A.fistl.add(mesh.userData.two); }
         A.list[id] = mesh;
       }
-      mesh.visible = true;
+      mesh.visible = true; if (mesh.userData.two) mesh.userData.two.visible = true;
     }
   }
   /* Each frame: wings flutter, a cape streams out behind, a balloon bobs above the hand on its string, a wand's star twinkles. */

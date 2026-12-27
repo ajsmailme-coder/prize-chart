@@ -28,8 +28,8 @@
     return L;
   }
   /* Rides and rescue stations add themselves here. */
-  function mapExtras(put, free){ var M = IS.mineAt, T = M && mineTheme(); void free; if (M) put(T.icon === '⛏️' ? '🛒' : T.icon, T.name, M.x - 2.3, M.z + 8.5, { big: true }); if (IS.carAt) put('🏎️', IS.island === 'spain' ? 'Supercoches' : 'Supercars', IS.carAt.x, IS.carAt.z + 9.5, { big: true }); if (IS.station) put('🚨', IS.island === 'spain' ? 'Rescate' : 'Rescue Station', IS.station.x + 2.2, IS.station.z + 14.4, { big: true }); }
-  function heroIcon(p){ var GL = growLook(p), id = (!p.local && IS.look[p.id] && IS.look[p.id].hero) || heroOf(p.id), H = HEROES.filter(function(q){ return q[0] === id; })[0]; return GL ? GIANTS[GL.k].icon : H ? H[1] : '🧒'; }
+  function mapExtras(put, free){ var M = IS.mineAt, T = M && mineTheme(); void free; if (M) put(T.icon === '⛏️' ? '🛒' : T.icon, T.name, M.x - 2.3, M.z + 8.5, { big: true }); ['salon', 'tech'].forEach(function(k){ var S = storeAt(k); if (S && NEW3D) put(STORES[k].icon, IS.island === 'spain' ? STORES[k].es : STORES[k].name, S.x, S.z + 8, { big: true }); }); if (IS.carAt) put('🏎️', IS.island === 'spain' ? 'Supercoches' : 'Supercars', IS.carAt.x, IS.carAt.z + 9.5, { big: true }); if (IS.station) put('🚨', IS.island === 'spain' ? 'Rescate' : 'Rescue Station', IS.station.x + 2.2, IS.station.z + 14.4, { big: true }); }
+  function heroIcon(p){ var GL = growForm(p), id = (!p.local && IS.look[p.id] && IS.look[p.id].hero) || heroOf(p.id), H = HEROES.filter(function(q){ return q[0] === id; })[0]; return GL ? GIANTS[GL.k].icon : H ? H[1] : '🧒'; }
   function mapOpen(){
     var root = $('isle');
     if (!IS || IS.step !== 'play' || IS.title || IS.shopUI || IS.inside || IS.zooUI || IS.typing || IS.book || IS.qq || IS.mapUI || IS.ridePlay || IS.growUI) return;

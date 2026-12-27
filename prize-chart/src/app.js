@@ -3322,7 +3322,7 @@ function APP(boot){
     return [head('Who are you?'),
       h('p', { class: 'sub', text: 'Tap your name. This screen will remember you and open on your chart.' }),
       h('div', { class: 'whopick' }, ['harry', 'effie'].map(function(k){
-        return h('button', { class: 'pick', type: 'button', id: 'me-' + k, 'data-act': 'me', 'data-v': k, 'data-kid': k }, h('span', { class: 'pi', 'aria-hidden': 'true', text: KIDS[k].name.charAt(0) }), h('span', { text: KIDS[k].name }),
+        return h('button', { class: 'pick', type: 'button', id: 'me-' + k, 'data-act': 'me', 'data-v': k, 'data-kid': k }, growFace(k, 'pi') || h('span', { class: 'pi', 'aria-hidden': 'true', text: KIDS[k].name.charAt(0) }), h('span', { text: KIDS[k].name }),
           canOpen(k) ? null : h('span', { class: 'pl', role: 'img', 'aria-label': 'needs secret pictures', text: '🔒' }));
       })),
       h('button', { class: 'btn', type: 'button', id: 'me-grown', 'data-act': 'me', 'data-v': 'grown', text: 'I’m a grown-up' })];
