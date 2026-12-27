@@ -156,5 +156,6 @@
     bind();
     friendCheck();
     friendHome();
+    if (API) offlineStart('friends/');
     try { if (window.speechSynthesis) window.speechSynthesis.getVoices(); } catch (e) {}
   }

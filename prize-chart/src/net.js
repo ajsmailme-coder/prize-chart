@@ -120,12 +120,26 @@
   function netStart(){
     if (!NET.code){ openSheet({ view: 'join', f: { join: '' }, msg: '' }); return; }
     netPoll(true);
-    try { if (!NET.timer && window.navigator.serviceWorker && /^https?:$/.test(location.protocol)) window.navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {}      /* so the app still opens with no internet */
+    if (!NET.timer) offlineStart('');      /* so the app and the game still open with no internet */
     if (!NET.timer){
       NET.timer = setInterval(function(){ netPoll(false); }, 20000);
       document.addEventListener('visibilitychange', function(){ if (!document.hidden) netPoll(false); });
       window.addEventListener('online', function(){ netPoll(true); });
     }
+  }
+  /* Everything the game needs is brought on to this iPad in the background, once, so it can be played with no internet (Adam, 27 Dec 2026).
+     A small note says how far it has got; it sits on the first page, never over the game. */
+  var OFF = { ready: false, last: 0, shown: false };
+  function offlineStart(page){
+    var SW = window.navigator.serviceWorker; if (!SW || OFF.on || !/^https?:$/.test(location.protocol)) return; OFF.on = true;
+    function ask(){ if (OFF.ready || window.navigator.onLine === false) return; SW.ready.then(function(r){ if (r.active) r.active.postMessage({ k: 'fill', page: page }); }); }
+    SW.addEventListener('message', function(ev){ var d = ev.data; if (!d || d.k !== 'offline') return; OFF.ready = !!d.ready; offlineNote(d.ready ? '✅ Ready to play with no internet' : '📥 Getting ready to play with no internet: ' + Math.floor(d.done / Math.max(1, d.of) * 100) + '%', d.ready); });
+    try { SW.register('sw.js').catch(function(){}); if (window.navigator.storage && window.navigator.storage.persist) window.navigator.storage.persist().catch(function(){}); } catch (e) {}
+    setTimeout(ask, 4000); setInterval(ask, 25000); window.addEventListener('online', ask);
+  }
+  function offlineNote(text, done){
+    var el = $('off-note'); if (!el){ el = h('p', { id: 'off-note', class: 'offnote', role: 'status' }); document.body.appendChild(el); }
+    el.textContent = text; el.hidden = false; clearTimeout(OFF.hide); if (done) OFF.hide = setTimeout(function(){ el.hidden = true; }, 9000);
   }
   /* The family code has stopped working, or a grown-up took this device off the chart. */
   function netLeave(){

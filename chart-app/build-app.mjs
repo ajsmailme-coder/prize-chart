@@ -1,5 +1,6 @@
 // Builds the family's own app from the chart's page: the same page, told where its database is,
 // with its fonts, home-screen icon and offline start bundled in. Usage: node build-app.mjs <api url> <api key> [out dir]
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -52,22 +53,16 @@ fs.writeFileSync(path.join(out, 'index.html'), html);
 }
 fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({ name: 'Prize chart', short_name: 'Prize chart', scope: './', display: 'standalone', orientation: 'any', background_color: '#F4F6FC', theme_color: '#0A1A5C',
   icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }, null, 1));
-fs.writeFileSync(path.join(out, 'sw.js'), `// Keeps the last copy of the app so it still opens with no internet. Fresh from the network whenever there is one.
-const KEEP = 'prize-chart-1';
-self.addEventListener('install', () => { self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
-self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { if (r && r.ok) { const copy = r.clone(); caches.open(KEEP).then((c) => c.put(e.request, copy)); } return r; })
-    .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./'))));
-});
-`);
+fs.copyFileSync(path.join(here, 'sw-src.js'), path.join(out, 'sw.js'));
 fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 fs.mkdirSync(path.join(out, 'vendor'), { recursive: true }); fs.copyFileSync(path.join(chart, 'vendor', 'hd3.js'), path.join(out, 'vendor', 'hd3.js'));      // three.js (MIT), only loaded for the HD worlds
 { const md = path.join(chart, 'models'), mo = path.join(out, 'models'); if (fs.existsSync(md)){ fs.mkdirSync(mo, { recursive: true }); for (const f of ['Pirate_Male', 'Ninja_Female', 'Elf', 'Cowboy_Female', 'Cowboy_Male', 'Soldier_Female', 'Casual_Male', 'Wizard', 'Chef_Female', 'Knight_Male', 'Suit_Male', 'Doctor_Male_Old', 'Doctor_Female_Young', 'Casual3_Female', 'Ninja_Male', 'Worker_Male', 'Pirate_Female', 'Witch', 'Knight_Golden_Female', 'Soldier_Male', 'Wolf', 'Fox', 'Stag', 'Alpaca', 'Horse', 'Cow', 'Donkey', 'Husky', 'ShibaInu', 'Deer', 'Horse_White']) fs.copyFileSync(path.join(md, f + '.glb'), path.join(mo, f + '.glb')); fs.copyFileSync(path.join(md, 'LICENSES.txt'), path.join(mo, 'LICENSES.txt')); } }      // the new look's 3D people (Quaternius, CC0)
 { const mu = path.join(chart, 'music'), mo = path.join(out, 'music'); if (fs.existsSync(mu)){ fs.mkdirSync(mo, { recursive: true }); for (const f of ['star', 'snow', 'mega', 'woods']) fs.copyFileSync(path.join(mu, 'loop-' + f + '.mp3'), path.join(mo, f + '.mp3')); } }      // the game music (vidIQ, royalty-free), looped
 fs.mkdirSync(path.join(out, 'sheets'), { recursive: true }); for (const f of fs.readdirSync(path.join(here, 'sheets'))) if (/^(H|E|HW|EW)[1-6]\.pdf$/.test(f)){ fs.copyFileSync(path.join(here, 'sheets', f), path.join(out, 'sheets', f)); execFileSync('pdftoppm', ['-jpeg', '-jpegopt', 'quality=85', '-r', '150', '-singlefile', path.join(here, 'sheets', f), path.join(out, 'sheets', f.replace(/\.pdf$/, ''))]); }      // the printable sheets, and a picture of each for printing from the iPad
 for (const f of ['icon-180.png', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(here, 'icons', f), path.join(out, f));      // the home-screen icon, in the sizes iPads and phones ask for
+{ // what the iPad keeps for playing with no internet, each with its version
+  const files = {}, walk = (d) => { for (const f of fs.readdirSync(path.join(out, d))){ const r = d ? d + '/' + f : f; if (fs.statSync(path.join(out, r)).isDirectory()){ if (r !== 'friends') walk(r); } else if (/\.(glb|mp3|woff2|js|jpg|png|webmanifest)$/.test(f) && f !== 'sw.js') files[r] = createHash('sha256').update(fs.readFileSync(path.join(out, r))).digest('hex').slice(0, 16); } };
+  walk(''); fs.writeFileSync(path.join(out, 'offline.json'), JSON.stringify({ files }));
+}
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log('app built:', path.join(out, 'index.html'), html.length, 'chars (page was', before + ')');
