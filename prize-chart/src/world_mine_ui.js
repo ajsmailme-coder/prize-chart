@@ -198,7 +198,7 @@
     setTimeout(function(){ if (IS && IS.ridePlay === R) speakAs('Whoops! ' + spoken(R.bad.q.word ? 'The right one was ' + R.bad.q.right : String(R.bad.q.say).replace(/^What is /, '').replace(/\?$/, '') + ' is ' + R.bad.q.right) + '. Have another go!', 'guide'); }, 1700);
   }
   function mineWin(R){
-    var c = R.n * 2 + 10 + Math.floor(R.got / 4); R.st = 'win'; R.wt = 0; R.v = 0; R.coins += coinsFor(c); earn(R.p, c, 40); jingle(true); isleSfx('boom'); minePaint();
+    var c = R.n * 2 + 10 + Math.floor(R.got / 4); R.st = 'win'; R.wt = 0; R.v = 0; R.coins += coinsFor(c); earn(R.p, c, 40); growTask(R.p, 'mine'); jingle(true); isleSfx('boom'); minePaint();
     setTimeout(function(){ if (IS && IS.ridePlay === R) speakAs('You found the treasure! Every turn was right! Amazing!', 'guide'); }, 900);
   }
   function mineAgain(){ var R = IS.ridePlay; if (!R) return; IS.ridePlay = null; mineStart(R.p); }

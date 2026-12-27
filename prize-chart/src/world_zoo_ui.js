@@ -440,7 +440,7 @@
     var U = IS.zooUI, Q = U && U.q; if (!Q) return;
     var ok = String(Q.opts[j]) === String(Q.num);
     if (!ok){ isleSfx('no'); isleToast('Not quite – try again!', 1.6); Q.opts = Q.own ? cshuf(Q.opts) : zooOpts(Q.num); Q.miss = (Q.miss || 0) + 1; if (Q.miss >= 2){ isleToast('It’s ' + Q.num + '!', 2); U.q = null; zooPaint(); Q.then(false); return; } zooPaint(); return; }
-    isleSfx('yes'); earn(p, 2, 3); U.q = null; zooPaint(); Q.then(true);
+    isleSfx('yes'); earn(p, 2, 3); mission(p, 'sums'); U.q = null; zooPaint(); Q.then(true);
   }
   /* You win coins for looking after the animals (Adam, 24 Dec 2026): each kind of care in each pen pays once a minute, so
      the animals get looked after all round the zoo rather than one being fed over and over. */

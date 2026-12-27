@@ -366,7 +366,7 @@
        The game fills g.round every step with whatever is near the children playing on this iPad: a circle { x, z, r }, or a box that can
        face any way { x, z, yaw, hw, hl }, each from height y0 to y1. You stop at it, or slide round it; it never moves out of your way. */
     function roundOut(g, p, ox, oz){
-      var L = g.round, i, c, dx, dz, d, R0 = p.ride >= 0 && BIGS[g.rides[p.ride].k] ? BIGS[g.rides[p.ride].k].w + 0.25 : p.ride >= 0 || p.mount ? 0.5 : RAD, nx, nz, ux, uz, vn, cs, sn, lx, lz, qx, qz, hit = null, pass;
+      var L = g.round, i, c, dx, dz, d, R0 = p.ride >= 0 && BIGS[g.rides[p.ride].k] ? BIGS[g.rides[p.ride].k].w + 0.25 : p.ride >= 0 || p.mount ? 0.5 : Math.max(RAD, p.big || 0), nx, nz, ux, uz, vn, cs, sn, lx, lz, qx, qz, hit = null, pass;
       if (!L || !L.length) return null;
       for (pass = 0; pass < 2; pass++) for (i = 0; i < L.length; i++){
         c = L[i];
@@ -399,6 +399,9 @@
       for (i = 0; i < 7; i++){ q = [[0.95, 0], [0.88, 0.7], [0.88, -0.7], [0.3, 0.8], [0.3, -0.8], [-0.8, 0.6], [-0.8, -0.6]][i]; probe(g, x + fx * B.l * q[0] + fz * B.w * q[1], z + fz * B.l * q[0] - fx * B.w * q[1], y + 0.25); if (PW || PF < -0.25) n++; }
       return n;
     }
+    /* A giant (p.big = how wide): how much of them would be inside a real wall there? Steps and kerbs don't count. */
+    function fatHit(g, p, x, z){ var i, n = 0; for (i = 0; i < 8; i++){ probe(g, x + RING8[i][0] * p.big, z + RING8[i][1] * p.big, p.y + 1); if (PW) n++; } return n; }
+    var RING8 = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
     /* Which way can it go? Straight on, or – so nobody gets stuck on a tree – the smallest turn that takes it past. Null: there is no way round. */
     function bigWay(g, p, B, step){
       var was = bigHit(g, p.x, p.z, p.y, p.yaw, B), sd = p.steer < 0 ? -1 : 1, i, a, yw, x, z, k;
@@ -445,7 +448,7 @@
       if (p.act){ c.mx = c.mz = 0; m = 0; c.jump = c.roll = c.sup = false; c.side = 0; }
       if (p.hurt > 0){ p.hurt -= dt; if (p.hurt > 0.75){ c.mx = c.mz = 0; m = 0; c.jump = c.jump2 = c.roll = c.sup = false; c.side = 0; p.jbuf = p.fbuf = 0; } }
       tricks(g, p, c, m);
-      tx = c.mx * SPEED; tz = c.mz * SPEED;
+      tx = c.mx * SPEED; tz = c.mz * SPEED; if (p.fast && !(p.ride >= 0) && !p.mount){ tx *= p.fast; tz *= p.fast; }
       if (p.ride >= 0){ f = RIDE_SPEED[g.rides[p.ride].k] || 1; var ahead = groundAt(p.x + p.vx * 0.25, p.z + p.vz * 0.25), here = groundAt(p.x, p.z); if (p.ground && ahead < here - 0.1){ p.boost = Math.min(2.2, (p.boost || 1) + dt * 1.6); } else p.boost = Math.max(1, (p.boost || 1) - dt * (ahead > here + 0.1 ? 2 : 0.8)); f *= p.boost; if (p.boost > 1.8 && !p.wheee){ p.wheee = true; g.ev.push({ k: 'wheee', p: p.id }); } else if (p.boost < 1.3) p.wheee = false; tx *= f; tz *= f; }
       else if (p.mount && MOUNT_SPEED[p.mount]){ tx *= MOUNT_SPEED[p.mount]; tz *= MOUNT_SPEED[p.mount]; }
       var BG = p.ride >= 0 ? BIGS[g.rides[p.ride].k] : null;
@@ -479,8 +482,9 @@
           else { p.x = bw.x; p.z = bw.z; if (bw.a){ p.yaw += Math.max(-dt * 5, Math.min(dt * 5, bw.a)); bs = bs / dt * Math.max(0.93, 1 - dt * 2); p.vx = Math.sin(p.yaw) * bs; p.vz = Math.cos(p.yaw) * bs; } }
         }
       } else {
-      nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y)) p.x = nx; else { p.vx = 0; stuck = true; }
-      nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y)) p.z = nz; else { p.vz = 0; stuck = true; }
+      var FT = p.big > 0.32 && !(p.ride >= 0) ? fatHit(g, p, p.x, p.z) : -1;
+      nx = p.x + p.vx * dt; if (!blockedAt(g, nx, p.z, p.y) && (FT < 0 || !p.vx || fatHit(g, p, nx, p.z) <= FT)) p.x = nx; else { p.vx = 0; stuck = true; }
+      nz = p.z + p.vz * dt; if (!blockedAt(g, p.x, nz, p.y) && (FT < 0 || !p.vz || fatHit(g, p, p.x, nz) <= Math.max(FT, fatHit(g, p, p.x, p.z)))) p.z = nz; else { p.vz = 0; stuck = true; }
       }
       if (!BT && !(PL && p.alt > 1.6)) hit = roundOut(g, p, ox, oz);
       if (BG){ if (m > 0.3 && !(p.rev > 0) && Math.abs(p.x - ox) + Math.abs(p.z - oz) < dt * 1.6) p.jam = (p.jam || 0) + dt; else p.jam = 0; if (p.jam > 0.3){ p.jam = 0; p.rev = 0.9; g.ev.push({ k: 'beep', p: p.id }); } }
@@ -528,7 +532,7 @@
           f = floorAt(g, p.x, p.z, p.y);
           if (p.vy <= 0 && p.y <= f){ p.y = f; p.vy = 0; p.ground = true; p.dbl = false; if (p.trick && p.trick.k !== 'roll' && p.trick.k !== 'side') p.trick = null; if (p.air > 0.25) g.ev.push({ k: 'land', p: p.id, big: p.air > 0.9 }); p.air = 0; }
         }
-        if (p.jbuf > 0 && (p.ground || p.coy > 0)){ p.vy = JUMP; p.ground = false; p.coy = 0; p.jbuf = 0; p.air = 0; g.ev.push({ k: 'jump', p: p.id }); }
+        if (p.jbuf > 0 && (p.ground || p.coy > 0)){ p.vy = JUMP * (p.ride >= 0 ? 1 : p.hop || 1); p.ground = false; p.coy = 0; p.jbuf = 0; p.air = 0; g.ev.push({ k: 'jump', p: p.id }); }
       }
       sp = Math.sqrt(p.vx * p.vx + p.vz * p.vz);
       if (sp > 0.6 && !BG && !(p.dash > 0) && !(p.trick && p.trick.k === 'back')){ p.yaw = turnTo(p.yaw, Math.atan2(p.vx, p.vz), dt * 11); if (p.ground) p.walk += sp * dt * 1.9; }

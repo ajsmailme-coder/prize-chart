@@ -29,10 +29,10 @@
   }
   /* Rides and rescue stations add themselves here. */
   function mapExtras(put, free){ var M = IS.mineAt, T = M && mineTheme(); void free; if (M) put(T.icon === '⛏️' ? '🛒' : T.icon, T.name, M.x - 2.3, M.z + 8.5, { big: true }); if (IS.station) put('🚨', IS.island === 'spain' ? 'Rescate' : 'Rescue Station', IS.station.x + 2.2, IS.station.z + 14.4, { big: true }); }
-  function heroIcon(p){ var id = (!p.local && IS.look[p.id] && IS.look[p.id].hero) || heroOf(p.id), H = HEROES.filter(function(q){ return q[0] === id; })[0]; return H ? H[1] : '🧒'; }
+  function heroIcon(p){ var GL = growLook(p), id = (!p.local && IS.look[p.id] && IS.look[p.id].hero) || heroOf(p.id), H = HEROES.filter(function(q){ return q[0] === id; })[0]; return GL ? GIANTS[GL.k].icon : H ? H[1] : '🧒'; }
   function mapOpen(){
     var root = $('isle');
-    if (!IS || IS.step !== 'play' || IS.title || IS.shopUI || IS.inside || IS.zooUI || IS.typing || IS.book || IS.qq || IS.mapUI || IS.ridePlay) return;
+    if (!IS || IS.step !== 'play' || IS.title || IS.shopUI || IS.inside || IS.zooUI || IS.typing || IS.book || IS.qq || IS.mapUI || IS.ridePlay || IS.growUI) return;
     var me = skyFocus(), out = Math.max(Math.abs(me.x), Math.abs(me.z)) > 134;
     IS.mapUI = { page: out ? 'all' : 'isle', at: Date.now() }; IS.chat = null; IS.callKey = ''; IS.lookedMap = true;
     var el = h('div', { class: 'ibm', id: 'isle-bm', role: 'dialog', 'aria-label': 'Map' }), down = null;
@@ -116,7 +116,7 @@
     IS.yaw = 0; IS.pitch = null; IS.cam = null; IS.fade = {}; IS.roomCool = (IS.rooms || []).filter(function(R){ var p = skyFocus(); return Math.hypot(p.x - R.x, p.z - R.z - (R.dz || 3)) < 5; })[0] || null;
     if (IS.wiz && IS.wiz.st === 'lead'){ IS.wiz.st = 'idle'; IS.wiz.to = null; }
     if (IS.net) IS.net.dirty = true;
-    isleFlash('rgba(170,240,255,.85)'); isleSfx('', [[300, 1500, 0.35, 'sine', 0.07], [600, 2400, 0.3, 'triangle', 0.035, 0.12]]); isleToast(q.icon + ' ' + (q.full || q.name) + '!', 2.4);
+    isleFlash('rgba(170,240,255,.85)'); isleSfx('', [[300, 1500, 0.35, 'sine', 0.07], [600, 2400, 0.3, 'triangle', 0.035, 0.12]]); isleToast(q.icon + ' ' + (q.full || q.name) + '!', 2.4); g.players.forEach(function(p){ growTask(p, 'warp'); });
   }
   /* A ring of sparkles spinning up round someone who has just arrived. */
   function swirlDraw(){

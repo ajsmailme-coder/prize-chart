@@ -147,7 +147,7 @@
   /* In the game: the shop comes up over the play, and the camera swings round to show the hero from the front. */
   function shopOpen(){
     var root = $('isle'), box;
-    if (!IS || IS.step !== 'play' || IS.title || IS.shopUI || IS.inside || IS.zooUI || IS.chat || IS.typing || IS.book) return;      /* not in the middle of a chat, a story or a pen */
+    if (!IS || IS.step !== 'play' || IS.title || IS.shopUI || IS.inside || IS.zooUI || IS.chat || IS.typing || IS.book || IS.growUI) return;      /* not in the middle of a chat, a story or a pen */
     IS.shopUI = { yaw0: IS.yaw || 0, mount0: (shopMe() || {}).mount || '', rode: false }; IS.shopSel = '';
     box = h('div', { class: 'ishop', id: 'isle-shop', role: 'dialog', 'aria-label': 'Coin shop' }); add(root, box); shopFill(box);
     root.classList.add('shopping');

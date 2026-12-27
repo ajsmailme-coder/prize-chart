@@ -394,6 +394,7 @@
   function hdReady(name){ if (!HD || !HD_MODELS[name]) return false; var M = hdModelGet(name); return M.ready; }
   /* A player as a 3D person, running, jumping and rolling with the game. False until the model has loaded (the block one shows till then). */
   function hdPerson(p, yy, cheer, rk){
+    if (growDraw(p, yy, cheer)) return true;      /* a friendly giant */
     if (!NEW3D || !HD) return false;
     var LK = IS.look[p.id] || {}, name = (!p.local && LK.hero && HD_MODELS[LK.hero]) ? LK.hero : heroOf(p.id), sp = p.speed || 0, anim = 'Idle', t, A = HDA[p.id] || (HDA[p.id] = { ph: p.slot * 0.37, last: IS.t, anim: 'Idle' }), dt = Math.max(0, Math.min(0.1, IS.t - A.last)), rate = 1;
     if (!hdReady(name)){ if (A.okName && hdReady(A.okName)) name = A.okName; else return false; }      /* a new hero still on its way: keep the one they had till it's here */

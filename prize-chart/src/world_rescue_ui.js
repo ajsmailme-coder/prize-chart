@@ -309,7 +309,7 @@
   function rescueAnswer(i){
     var R = IS.rescue, q = R && R.q, v; if (!R || R.st !== 'scene' || !q || R.lock > 0 || q.gone[i]) return; v = q.opts[i];
     if (v !== q.right){ q.gone[i] = 1; R.slips++; R.bad = IS.t; isleSfx('no'); isleShake(); if (R.k === 'pol') isleSfx('', [[700, 950, 0.09, 'square', 0.03], [800, 1050, 0.09, 'square', 0.03, 0.12], [900, 1150, 0.12, 'square', 0.03, 0.24]]); rescuePaint(); return; }
-    R.got++; R.lock = R.k === 'fire' ? 1.7 : 1.3; R.fx = { t: IS.t, n: R.got - 1 }; q.yes = i; rescuePaint();
+    R.got++; R.lock = R.k === 'fire' ? 1.7 : 1.3; R.fx = { t: IS.t, n: R.got - 1 }; q.yes = i; mission(R.p, q.word ? 'write' : 'sums'); rescuePaint();
     if (R.k === 'fire') isleSfx('', [[900, 300, 0.9, 'sawtooth', 0.02], [2400, 1200, 0.9, 'triangle', 0.016], [1500, 700, 0.8, 'square', 0.008, 0.1]]); else isleSfx('yes');
     isleSfx('', [[660, 880, 0.1, 'triangle', 0.07, 0.15], [880, 1320, 0.16, 'triangle', 0.07, 0.24]]);
     if (R.k === 'pol'){ islePuff(R.fox.x, R.fox.y + 0.8, R.fox.z, 14, [0.3, 0.9, 1], 3, 0.9, 0.14); isleSfx('gem'); }
@@ -326,7 +326,7 @@
   function rescueHome(R){ var S = IS.station, H = rescueBay('amb'); if (!S){ rescueWin(R); return; } islePuff(R.tgt.x, R.tgt.y + 1, R.tgt.z, 18, [0.6, 1, 0.75], 3, 0.8, 0.14); R.st = 'home'; R.t = 0; R.q = null; R.tgt = { x: H.x, z: S.z + 16, y: S.y, name: '', bay: true }; isleToast('🚑 Now drive them to the station!', 3); speakOk('Well done! Now drive them to the station!', 'guide'); rescueSiren('amb'); rescuePaint(); }
   function rescueWin(R){
     var c = 12 + R.need * 4 + Math.max(0, 6 - R.slips * 2), x = R.fox ? R.fox.x : R.tgt.x, z = R.fox ? R.fox.z : R.tgt.z;
-    R.st = 'won'; R.t = 0; R.q = null; R.n = (R.n || 0) + 1; IS.rescues = (IS.rescues || 0) + 1; earn(R.p, c, 30, RESCUE[R.k].icon + ' Rescue'); jingle(true); isleSfx('boom'); isleConfetti(x, R.tgt.y + 2.4, z, 90); IS.cheer[R.p.id] = IS.t + 2;
+    R.st = 'won'; R.t = 0; R.q = null; R.n = (R.n || 0) + 1; IS.rescues = (IS.rescues || 0) + 1; earn(R.p, c, 30, RESCUE[R.k].icon + ' Rescue'); growTask(R.p, R.k); growTask(R.p, 'rescue'); jingle(true); isleSfx('boom'); isleConfetti(x, R.tgt.y + 2.4, z, 90); IS.cheer[R.p.id] = IS.t + 2;
     isleToast({ fire: '🚒 Fire out!', amb: '🚑 All better!', pol: '🚓 Caught him! The gems are safe!' }[R.k] + ' +' + coinsFor(c) + ' 🪙', 3.6);
     speakOk({ fire: 'The fire is out! You saved the day!', amb: 'All better! Thank you so much!', pol: 'You caught the fox! The gems are safe!' }[R.k], 'guide'); rescuePaint();
   }
