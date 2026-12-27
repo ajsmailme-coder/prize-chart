@@ -51,10 +51,10 @@
     /* Bikes, scooters and prams left about: walk up to one to ride it (or push it). */
     var RIDES = [{ k: 'bike', x: 5, z: 12 }, { k: 'scooter', x: -5, z: 12 }, { k: 'pram', x: -8, z: -40 }, { k: 'bike', x: -12, z: -38.5 }, { k: 'bike', x: 12, z: -38.5 }, { k: 'scooter', x: 8, z: -40 },
       { k: 'scooter', x: -16, z: 30 }, { k: 'bike', x: 16, z: 30 }, { k: 'scooter', x: 18, z: 48 }, { k: 'pram', x: -20, z: 48 }, { k: 'bike', x: -40, z: 22 }, { k: 'scooter', x: 40, z: 22 }, { k: 'plane', x: 30, z: 36 }, { k: 'plane', x: -30, z: 36 }, { k: 'boat', x: 0, z: 120 }, { k: 'boat', x: 110, z: 0 }, { k: 'boat', x: -110, z: -20 },
-      { k: 'pol', x: 14, z: 20 }, { k: 'fire', x: 18, z: 20 }, { k: 'amb', x: 22, z: 20 }];      /* the police car, the fire engine and the ambulance wait at the rescue station, which the game places on each island */
-    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5, boat: 2.3, pol: 2.15, fire: 1.8, amb: 1.95 };
+      { k: 'pol', x: 14, z: 20 }, { k: 'fire', x: 18, z: 20 }, { k: 'amb', x: 22, z: 20 }, { k: 'zip', x: 14, z: 20 }, { k: 'bolt', x: 18, z: 20 }, { k: 'comet', x: 22, z: 20 }];      /* the police car, the fire engine and the ambulance wait at the rescue station, which the game places on each island */
+    var RIDE_SPEED = { bike: 1.75, scooter: 1.45, pram: 0.85, plane: 2.5, boat: 2.3, pol: 2.15, fire: 1.8, amb: 1.95, zip: 3, bolt: 3, comet: 3 };
     /* The big ones: how wide and long they are (half of it), so they stop at a wall with their nose and not with their driver's. */
-    var BIGS = { pol: { w: 0.95, l: 2.3 }, fire: { w: 1.1, l: 3.1 }, amb: { w: 1.05, l: 2.7 } };
+    var BIGS = { pol: { w: 0.95, l: 2.3 }, fire: { w: 1.1, l: 3.1 }, amb: { w: 1.05, l: 2.7 }, zip: { w: 0.98, l: 2.35, car: 1 }, bolt: { w: 0.98, l: 2.35, car: 1 }, comet: { w: 0.98, l: 2.35, car: 1 } };
     var MOUNT_SPEED = { board: 1.5, pony: 1.6, deer: 1.7, unicorn: 1.8 };      /* a child's own ride from the coin shop: on whenever p.mount is set */
     /* A boat starts on the water just off the nearest beach to where it is listed. */
     function toWater(rd){
@@ -453,10 +453,11 @@
       else if (p.mount && MOUNT_SPEED[p.mount]){ tx *= MOUNT_SPEED[p.mount]; tz *= MOUNT_SPEED[p.mount]; }
       var BG = p.ride >= 0 ? BIGS[g.rides[p.ride].k] : null;
       if (BG){      /* they steer like a car: the wheels turn the nose round, and it goes the way the nose points */
-        if (c.jump || c.jump2){ c.jump = c.jump2 = false; g.ev.push({ k: 'horn', p: p.id, r: g.rides[p.ride].k }); }      /* Jump is the siren */
+        if (p.turbo > -3) p.turbo -= dt;
+        if (c.jump || c.jump2){ c.jump = c.jump2 = false; if (!BG.car) g.ev.push({ k: 'horn', p: p.id, r: g.rides[p.ride].k }); else if (!(p.turbo > -1.5)){ p.turbo = 1.8; g.ev.push({ k: 'horn', p: p.id, r: g.rides[p.ride].k }); } }      /* Jump is the siren */
         c.sup = c.roll = false; c.side = 0; p.steer = 0;
         if (m > 0.05){
-          var go = Math.atan2(tx, tz), ty = turnTo(p.yaw, go, 1) - p.yaw, tm = Math.min(Math.abs(ty), dt * (p.speed > 2 ? 3 : 4.2)), pw = Math.sqrt(tx * tx + tz * tz) * Math.max(0.3, Math.cos(Math.min(1.5, Math.abs(ty))));
+          var go = Math.atan2(tx, tz), ty = turnTo(p.yaw, go, 1) - p.yaw, tm = Math.min(Math.abs(ty), dt * (p.speed > 2 ? 3 : 4.2)), pw = Math.sqrt(tx * tx + tz * tz) * Math.max(0.3, Math.cos(Math.min(1.5, Math.abs(ty)))); if (BG.car) pw = Math.min(SPEED * 4.6, pw * (p.turbo > 0 ? 1.5 : 1));
           if (p.rev > 0){ p.rev -= dt; pw = -5; }      /* nose against something: back out, still turning the way they want to go */
           p.yaw += ty < 0 ? -tm : tm; p.steer = Math.max(-1, Math.min(1, ty * 1.6)); tx = Math.sin(p.yaw) * pw; tz = Math.cos(p.yaw) * pw;
         }

@@ -33,13 +33,14 @@
     for (r = 32; r < 124 && !out; r += 3) for (a = 0; a < 48; a++){ x = Math.round(Math.sin(a / 48 * 6.283) * r); z = Math.round(Math.cos(a / 48 * 6.283) * r); if (ok(x, z)){ out = { x: x, z: z, y: 1 }; break; } }
     IS.station = out; I.setWalls(null, null);
     (g.rides || []).forEach(function(q){ if (!RESCUE[q.k]) return; var H = rescueBay(q.k); q.x = H.x; q.z = H.z; q.yaw = 0; if (I.RIDES[q.i]){ I.RIDES[q.i].x = H.x; I.RIDES[q.i].z = H.z; } });
+    carsInit();
   }
-  function rescueBay(k){ var S = IS.station; return S ? { x: S.x + RS_BAY[k], z: S.z + 7.2 + (k === 'fire' ? 0.5 : 0) } : { x: 400 + RS_BAY[k] * 3, z: 400 }; }
-  function rescueWalls(A){ var S = IS.station; if (!S) return; A.push([S.x - 6.95, S.x + 6.95, S.z - 4.1, S.z + 2.75, S.y, S.y + 5]); A.push([S.x - 7, S.x + 7, S.z + 2.7, S.z + 12.4, S.y - 0.5, S.y + RS_YARD]); }
+  function rescueBay(k){ if (isCar(k)) return carBay(k); var S = IS.station; return S ? { x: S.x + RS_BAY[k], z: S.z + 7.2 + (k === 'fire' ? 0.5 : 0) } : { x: 400 + RS_BAY[k] * 3, z: 400 }; }
+  function rescueWalls(A){ carWalls(A); var S = IS.station; if (!S) return; A.push([S.x - 6.95, S.x + 6.95, S.z - 4.1, S.z + 2.75, S.y, S.y + 5]); A.push([S.x - 7, S.x + 7, S.z + 2.7, S.z + 12.4, S.y - 0.5, S.y + RS_YARD]); }
   var RS_YARD = 0.12;      /* the yard is a low step you walk and drive over */
-  function rescueFloor(x, z){ var S = IS.station, y = ISLE.groundAt(x, z); return S && Math.abs(x - S.x) < 7 && z > S.z + 2.7 && z < S.z + 12.4 ? S.y + RS_YARD : y; }
+  function rescueFloor(x, z){ var S = IS.station, y = ISLE.groundAt(x, z), C = IS.carAt; if (C && Math.abs(x - C.x) < 6.5 && z > C.z - 2.5 && z < C.z + 8.6) return C.y + 0.12; return S && Math.abs(x - S.x) < 7 && z > S.z + 2.7 && z < S.z + 12.4 ? S.y + RS_YARD : y; }
   function rescueAt(x, z, r){ var R = IS.rescue, T = R && R.tgt; return !!(T && !T.bay && (T.x - x) * (T.x - x) + (T.z - z) * (T.z - z) < r * r); }
-  function rescueClear(x, z){ var S = IS.station; return !!(S && Math.abs(x - S.x) < 9.5 && z > S.z - 7 && z < S.z + 15); }
+  function rescueClear(x, z){ var S = IS.station; return carClear(x, z) || !!(S && Math.abs(x - S.x) < 9.5 && z > S.z - 7 && z < S.z + 15); }
   function rescueSolids(dot, box){
     var S = IS.station, R = IS.rescue;
     (IS.g.rides || []).forEach(function(r){ if (RESCUE[r.k] && !r.by){ var B = ISLE.BIGS[r.k]; box(r.x, r.z, r.yaw, B.w, B.l, ISLE.groundAt(r.x, r.z), 2, 'ride'); } });
@@ -49,7 +50,7 @@
   /* Left lying about with nobody near, they find their own way back to the station. */
   function rescueTidy(){
     if (!IS.station || (IS.tidyT || 0) > IS.t) return; IS.tidyT = IS.t + 5;
-    (IS.g.rides || []).forEach(function(r){ var H; if (!RESCUE[r.k] || r.by) return; H = rescueBay(r.k); if (Math.abs(r.x - H.x) + Math.abs(r.z - H.z) < 1) return;
+    (IS.g.rides || []).forEach(function(r){ var H; if (!RESCUE[r.k] || r.by || (isCar(r.k) && !IS.carAt)) return; H = rescueBay(r.k); if (Math.abs(r.x - H.x) + Math.abs(r.z - H.z) < 1) return;
       if (IS.g.players.some(function(p){ return Math.abs(p.x - r.x) < 45 && Math.abs(p.z - r.z) < 45 || Math.abs(p.x - H.x) < 8 && Math.abs(p.z - H.z) < 8; })) return; r.x = H.x; r.z = H.z; r.yaw = 0; });
   }
   /* ---- the people in uniform ---- */
@@ -217,14 +218,15 @@
       hf = ISLE.groundAt(x + sy * B.l * 0.7, z + cy * B.l * 0.7); hb = ISLE.groundAt(x - sy * B.l * 0.7, z - cy * B.l * 0.7); hl = 0; hr = 0; void hl; void hr;
       if (Math.abs(hf - hb) < 1.6 && Math.abs(hf - hb) > 0.02) tilt = { rx: -Math.atan2(hf - hb, B.l * 1.4), h: 0 };
       if (o.who){ E = IS.rvTilt || (IS.rvTilt = {}); E[o.who] = (E[o.who] || 0) + ((tilt ? tilt.rx : 0) - (E[o.who] || 0)) * Math.min(1, (IS.ddt || 0.016) * 6); tilt = Math.abs(E[o.who]) > 0.004 ? { rx: E[o.who], h: 0 } : null; }
-      hdModel('rv:' + k, x, y, z, yaw, 1, '', 0, null, null, 0, tilt); HDM.list[HDM.n - 1].ex = { spin: spin / 2.6 / 0.44, on: o.on, steer: o.steer, aim: o.aim };
+      hdModel('rv:' + k, x, y, z, yaw, 1, '', 0, null, null, 0, tilt); HDM.list[HDM.n - 1].ex = { spin: spin / 2.6 / 0.44, on: o.on, steer: o.steer, aim: o.aim, jet: o.jet };
       return;
     }
-    var col = k === 'fire' ? [0.86, 0.1, 0.08] : k === 'amb' ? [1, 0.86, 0.15] : [0.97, 0.97, 0.98], l = B.l * 2, w = B.w * 2, h2 = K.top - 0.35, fl = Math.sin(IS.t * 12) > 0;
+    var col = k === 'fire' ? [0.86, 0.1, 0.08] : k === 'amb' ? [1, 0.86, 0.15] : K.a || [0.97, 0.97, 0.98], l = B.l * 2, w = B.w * 2, h2 = K.top - 0.35, fl = Math.sin(IS.t * 12) > 0;
     igPush(); igT(x, y, z); igRY(yaw);
-    igCube(0, 0.82, 0, w, 0.8, l, col); if (k === 'pol') igCube(0, 1.42, -0.4, w * 0.8, 0.5, l * 0.48, [0.3, 0.45, 0.6]); else { igCube(0, 0.4 + h2 / 2 + 0.3, -l * 0.13, w, h2 - 0.6, l * 0.72, col); igCube(0, 1.7, l * 0.33, w * 0.96, 0.8, l * 0.2, [0.3, 0.45, 0.6]); }
-    igCube(0, 0.8, 0, w + 0.03, 0.22, l * 0.96, k === 'pol' ? [0.12, 0.35, 0.85] : k === 'amb' ? [0.05, 0.55, 0.3] : [1, 0.88, 0.2]);
+    if (K.car){ igCube(0, 0.6, 0, w, 0.5, l, col); igCube(0, 0.88, 1.5, 0.5, 0.06, 1.4, K.b); igCube(0, 1.36, -2.05, w, 0.07, 0.45, K.b); [-0.6, 0.6].forEach(function(q){ igCube(q, 1.1, -2.05, 0.08, 0.5, 0.2, [0.1, 0.1, 0.12]); }); igCube(0, 1.0, 0.7, 1.4, 0.4, 0.06, [0.3, 0.45, 0.6]); } else igCube(0, 0.82, 0, w, 0.8, l, col); if (K.car){} else if (k === 'pol') igCube(0, 1.42, -0.4, w * 0.8, 0.5, l * 0.48, [0.3, 0.45, 0.6]); else { igCube(0, 0.4 + h2 / 2 + 0.3, -l * 0.13, w, h2 - 0.6, l * 0.72, col); igCube(0, 1.7, l * 0.33, w * 0.96, 0.8, l * 0.2, [0.3, 0.45, 0.6]); }
+    if (!K.car) igCube(0, 0.8, 0, w + 0.03, 0.22, l * 0.96, k === 'pol' ? [0.12, 0.35, 0.85] : k === 'amb' ? [0.05, 0.55, 0.3] : [1, 0.88, 0.2]);
     [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function(q){ igPush(); igT(q[0] * w * 0.46, 0.42, q[1] * l * 0.3); igRX(spin * 0.9); igRZ(Math.PI / 2); igCyl(0, 0, 0, 0.84, 0.3, 0.84, [0.13, 0.13, 0.16]); igPop(); });
+    if (K.car){ igPop(); return; }
     igCube(-0.35, K.top - 0.15, l * 0.05, 0.6, 0.18, 0.3, [0.1, 0.35, 1], o.on && fl ? 1 : 0.1); igCube(0.35, K.top - 0.15, l * 0.05, 0.6, 0.18, 0.3, [0.1, 0.35, 1], o.on && !fl ? 1 : 0.1);
     igPop();
   }
@@ -342,7 +344,8 @@
   function rescueStep(dt){
     var R = IS.rescue, p, d, t = IS.t, drv = rescueSolo(), root = $('isle'), F, T, a, el;
     rescueTidy();
-    if ((drv ? drv.id : '') !== (IS.drvOn || '')){ IS.drvOn = drv ? drv.id : ''; if (root) root.classList.toggle('driving', !!drv); IS.g.players.forEach(function(q, n){ var bt = $('isle-jump' + n), sp = bt && bt.querySelector('span'); if (sp) sp.textContent = q.local && RESCUE[rideOf(q)] ? 'Siren' : 'Jump'; }); }
+    if ((drv ? drv.id : '') !== (IS.drvOn || '')){ IS.drvOn = drv ? drv.id : ''; if (root) root.classList.toggle('driving', !!drv); IS.g.players.forEach(function(q, n){ var bt = $('isle-jump' + n), sp = bt && bt.querySelector('span'); if (sp) sp.textContent = q.local && isCar(rideOf(q)) ? 'Turbo' : q.local && RESCUE[rideOf(q)] ? 'Siren' : 'Jump'; }); }
+    if (drv && isCar(rideOf(drv))){ if (R) rescueStop(); rescueFollow(drv, dt); carStep(drv, dt); return; } if (IS.crace) carStep(null, dt);
     if (!drv){ if (R) rescueStop(); return; }
     if (R && (R.p.ride < 0 || rideOf(R.p) !== R.k)) R = null;
     if (!R){ R = IS.rescue = { p: drv, k: rideOf(drv), st: 'free', t: 0, call: t + 1.8, n: 0 }; rescuePaint(); }
@@ -402,7 +405,7 @@
   function rsLen(name, anim){ var M = HD && HD.models[name], c = M && M.clips.filter(function(q){ return q.name === anim; })[0]; return c ? c.duration : 1; }
   function rescueDraw(fx, fz){
     var S = IS.station, R = IS.rescue, t = IS.t, T, p, k, a, d, u, i, w = [0.5, 0.34, 0.2], F, e;
-    if (S && Math.abs(S.x - fx) < 100 && Math.abs(S.z - fz) < 100) stationDraw(S);
+    carsDraw(fx, fz); if (S && Math.abs(S.x - fx) < 100 && Math.abs(S.z - fz) < 100) stationDraw(S);
     if (!R || !R.tgt || R.st === 'free') return;
     T = R.tgt; p = R.p; F = R.fox; d = Math.hypot((F || T).x - p.x, (F || T).z - p.z);
     /* the big arrow over the roof, and a beam of light on the spot */

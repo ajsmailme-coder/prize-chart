@@ -285,6 +285,7 @@
   /*__MAP_UI__*/
   /*__MINE_UI__*/
   /*__RESCUE_UI__*/
+  /*__CARS_UI__*/
   /*__GROW_UI__*/
   /* the ground of the four lands */
   var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3], zoo: [0.78, 0.72, 0.62] };
@@ -719,7 +720,7 @@
     }
     g.players.forEach(isleAvatar);
     (g.rides || []).forEach(function(r){ if (RESCUE[r.k]){ if (!r.by && Math.abs(r.x - fx) < 95 && Math.abs(r.z - fz) < 95) rescueRide(r.k, r.x, rescueFloor(r.x, r.z), r.z, r.yaw, 0); return; } if (r.by || Math.abs(r.x - fx) > 36 || Math.abs(r.z - fz) > 36) return; isleRide(r.k, r.x, r.k === 'boat' ? 0.05 + Math.sin(t * 2 + r.i) * 0.06 : ISLE.groundAt(r.x, r.z), r.z, r.yaw, 0, RIDE_COL[r.i % RIDE_COL.length]); });
-    g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? (NEW3D && HD ? RF.pram.fw : 0.95 * AV + 0.25) : 0; if (k && RESCUE[k]){ if (p.dead <= 0){ var RR = IS.rescue; rescueRide(k, p.x, p.y, p.z, p.yaw, IS.wheelSpin[p.id] || 0, { on: true, who: p.id, steer: p.steer || 0, aim: k === 'fire' && RR && RR.p === p && RR.st === 'scene' && RR.tgt ? Math.atan2(RR.tgt.x - p.x - Math.sin(p.yaw) * 1.6, RR.tgt.z - p.z - Math.cos(p.yaw) * 1.6) - p.yaw : null }); } } else if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
+    g.players.forEach(function(p){ var k = rideOf(p), fw = k === 'pram' ? (NEW3D && HD ? RF.pram.fw : 0.95 * AV + 0.25) : 0; if (k && RESCUE[k]){ if (p.dead <= 0){ var RR = IS.rescue; rescueRide(k, p.x, p.y, p.z, p.yaw, IS.wheelSpin[p.id] || 0, { on: true, jet: p.turbo > 0, who: p.id, steer: p.steer || 0, aim: k === 'fire' && RR && RR.p === p && RR.st === 'scene' && RR.tgt ? Math.atan2(RR.tgt.x - p.x - Math.sin(p.yaw) * 1.6, RR.tgt.z - p.z - Math.cos(p.yaw) * 1.6) - p.yaw : null }); } } else if (k && p.dead <= 0) isleRide(k, p.x + Math.sin(p.yaw) * fw, p.y, p.z + Math.cos(p.yaw) * fw, p.yaw, IS.wheelSpin[p.id] || 0, RIDE_COL[(p.ride >= 0 ? p.ride : p.slot) % RIDE_COL.length]); });
     shopDraw(); prickDraw(); swirlDraw(); skyDraw();      /* pets, and rides from the coin shop; prickles from a cactus */
     if (IS.flag){ var fy = ISLE.groundAt(IS.flag.x, IS.flag.z); igCube(IS.flag.x, fy + 1.6, IS.flag.z, 0.12, 3.2, 0.12, [0.9, 0.9, 0.95]); igPush(); igT(IS.flag.x, fy + 2.8, IS.flag.z); igRY(Math.sin(t * 3) * 0.3); igT(0.5, 0, 0); for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) igCube(-0.375 + j * 0.25, 0.25 - k * 0.25, 0, 0.25, 0.25, 0.04, (j + k) % 2 ? [0.1, 0.1, 0.12] : [1, 1, 1]); igPop(); igCube(IS.flag.x, fy + 0.03, IS.flag.z, 3.2, 0.05, 3.2, [1, 0.78, 0.24], 0.7, 0.35 + Math.sin(t * 4) * 0.1, true); beam(IS.flag.x, fy, IS.flag.z, [1, 0.78, 0.24]); }
     islePlaces(fx, fz); mineOutside(fx, fz); rescueDraw(fx, fz);
@@ -879,6 +880,7 @@
     var RC = growCam() || rescueCam(), rk1 = IS.rcK || 0; rk1 = dt <= 0 ? (RC ? 1 : 0) : rk1 + ((RC ? 1 : 0) - rk1) * Math.min(1, dt * 3.4); IS.rcK = rk1; if (RC) IS.rcLast = RC;
     if (rk1 > 0.01 && IS.rcLast){ RC = IS.rcLast; x += (RC.x - x) * rk1; y += (RC.y - y) * rk1; z += (RC.z - z) * rk1; d += (RC.d - d) * rk1; YW += Math.atan2(Math.sin(RC.yaw - YW), Math.cos(RC.yaw - YW)) * rk1; PT += (RC.pitch - PT) * rk1; IS.lookUp += (RC.up - IS.lookUp) * rk1; IG.yawNow = YW; }      /* at a fire, or with someone who is hurt: look at them */
     if (asp < 1.15) d *= 1.15 / Math.max(0.5, asp);
+    if (GV > 1.02 && !IS.shopUI && !IS.title) PT = giantPitch(x, y, z, d, YW, PT, GV, dt); else IS.gPT = 0;
     if (!C){ C = IS.cam = { x: x, y: y, z: z, d: d }; k = 1; }
     C.x += (x - C.x) * k; C.y += (y - C.y) * k * 0.6; C.z += (z - C.z) * k; C.d += (d - C.d) * k * 0.7;
     IG.fx = C.x; IG.fz = C.z;
@@ -1123,8 +1125,11 @@
     if (z === 'forest' || z === 'wood' || isl === 'jungle') return 'woods';
     return 'star';
   }
+  /* A different track every minute, starting with the one for the land you are in (Adam, 27 Dec 2026: "After 1 minute can you change the music"). */
+  var TRACK_ALL = ['star', 'woods', 'mega', 'snow'];
+  function trackNow(){ var home = trackFor(), L; if (MUS.home !== home){ MUS.home = home; MUS.homeAt = AC.currentTime; } L = [home].concat(TRACK_ALL.filter(function(q){ return q !== home; })); return L[Math.floor((AC.currentTime - MUS.homeAt) / 60) % L.length]; }
   function musicTrackStep(){
-    var k = trackFor(), T = TRACKS[k], src, g, old;
+    var k = trackNow(), T = TRACKS[k], src, g, old;
     if (!T){ T = TRACKS[k] = { loading: true };
       try { fetch('music/' + k + '.mp3').then(function(r){ if (!r.ok) throw new Error('no'); return r.arrayBuffer(); }).then(function(ab){ return new Promise(function(res, rej){ AC.decodeAudioData(ab, res, rej); }); }).then(function(b){ T.buf = b; T.loading = false; }).catch(function(){ T.failed = true; }); } catch (e) { T.failed = true; } }
     if (T.failed) return !!MUS.src;
@@ -1134,7 +1139,7 @@
     if (old){ try { old.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.6); old.s.stop(AC.currentTime + 3); } catch (e) {} }
     src = AC.createBufferSource(); src.buffer = T.buf; src.loop = true; g = AC.createGain(); g.gain.value = 0.0001; src.connect(g); g.connect(MUS.out);
     g.gain.setTargetAtTime(0.42, AC.currentTime + 0.05, 0.6); src.start(AC.currentTime + 0.05);
-    MUS.src = { s: src, g: g };
+    MUS.src = { s: src, g: g }; Object.keys(TRACKS).forEach(function(q){ if (q !== k && TRACKS[q].buf) delete TRACKS[q]; });      /* only one kept ready, so the iPad has room */
     return true;
   }
   function isleMusic(on){
@@ -1371,9 +1376,9 @@
       else if (ev.k === 'raced'){ L = NPC_NAMES[ev.n]; IS.flag = null; if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 40); isleFlash(); IS.cheer[p.id] = t + 1.5; isleToast(nameOf(p) + ' won the race! 🏆', 3); speakOk('You beat me! You are so fast!', BOTS[ev.n].id); } else { isleSfx('no'); isleToast(L.name + ' won the race! Have another go! 🏁', 3); speakOk('I won! Want to race again?', BOTS[ev.n].id); } }
       else if (ev.k === 'wheee'){ isleSfx('', [[500, 1400, 0.6, 'sine', 0.06]]); if (p.local) kidSay(p, pickNew(['Wheeeee!', 'Woohoo! So fast!', 'Zoooom!', 'Faster faster!'], 'whee'), false); }
       else if (ev.k === 'slip'){ IS.slips = (IS.slips || 0) + 1; isleSfx('', [[700, 300, 0.5, 'sine', 0.07], [300, 900, 0.3, 'sine', 0.05, 0.45]]); if (p.local) kidSay(p, pickNew(['Whoaaa!', 'Wheeee! Oops!', 'Slippy slidey!', 'Woah, it’s icy!', 'Uh-oh! Bump!'], 'slip'), false); islePuff(p.x, p.y + 0.2, p.z, 10, [0.9, 0.96, 1], 2, 0.3, 0.12); }
-      else if (ev.k === 'horn'){ rescueSiren(ev.r); }
+      else if (ev.k === 'horn'){ if (isCar(ev.r)) carTurbo(p); else rescueSiren(ev.r); }
       else if (ev.k === 'beep'){ if (p && p.local) rescueJam(p); if (p && p.local) isleSfx('', [[980, 980, 0.16, 'square', 0.014], [980, 980, 0.16, 'square', 0.014, 0.34], [980, 980, 0.16, 'square', 0.014, 0.68]]); }
-      else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ growTask(p, 'ride'); IS.rode = (IS.rode || 0) + 1; if (RESCUE[ev.r]){} else if (ev.r === 'plane') isleToast('✈️ Go fast to take off! Tap Jump to fly higher. Slow down to land.', 4); else if (ev.r === 'boat') isleToast('🚤 Vroom! Tap Jump to go faster!', 3); else if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' && IS.island === 'texas' ? 'Giddy up! 🐎 Yee-haw!' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
+      else if (ev.k === 'ride'){ isleSfx(ev.on ? 'yes' : 'pop'); if (ev.on && p.local){ growTask(p, 'ride'); IS.rode = (IS.rode || 0) + 1; if (isCar(ev.r)) isleToast('🏎️ ' + RESCUE[ev.r].name + '! Tap Turbo to zoom!', 3); else if (RESCUE[ev.r]){} else if (ev.r === 'plane') isleToast('✈️ Go fast to take off! Tap Jump to fly higher. Slow down to land.', 4); else if (ev.r === 'boat') isleToast('🚤 Vroom! Tap Jump to go faster!', 3); else if (IS.rode < 4) isleToast(ev.r === 'pram' ? 'Pushing the pram! 👶' : ev.r === 'bike' && IS.island === 'texas' ? 'Giddy up! 🐎 Yee-haw!' : ev.r === 'bike' ? 'On the bike! 🚲 Zoom!' : 'On the scooter! 🛴', 2); } }
       else if (ev.k === 'arm'){
         L = NPC_NAMES[ev.n];
         if (ev.won){ isleSfx('yes'); jingle(false); isleConfetti(p.x, p.y + 2, p.z, 36); isleFlash(); isleToast(nameOf(p) + ' beat ' + L.name + '! 💪', 3); if (V.sound && canSay()) say('You won! You are so strong!'); }

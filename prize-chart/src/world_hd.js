@@ -746,6 +746,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     if (!(h >= 0.9)) return false;                                               /* land, not the shore or the sea */
     var Z = ISLE.zoneOf(x, z); if (Z && (Z.id === 'snow' || Z.id === 'zoo')) return false;                    /* no grass through the snow or on the zoo's paths */
     if (hdOnPath(x, z)) return false;
+    if (IS.carAt && Math.abs(x - IS.carAt.x) < 7 && z > IS.carAt.z - 3.6 && z < IS.carAt.z + 9.4) return false;
     if (IS.station && Math.abs(x - IS.station.x) < 7.6 && z > IS.station.z - 4.6 && z < IS.station.z + 13) return false;      /* nor through the rescue station's yard */
     if (rescueAt(x, z, 2.9)) return false;
     if (esWorld(IS.island) && Math.abs(x) < 126 && Math.abs(z) < 126){ var EP = ISLE.ES.pitch; if (ISLE.onRoad(x, z, 0.5) || ISLE.onRail(x, z, 1.2) || (Math.abs(x - EP.x) < EP.w / 2 + 0.6 && Math.abs(z - EP.z) < EP.d / 2 + 0.6)) return false; }      /* not on the roads, the railway or the football pitch */
@@ -765,7 +766,7 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
       (ISLE.GEMS || []).forEach(function(g){ add(g[0], g[1], 1.7); }); (ISLE.RINGS || []).forEach(function(r){ add(r.x, r.z, 6.6); add(r.x, r.z - 4, 6); });
       (IS.g.rides || []).forEach(function(r){ add(r.x, r.z, 2.4); }); (ISLE.NPC_HOMES || []).forEach(function(n){ add(n[0], n[1], 1.8); }); (ISLE.TEACHERS || []).forEach(function(n){ add(n.x, n.z, 3); });
       (ISLE.STANDS || []).forEach(function(s){ add(s.x, s.z + 1, 3.4); }); (ISLE.AREAS || []).forEach(function(a){ add(a.x, a.z, 4); }); (IS.chests || []).forEach(function(c){ add(c.x, c.z, 2.4); });
-      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); if (IS.mineAt){ add(IS.mineAt.x, IS.mineAt.z - 2, 9.5); add(IS.mineAt.x - 1, IS.mineAt.z + 6, 6); } if (IS.station) [-5, 0, 5].forEach(function(dx){ [-2, 4, 10, 14].forEach(function(dz){ add(IS.station.x + dx, IS.station.z + dz, 5.4); }); }); (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
+      (IS.rooms || []).forEach(function(R){ add(R.x, R.z + (R.big ? 13 : 5.5), R.big ? 6 : 3.4); add(R.x, R.z, R.big ? 14 : 5); }); if (IS.mineAt){ add(IS.mineAt.x, IS.mineAt.z - 2, 9.5); add(IS.mineAt.x - 1, IS.mineAt.z + 6, 6); } if (IS.carAt) [-5, 0, 5].forEach(function(dx){ [-2, 2, 6, 11].forEach(function(dz){ add(IS.carAt.x + dx, IS.carAt.z + dz, 3.6); }); }); if (IS.station) [-5, 0, 5].forEach(function(dx){ [-2, 4, 10, 14].forEach(function(dz){ add(IS.station.x + dx, IS.station.z + dz, 5.4); }); }); (ISLE.OAKS || []).forEach(function(o){ add(o[0], o[1], 2.4); }); (ISLE.GOLD || []).forEach(function(o){ add(o[0], o[1], 2.6); });
       (ISLE.SPAWN || []).forEach(function(s){ add(s[0] != null ? s[0] : s.x, s[1] != null ? s[1] : s.z, 4); }); (ISLE.ISLE_PORTALS || ISLE.TELES || []).forEach(function(s){ add(s.x, s.z, 3); });
     }
     for (i = 0; i < K.length; i++){ q = K[i]; if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2] * q[2]) return false; }
