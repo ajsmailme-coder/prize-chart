@@ -88,7 +88,7 @@
   function advVal(s){ return +String(s).replace('−', '-'); }
 
   /* ---------- laying the trail ---------- */
-  var ADV_LEN = { tiles: 21, lily: 25, monkey: 31, mole: 46, balloon: 74, train: 74, car: 112, write: 8, lang: 8, boss: 27, boulder: 190 };
+  var ADV_LEN = { tiles: 22, lily: 25, monkey: 31, mole: 72, balloon: 74, train: 74, car: 112, write: 8, lang: 8, boss: 27, boulder: 190 };
   var ADV_N = { tiles: 7, lily: 4, monkey: 4, mole: 3, balloon: 4, car: 4, write: 3, lang: 3, boulder: 6 };
   function advLay(T){
     var L = [], s = 9, kinds = T.secs.concat(['boss']);
@@ -112,11 +112,11 @@
     R.len = S[S.length - 1].b; R.P = advLine(R.len, lv * 1.9); S.forEach(function(q, n){ var c; if (n || true) for (c = 0; c < 5; c++) q.coins.push([q.a - ADV_LINK + 2.2 + c * 2, Math.sin(c * 1.1 + n) * 1.6, 0]); });
     p.ctl.mx = p.ctl.mz = 0; p.speed = 0; IS.hub = false; advMapHide(); IS.ridePlay = R; IS.cam = null; $('isle').classList.add('riding');
     S = R.S[R.sec]; R.s = R.sec === 0 && !R.i ? 0 : S.a - 3; R.lo = R.sec ? S.a - ADV_LINK : -3;
-    if (R.i > 0 || R.me || R.th){ advEnter(R, true); }
+    if (R.i > 0 || R.me || R.th) advEnter(R, true); else advPrep(R);
     advSave(R); advPaint(); isleSfx('yes'); advTitle(R, T.i + ' Level ' + lv, T.n); return true;
   }
   function advLeave(go){ var R = IS.ridePlay, el = $('isle-adv'); if (!R || !R.adv) return; advSave(R); IS.ridePlay = null; if (el) el.remove(); IS.cam = null; if (HD) advOff(); $('isle').classList.remove('riding'); if (!FR) bankCoins(); savePrefs(); IS.yaw = 0; if (go !== false) advHub(true); }
-  function advTitle(R, a, b){ R.ttl = { a: a, b: b, t: 2.3 }; var el = $('adv-ttl'); if (!el) return; el.textContent = ''; add(el, [h('b', { text: a }), h('span', { text: b })]); el.className = 'avttl on'; }
+  function advTitle(R, a, b){ R.ttl = { a: a, b: b, t: 1.7 }; var el = $('adv-ttl'); if (!el) return; el.textContent = ''; add(el, [h('b', { text: a }), h('span', { text: b })]); el.className = 'avttl on' + (R.m === 'walk' ? ' low' : ''); }
   function advSec(R){ return R.S[R.sec]; }
   function advKind(R){ var S = advSec(R); return S.k === 'boss' && R.T.boss === 'boulder' ? 'boulder' : S.k; }
   function advTries(R){ return R.slip || 0; }
@@ -126,21 +126,29 @@
   function advPuff(R, x, y, z, c, up, s, n){ minePuff(R, x, y, z, c, up, s, n); }
   function advBurst(R){ var c = advPos(R, R.s, R.u, R.y + 1.4), k; for (k = 0; k < 16; k++) R.fx.push({ x: c.x, y: c.y, z: c.z, vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 3.5, vz: (Math.random() - 0.5) * 5, l: 0.6 + Math.random() * 0.5, s: 0.16, c: cpick([[1, 0.82, 0.2], [1, 0.95, 0.5], [0.4, 0.8, 1], [1, 0.5, 0.7]]) }); }
   function advRight(R, n){
-    n = n || 2; R.cheer = R.t + 0.8; R.got += coinsFor(n); earn(R.p, n, 6); advBurst(R); isleSfx('yes'); isleSfx('coin'); growCount(R.p, 'a', 1); if (R.q && R.q.fix) R.q = null; advCoins(); advPop(R, '+' + coinsFor(n) + ' 🪙');
+    n = n || 2; R.cheer = R.t + 0.8; R.got += coinsFor(n); earn(R.p, n, 6); advBurst(R); isleSfx(n > 1 ? 'yes' : ''); growCount(R.p, 'a', 1); if (R.q && R.q.fix) R.q = null; advCoins(); advPop(R, '+' + coinsFor(n) + ' 🪙');
   }
   function advPop(R, t){ var el = $('isle-adv'), q; if (!el) return; q = h('span', { class: 'avpop', text: t }); el.appendChild(q); setTimeout(function(){ q.remove(); }, 900); }
   function advWrong(R, text){ R.A.m++; R.slip = (R.slip || 0) + 1; R.A.ok = 0; isleSfx('no'); R.hint = { text: text, t: 2.6 }; advPaint(); if (R.slip === 3) R.A.d = Math.max(-1, R.A.d - 1); }
-  function advAsk(R, words){ R.q = advQ(R, words); R.pick = null; R.free = true; advPaint(); }
+  /* the next part's question and numbers, ready while they are still on the path so there is time to look (Adam, 29 Dec 2026) */
+  function advPrep(R){
+    var S = advSec(R), k = advKind(R), K = ADVK[k]; R.i = 0; R.me = R.th = 0; R.n = ADV_N[k] || 5; R.sink = null; R.free = false; R.goal = R.T.goal || 5; R.q = null; R.rest = false; R.act = R.press = null; R.beat = 0; R.hint = null;
+    if (k === 'tiles' || k === 'train'){ if (!R.A.mem || (k === 'train') !== (R.A.mem.w && R.A.mem.tr ? true : false)) R.A.mem = k === 'tiles' ? advSeq(R, ADV_N.tiles) : advSpell(R); R.mem = R.A.mem; R.n = R.mem.seq.length; if (k === 'tiles'){ R.rowsOf = R.mem; R.rows = R.mem.seq.map(function(_, n){ return advRow(R, R.mem, n); }); } R.q = { show: R.mem.show, say: R.mem.say, seq: '', opts: [] }; }
+    else if (k !== 'write' && k !== 'lang') R.q = advQ(R); R.pre = !!R.q; void S; void K;
+  }
+  function advSpell(R){ var w = advWord(R, 7); return { seq: w.split(''), show: 'Spell ' + (ADV_PIC[w] || w), say: 'Spell ' + w, w: w, tr: 1 }; }
+  function advAsk(R, words){ if (R.pre && R.q && R.q.opts.length){ R.pre = false; R.pick = null; R.free = true; advPaint(); return; } R.pre = false; R.q = advQ(R, words); R.pick = null; R.free = true; advPaint(); }
   /* a part is finished: a moment of cheering, then on along the path to the next */
   function advDone(R){
     var S = advSec(R); S.done = true; R.q = null; R.mem = R.A.mem = null; R.free = false; R.bal = null; R.hint = null;
     if (!R.slip){ R.A.ok++; if (R.A.ok >= 3){ R.A.ok = 0; R.A.d = Math.min(3, R.A.d + 1); } } R.slip = 0;
     if (S.k === 'boss'){ advWin(R); return; }
-    R.m = 'walk'; R.i = 0; R.sec++; R.lo = S.b - 0.5; R.s = Math.max(R.s, R.lo); R.y = 1; R.vy = 0; R.v = 0; R.cheer = R.t + 1; isleSfx('', [[523, 523, 0.1, 'triangle', 0.05], [659, 659, 0.1, 'triangle', 0.05, 0.1], [784, 784, 0.1, 'triangle', 0.05, 0.2], [1047, 1047, 0.26, 'triangle', 0.06, 0.3]]); advSave(R); advPaint();
+    R.m = 'walk'; R.i = 0; R.sec++; R.lo = S.b - 0.5; R.s = Math.max(R.s, R.lo); R.y = 1; R.vy = 0; R.v = 0; R.cheer = R.t + 1; isleSfx('', [[523, 523, 0.1, 'triangle', 0.05], [659, 659, 0.1, 'triangle', 0.05, 0.1], [784, 784, 0.1, 'triangle', 0.05, 0.2], [1047, 1047, 0.26, 'triangle', 0.06, 0.3]]); advPrep(R); advSave(R); advSecTitle(R); advPaint();
   }
+  function advSecTitle(R){ var S = advSec(R); if (S.k !== 'boss') advTitle(R, ADV_SEC[S.k][0] + ' ' + ADV_SEC[S.k][1], ADVK[S.k].how || ''); }
   function advEnter(R, back){
-    var k = advKind(R), K = ADVK[k], S = advSec(R); R.m = 'do'; R.auto = false; R.y = 1; R.vy = 0; R.v = 0; R.slip = 0; if (!back){ R.i = 0; R.me = R.th = 0; }
-    if (!back || S.k === 'boss') advTitle(R, S.k === 'boss' ? ADV_BAD[R.T.v][1] + ' ' + ADV_BAD[R.T.v][0] : ADV_SEC[S.k][0] + ' ' + ADV_SEC[S.k][1], S.k === 'boss' ? '“' + ADV_BAD[R.T.v][2] + '”' : K.how || '');
+    var k = advKind(R), K = ADVK[k], S = advSec(R); if (!back && !R.pre) advPrep(R); R.m = 'do'; R.auto = false; R.y = 1; R.vy = 0; R.v = 0; R.slip = 0; R.air = null; R.pf = null; R.rest = false; if (!back){ R.i = 0; R.me = R.th = 0; }
+    if (S.k === 'boss') advTitle(R, ADV_BAD[R.T.v][1] + ' ' + ADV_BAD[R.T.v][0], '“' + ADV_BAD[R.T.v][2] + '”');
     if (S.k === 'boss') speakOk(ADV_BAD[R.T.v][2], 'guide'); K.enter(R, S, back); advSave(R); advPaint();
   }
   /* choosing: 0 left, 1 middle, 2 right */
@@ -156,16 +164,41 @@
     } else if (R.m === 'walk'){
       if (Math.abs(mx) + Math.abs(mz) > 0.25) R.auto = false; if (R.auto) mz = 1;
       sp = 6.6; R.v = Math.min(1, Math.hypot(mx, mz)) * sp; R.s = Math.max(R.lo, Math.min(S.a, R.s + mz * sp * dt)); R.u = Math.max(-ADV_W + 0.45, Math.min(ADV_W - 0.45, R.u + mx * sp * 0.8 * dt));
-      if (R.auto) R.u += (0 - R.u) * Math.min(1, dt * 1.5); if (R.v > 0.3) R.face = Math.atan2(-mx, mz); R.vy -= 23 * dt; R.y += R.vy * dt; if (R.y <= 1){ R.y = 1; R.vy = 0; if (R.jump){ R.vy = 8.3; isleSfx('jump'); } } R.jump = false;
+      if (R.auto) R.u += (0 - R.u) * Math.min(1, dt * 1.5); if (R.v > 0.3) R.face = Math.atan2(-mx, mz); R.vy -= 23 * dt; R.y += R.vy * dt; if (R.y <= 1){ R.y = 1; R.vy = 0; if (R.jump || R.jh){ if (ADVK[k].next && S.a - R.s < 2 && mz > 0.3){ advEnter(R); return; } R.vy = 8.3; isleSfx('jump'); } } R.jump = false;
       S.coins.forEach(function(q){ if (!q[2] && Math.abs(q[0] - R.s) < 0.9 && Math.abs(q[1] - R.u) < 1.15 && R.y < 2.6){ q[2] = 1; R.got++; earn(R.p, 1, 1); isleSfx('gem'); advCoins(); } });
-      if (R.s >= S.a - 0.05) advEnter(R);
+      if (R.s >= S.a - 0.05 && (R.y <= 1 || !ADVK[k].next)) advEnter(R);
     } else if (R.m === 'do'){
-      j = mx < -0.5 ? 0 : mx > 0.5 ? 2 : mz > 0.5 && k !== 'boulder' ? 1 : -1; if (j < 0) R.held = false; else if (!R.held && !R.stick){ R.held = true; advPick(j); }
+      if (ADVK[k].next) advFree(R, S, dt, mx, mz);
+      else if (advJumps(R)){      /* hold a direction, press (or hold) Jump: no direction means straight on */
+        R.aim = mx < -0.35 && -mx > mz * 0.45 ? 0 : mx > 0.35 && mx > mz * 0.45 ? 2 : mz > 0.3 ? 1 : -1; if ((R.jump || R.jh) && R.aim >= 0 && R.free) advPick(R.aim); }
+      else { j = mx < -0.5 ? 0 : mx > 0.5 ? 2 : mz > 0.5 && k !== 'boulder' ? 1 : -1; if (j < 0) R.held = false; else if (!R.held && !R.stick){ R.held = true; advPick(j); } }
       if (ADVK[k].step) ADVK[k].step(R, S, dt, mx, mz); R.jump = false;
     } else if (R.m === 'win'){ R.wt += dt; if (Math.random() < dt * 5 && !still()) advPuff(R, R.box.x + (Math.random() - 0.5) * 5, R.box.y + 3, R.box.z + (Math.random() - 0.5) * 5, cpick([[1, 0.8, 0.2], [0.3, 0.8, 1], [1, 0.4, 0.7], [0.5, 1, 0.5]]), 4, 0.2, 8); }
     if (IS.ridePlay !== R) return;
     c = advPos(R, R.s, R.u, R.y); R.at = c; R.rs = (R.rs || 0) + (R.v || 0) * dt;
     for (j = R.fx.length - 1; j >= 0; j--){ e = R.fx[j]; e.l -= dt; if (e.l <= 0){ R.fx.splice(j, 1); continue; } e.vy -= 9 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; }
+  }
+  /* the jumping parts: a thumb on the direction and a Jump button, the same as walking about */
+  function advJumps(R){ var k = advKind(R); return R.m === 'do' && (k === 'tiles' || k === 'lily' || k === 'monkey' || k === 'boss'); }
+  /* across the water: walk about on the tile you are on, hold a way to go and jump. The jump always lands on a tile, the one you are
+     steering at; you can change your mind in the air. Holding Jump keeps hopping. */
+  function advAim(N, u0, mx, mz){      /* which tile a direction means, from where you stand; -1 for none */
+    var d, j, q, b = 1e9, a = -1; if (!(mz > 0.25 || (Math.abs(mx) > 0.4 && mz > -0.3))) return -1; d = mz > 0 && Math.abs(mx) < mz * 0.3 ? u0 : u0 + 3 * mx / Math.max(0.3, mz); for (j = 0; j < N.us.length; j++){ q = Math.abs(N.us[j] - d); if (q < b){ b = q; a = j; } } return a; }
+  function advFree(R, S, dt, mx, mz){
+    var K = ADVK[S.k], F = R.pf || { s: S.a - 1.6, u: 0, l: 1.55, w: ADV_W - 0.45, y: 1 }, A = R.air, N, w, j, u;
+    if (!R.free){ R.v = 0; return; }
+    if (!A){
+      w = 4.4; R.v = Math.min(1, Math.hypot(mx, mz)) * w; R.s = Math.max(F.s - F.l, Math.min(F.s + F.l, R.s + mz * w * dt)); R.u = Math.max(F.u - F.w, Math.min(F.u + F.w, R.u + mx * w * dt)); R.y = F.y; if (R.v > 0.3) R.face = Math.atan2(-mx, mz); else R.face = (R.face || 0) * Math.max(0, 1 - dt * 6);
+      if ((R.jump || R.jh || R.to != null) && R.t > (R.land || 0)){ R.air = A = { t: 0, d: 0.56, y0: R.y, u0: R.u, to: null, N: K.next(R, S) }; if (R.to != null){ A.to = Math.min(A.N.us.length - 1, R.to); A.fix = true; } R.to = null; isleSfx('jump'); } else { R.aim = advAim(K.next(R, S), R.u, mx, mz); return; }
+    }
+    N = A.N; A.t += dt; u = Math.min(1, A.t / A.d);
+if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.aim = A.to == null ? -1 : A.to;
+    if (A.to != null){ w = Math.min(1, dt / Math.max(dt, A.d - A.t + dt)); R.s += (N.s - R.s) * w; R.u += (N.us[A.to] - R.u) * w; R.face = Math.atan2(-(N.us[A.to] - A.u0), 3); }
+    R.v = 5; R.y = A.y0 + ((A.to != null ? N.y : A.y0) - A.y0) * u + Math.sin(u * Math.PI) * 1.35;
+    if (u >= 1){ j = A.to; R.air = null; R.land = R.t + 0.12; if (j == null){ R.y = A.y0; return; } R.s = N.s; R.u = N.us[j]; R.y = N.y; R.pf = { s: N.s, u: R.u, l: N.l, w: N.w, y: N.y }; K.landed(R, S, j); }
+  }
+  function advWet2(R, S, back){      /* the wrong one: down it goes, a splash, and up again where you jumped from */
+    advSplash(R); R.free = false; advHop(R, R.s, R.u, -1.6, 0, 0.35, function(){ R.s = back.s; R.u = back.u; advHop(R, back.s, back.u, back.y, 1.6, 0.5, function(){ R.sink = null; R.pf = back.pf; R.land = R.t + 0.3; R.free = true; advSave(R); advPaint(); }); });
   }
   function advWin(R){
     var A = R.A, st = A.m <= 3 ? 3 : A.m <= 8 ? 2 : 1, G = growOf(R.p.kid), c = 40, S = advSec(R), bank; R.m = 'win'; R.wt = 0; R.q = null; R.box = advPos(R, S.b - 3, 0, 1); R.stars = st; A.st[R.L] = Math.max(A.st[R.L] || 0, st);
@@ -182,45 +215,48 @@
   /* ---------- the parts of a level ---------- */
   var ADV_U = [-2.35, 0, 2.35];
   var ADVK = {
-    tiles: { how: 'Step on the right ones!',
-      row: function(S, k){ return S.a + 1.5 + k * 2.6; },
-      enter: function(R, S, back){ R.mem = R.A.mem || (R.A.mem = advSeq(R, ADV_N.tiles)); R.n = R.mem.seq.length; if (!back || R.i >= R.n) R.i = 0; R.rows = R.mem.seq.map(function(_, k){ return advRow(R, R.mem, k); }); R.sink = null; R.show = 0;
-        if (R.i > 0){ R.s = this.row(S, R.i - 1); R.u = ADV_U[R.rows[R.i - 1].good]; R.y = 0.72; } else { R.s = S.a - 0.4; R.u = 0; } this.ask(R); },
+    tiles: { how: 'Hold a way to go and jump!',
+      row: function(S, k){ return S.a + 1.9 + k * 3; },
+      enter: function(R, S, back){ R.mem = R.A.mem || (R.A.mem = advSeq(R, ADV_N.tiles)); R.n = R.mem.seq.length; if (!back || R.i >= R.n) R.i = 0; if (back || !R.rows || R.rowsOf !== R.mem) R.rows = R.mem.seq.map(function(_, k){ return advRow(R, R.mem, k); }); R.sink = null; R.show = 0;
+        if (R.i > 0){ R.s = this.row(S, R.i - 1); R.u = ADV_U[R.rows[R.i - 1].good]; R.y = 0.72; R.pf = { s: R.s, u: R.u, l: 0.75, w: 0.7, y: 0.72 }; } else if (R.s < S.a - 3 || R.s > S.a){ R.s = S.a - 0.4; R.u = 0; } R.pre = false; this.ask(R); },
       ask: function(R){ var M = R.mem; R.q = { show: M.show, say: M.say, seq: M.seq.slice(0, R.i).join(M.w ? '' : ', ') + (R.i < R.n ? (R.i && !M.w ? ', ?' : ' ?') : ''), opts: [] }; R.free = true; advPaint(); },
-      pick: function(R, S, j){ var me = this, k = R.i, W = R.rows[k], ok = W.good === j; R.free = false; isleSfx('jump');
-        advHop(R, me.row(S, k), ADV_U[j], 0.72, 1.25, 0.42, function(){
-          if (ok){ R.i++; isleSfx('', [[330 + k * 55, 330 + k * 55, 0.16, 'triangle', 0.09]]); advRight(R, 1); advSave(R); if (R.i >= R.n){ if (R.mem.w) speakOk(R.mem.w + '!', 'guide'); setTimeout(function(){ if (IS && IS.ridePlay === R && !R.hop) advHop(R, S.b + 0.2, 0, 1, 1.3, 0.55, function(){ advDone(R); }); }, 350); } else me.ask(R); }
-          else { R.sink = { k: k, j: j, t: R.t }; advSplash(R); advWrong(R, R.mem.seq.slice(0, k + 1).join(R.mem.w ? '' : ', ')); advHop(R, R.s, R.u, -1.6, 0, 0.35, function(){ R.i = 0; R.show = R.t + 2.8; R.s = S.a - 0.4; R.u = 0; R.y = 1; advHop(R, S.a - 0.4, 0, 1, 1.6, 0.5, function(){ R.sink = null; advSave(R); me.ask(R); }); }); } }); },
+      next: function(R, S){ return R.i < R.n ? { s: this.row(S, R.i), us: ADV_U, y: 0.72, l: 0.75, w: 0.7 } : { s: S.b + 0.2, us: [0], y: 1, l: 0.5, w: 1 }; },
+      pick: function(R, S, j){ if (!R.air) R.to = j; },
+      landed: function(R, S, j){ var k = R.i; if (k >= R.n){ R.free = false; advDone(R); return; }
+        if (R.rows[k].good === j){ R.i++; isleSfx('', [[330 + k * 45, 330 + k * 45, 0.16, 'triangle', 0.08]]); advRight(R, 1); advSave(R); if (R.i >= R.n && R.mem.w) speakOk(R.mem.w + '!', 'guide'); this.ask(R); return; }
+        R.sink = { k: k, j: j, t: R.t }; advWrong(R, R.mem.seq.slice(0, k + 1).join(R.mem.w ? '' : ', ')); R.i = 0; R.show = R.t + 3.4; this.ask(R); advWet2(R, S, { s: S.a - 0.5, u: 0, y: 1, pf: null }); },
       draw: function(R, S){ var me = this, t = R.t; R.rows.forEach(function(W, k){ var s = me.row(S, k), j; for (j = 0; j < 3; j++){ var c = advPos(R, s, ADV_U[j], 0.42), done = k < R.i, good = W.good === j, y = c.y + Math.sin(t * 1.6 + k + j) * 0.035, col, gl = 0; if (R.sink && R.sink.k === k && R.sink.j === j) y -= Math.min(2.4, (t - R.sink.t) * 5);
-            if (done && !good) y -= 0.35; col = done && good ? [0.2, 0.85, 0.45] : k === R.i ? [0.2, 0.5, 1] : [0.42, 0.62, 0.95]; if (good && (R.show > t && k < R.n ? Math.sin((R.show - t) * 4 - k * 0.8) > -0.2 : advTries(R) >= 2 && k === R.i)){ col = [1, 0.85, 0.2]; gl = 0.45; } if (done && good) gl = 0.25;
-            igPush(); igT(c.x, y, c.z); igRY(c.yaw); igCube(0, 0, 0, 2, 0.5, 2.1, col, gl); igCube(0, 0.24, 0, 1.76, 0.1, 1.86, [Math.min(1, col[0] + 0.18), Math.min(1, col[1] + 0.18), Math.min(1, col[2] + 0.12)], gl); igPop();
-            if (!done || good) advSign('t' + k + j, W.opts[j], c.x, y + 0.42, c.z, c.yaw, 1.05, 1.9, 1.3, done ? '' : '', '#ffffff'); } }); } },
-    lily: { how: 'Hop to the right answer!', acc: 'x_frog',
+            if (done && !good) y -= 0.35; col = done && good ? [0.2, 0.85, 0.45] : k === R.i ? [0.2, 0.5, 1] : [0.42, 0.62, 0.95]; if (k === R.i && R.free && R.m === 'do' && R.aim === j){ col = [0.45, 0.8, 1]; gl = 0.3; } if (good && (R.show > t && k < R.n ? Math.sin((R.show - t) * 4 - k * 0.8) > -0.2 : advTries(R) >= 2 && k === R.i)){ col = [1, 0.85, 0.2]; gl = 0.45; } if (done && good) gl = 0.25;
+            igPush(); igT(c.x, y, c.z); igRY(c.yaw); igCube(0, 0, 0, 2.1, 0.5, 2.2, col, gl); igCube(0, 0.24, 0, 1.86, 0.1, 1.96, [Math.min(1, col[0] + 0.18), Math.min(1, col[1] + 0.18), Math.min(1, col[2] + 0.12)], gl); igPop();
+            if (!done || good) advSign('t' + k + j, W.opts[j], c.x, y + 0.5, c.z, c.yaw, 0.92, 2, 1.5, done ? '' : '', '#ffffff'); } }); } },
+    lily: { how: 'Hold a way to go and jump!', acc: 'x_frog',
       at: function(S, k){ return S.a + 1.6 + k * 5.2; },
-      enter: function(R, S, back){ R.n = ADV_N.lily; if (back && R.i > 0){ R.s = this.at(S, R.i) - 0.3; } else { R.i = 0; R.s = S.a - 0.4; } R.u = 0; if (R.i > 0) R.y = 0.55; R.sink = null; advAsk(R); },
-      pick: function(R, S, j){ var me = this, Q = R.q, ok = Q.good === j, s1 = me.at(S, R.i) + 2.8, from = { s: R.s, u: R.u, y: R.y }; R.free = false; R.pick = j; isleSfx('jump');
-        advHop(R, s1, ADV_U[j] * 1.1, 0.5, 1.7, 0.55, function(){
-          if (ok){ R.i++; advRight(R); advSave(R); var sN = R.i >= R.n ? S.b + 0.2 : me.at(S, R.i) - 0.3; advHop(R, sN, 0, R.i >= R.n ? 1 : 0.55, 1.3, 0.5, function(){ if (R.i >= R.n) advDone(R); else advAsk(R); }); }
-          else { R.sink = { j: j, t: R.t }; advSplash(R); advWrong(R, mathsAns(Q)); advHop(R, R.s, R.u, -1.5, 0, 0.35, function(){ advHop(R, from.s, from.u, from.y, 1.4, 0.6, function(){ R.sink = null; advAsk(R); }); }); } }); },
+      enter: function(R, S, back){ R.n = ADV_N.lily; R.rest = false; if (back && R.i > 0){ R.s = this.at(S, R.i) - 0.3; R.u = 0; R.y = 0.55; R.pf = this.pad(S, R.i); } else { R.i = 0; if (R.s < S.a - 3 || R.s > S.a){ R.s = S.a - 0.4; R.u = 0; } } R.sink = null; advAsk(R); },
+      pad: function(S, k){ return { s: this.at(S, k) - 0.3, u: 0, l: 0.8, w: 0.8, y: 0.5 }; },
+      next: function(R, S){ return R.rest ? (R.i >= R.n ? { s: S.b + 0.2, us: [0], y: 1, l: 0.5, w: 1 } : { s: this.at(S, R.i) - 0.3, us: [0], y: 0.5, l: 0.8, w: 0.8 }) : { s: this.at(S, R.i) + 2.8, us: ADV_U.map(function(q){ return q * 1.1; }), y: 0.45, l: 0.5, w: 0.5 }; },
+      pick: function(R, S, j){ if (!R.air) R.to = j; },
+      landed: function(R, S, j){ var Q = R.q, me = this; if (R.rest){ R.rest = false; if (R.i >= R.n){ R.free = false; advDone(R); } else advPaint(); return; }
+        if (Q.good === j){ R.i++; R.rest = true; advRight(R); advSave(R); if (R.i < R.n) advAsk(R); else { R.q = null; advPaint(); } return; }
+        R.sink = { j: j, t: R.t }; advWrong(R, mathsAns(Q)); advWet2(R, S, R.i ? { s: me.at(S, R.i) - 0.3, u: 0, y: 0.5, pf: me.pad(S, R.i) } : { s: S.a - 0.5, u: 0, y: 1, pf: null }); },
       draw: function(R, S){ var k, j, c, t = R.t, y; for (k = 0; k < R.n; k++){ if (k > 0){ c = advPos(R, this.at(S, k) - 0.3, 0, 0.36); advPad(c.x, c.y + Math.sin(t * 1.4 + k) * 0.03, c.z, 1.5, k); }
-            if (k < R.i) { c = advPos(R, this.at(S, k) + 2.8, 0, 0.3); continue; }
+            if (k < R.i){ if (k === R.i - 1 && R.rest){ c = advPos(R, this.at(S, k) + 2.8, R.pf ? R.pf.u : 0, 0.3); if (R.pf) advPad(c.x, c.y, c.z, 1.18, k); } continue; }
             for (j = 0; j < 3; j++){ c = advPos(R, this.at(S, k) + 2.8, ADV_U[j] * 1.1, 0.3); y = c.y + Math.sin(t * 1.4 + k * 2 + j) * 0.04; if (k === R.i && R.sink && R.sink.j === j) y -= Math.min(2, (t - R.sink.t) * 5); advPad(c.x, y, c.z, 1.18, k * 3 + j, k === R.i && ((R.sink && R.q && R.q.good === j) || (advTries(R) >= 2 && R.q && R.q.good === j))); if (k === R.i && R.q) advSign('l' + j, R.q.opts[j], c.x, y + 1.25, c.z, c.yaw, 0.35, 2, 1.15, '#ffffff', '#0A1A5C'); } } } },
-    monkey: { how: 'Swing to the right answer!', acc: 'x_monkey',
+    monkey: { how: 'Hold a way to go and jump!', acc: 'x_monkey',
       at: function(S, k){ return S.a + 3 + k * 6.2; },
       enter: function(R, S, back){ R.n = ADV_N.monkey; if (back && R.i > 0){ R.s = this.at(S, R.i - 1); R.u = 0; R.y = 2.45; R.hang = true; } else { R.i = 0; R.s = S.a - 0.4; R.u = 0; R.y = 1; R.hang = false; } advAsk(R); },
       pick: function(R, S, j){ var me = this, Q = R.q, ok = Q.good === j, from = { s: R.s, u: R.u, y: R.y }; R.free = false; isleSfx('whoosh'); R.hang = true;
         advHop(R, me.at(S, R.i), ADV_U[j], 2.45, R.i ? -1.15 : 0.6, 0.75, function(){
           if (ok){ R.i++; advRight(R); advSave(R); if (R.i >= R.n) advHop(R, S.b + 0.2, 0, 1, 1.1, 0.7, function(){ R.hang = false; advDone(R); }); else advAsk(R); }
           else { advWrong(R, mathsAns(Q)); isleSfx('', [[500, 180, 0.4, 'sine', 0.06]]); R.hang = false; advHop(R, R.s, R.u, 0.4, 0, 0.35, function(){ isleSfx('pop'); advHop(R, from.s, from.u, from.y, 2, 0.75, function(){ R.hang = R.i > 0; advAsk(R); }); }); } }); },
-      draw: function(R, S){ var k, j, c; for (k = 0; k < R.n; k++){ c = advPos(R, this.at(S, k), 0, 0); hdModel('av:vines', c.x, 0, c.z, c.yaw, 1, '', 0); for (j = 0; j < 3; j++) if (k === R.i && R.q){ var good = R.q.good === j && (advTries(R) >= 2 || !!R.hint); c = advPos(R, this.at(S, k), ADV_U[j], 5.35); if (good) igCube(c.x, c.y, c.z, 0.2, 0.2, 0.2, [1, 0.9, 0.3], 1); advSign('m' + j, R.q.opts[j], c.x - Math.sin(c.yaw) * 0.6, c.y, c.z - Math.cos(c.yaw) * 0.6, c.yaw, 0, 2.05, 1.1, good ? '#ffe36b' : '#fff3d6', '#0A1A5C'); }
+      draw: function(R, S){ var k, j, c; for (k = Math.max(0, R.i - 1); k < R.n; k++){ c = advPos(R, this.at(S, k), 0, 0); hdModel('av:vines', c.x, 0, c.z, c.yaw, 1, '', 0); for (j = 0; j < 3; j++) if (k === R.i && R.q){ var good = R.q.good === j && (advTries(R) >= 2 || !!R.hint); c = advPos(R, this.at(S, k), ADV_U[j], 5.35); if (good) igCube(c.x, c.y, c.z, 0.2, 0.2, 0.2, [1, 0.9, 0.3], 1); advSign('m' + j, R.q.opts[j], c.x - Math.sin(c.yaw) * 0.6, c.y, c.z - Math.cos(c.yaw) * 0.6, c.yaw, 0, 2.2, 1.3, good ? '#ffe36b' : R.free && R.aim === j ? '#c9e6ff' : '#fff3d6', '#0A1A5C'); }
             c = advPos(R, this.at(S, k), 0, 0.12); igPush(); igT(c.x, c.y, c.z); igRY(c.yaw); igCyl(0, 0.05, 0, 7.4, 0.12, 2.6, [0.95, 0.4, 0.45]); igCyl(0, 0.1, 0, 6.8, 0.1, 2.2, [0.25, 0.55, 0.95]); igPop(); } } },
     mole: { how: 'Dig down the right hole!', acc: 'x_mole',
-      at: function(S, k){ return S.a + 9 + k * 14; },
-      enter: function(R, S, back){ R.n = ADV_N.mole; if (!back) R.i = 0; R.s = R.i ? this.at(S, R.i - 1) + 6 : S.a - 0.2; R.u = 0; R.y = 1; advAsk(R); },
+      at: function(S, k){ return S.a + 9 + k * 24; }      /* well apart, so there is always room to see yourself between them */,
+      enter: function(R, S, back){ R.n = ADV_N.mole; if (!back) R.i = 0; R.s = R.i ? this.at(S, R.i - 1) + 15 : S.a - 0.2; R.u = 0; R.y = 1; advAsk(R); },
       pick: function(R, S, j){ var me = this, Q = R.q, ok = Q.good === j, s0 = R.s, s1 = me.at(S, R.i) - 3.4; R.free = false; isleSfx('step'); R.run = true;
         advHop(R, s1 - 0.6, ADV_U[j] * 1.2, 1, 0, Math.max(0.3, (s1 - s0) / 9), function(){ R.dark = true; R.dig = R.t; isleSfx('', [[120, 60, 0.3, 'square', 0.05], [90, 140, 0.4, 'square', 0.05, 0.25]]);
           advHop(R, s1 + 1.6, ADV_U[j] * 1.2, 1, 0, 0.4, function(){
-            if (ok){ R.s = me.at(S, R.i) + 3.2; R.i++; R.dark = false; advHop(R, me.at(S, R.i - 1) + 6, 0, 1, 1, 0.55, function(){ R.run = false; advRight(R); advSave(R); if (R.i >= R.n) advHop(R, S.b, 0, 1, 0, 0.5, function(){ advDone(R); }); else advAsk(R); }); }
+            if (ok){ R.s = me.at(S, R.i) + 4; R.i++; R.dark = false; IS.cam = null; advHop(R, me.at(S, R.i - 1) + 15, 0, 1, 1.3, 1.15, function(){ R.run = false; advRight(R); advSave(R); if (R.i >= R.n) advHop(R, S.b, 0, 1, 0, 0.5, function(){ advDone(R); }); else advAsk(R); }); }
             else { R.dark = false; isleSfx('boing'); advWrong(R, mathsAns(Q)); R.up = { j: j, t: R.t }; advHop(R, s0, 0, 1, 3.4, 0.95, function(){ R.run = false; R.up = null; advAsk(R); }); } }); }); },
       draw: function(R, S){ var k, j, c; for (k = 0; k < R.n; k++){ c = advPos(R, this.at(S, k), 0, 1); hdModel('av:hill', c.x, c.y - 0.05, c.z, c.yaw, 1, '', 0); if (k === R.i && R.q) for (j = 0; j < 3; j++){ var good = R.q.good === j && (advTries(R) >= 2 || !!R.hint); c = advPos(R, this.at(S, k) - 4.5, ADV_U[j] * 1.2, 4.05); advSign('h' + j, R.q.opts[j], c.x, c.y, c.z, c.yaw, 0, 2.4, 1.15, good ? '#ffe36b' : '#fff3d6', '#0A1A5C'); }
             if (R.up && k === R.i){ c = advPos(R, this.at(S, k) - 4.2, ADV_U[R.up.j] * 1.2, 1); var w = Math.min(1, (R.t - R.up.t) * 4); igSph(c.x, 0.7 + w * 1.2, c.z, 0.9, 1.7, 0.9, [0.32, 0.25, 0.28]); igSph(c.x - Math.sin(c.yaw) * 0.45, 1.2 + w * 1.25, c.z - Math.cos(c.yaw) * 0.45, 0.22, 0.18, 0.22, [1, 0.5, 0.6]); } } } },
@@ -236,7 +272,7 @@
           for (k = 0; k < 7; k++){ c = advPos(R, S.a + 8 + k * 9.6, (k % 2 ? 1 : -1) * (7 + (k * 37) % 9), 5.5 + (k * 13) % 5); [0, 1, 2].forEach(function(n){ igSph(c.x + (n - 1) * 1.4, c.y + (n === 1 ? 0.4 : 0), c.z + n * 0.3, 2.6 - Math.abs(n - 1) * 0.6, 1.5, 2, [0.64, 0.66, 0.69], 0.4); }); } } },
     train: { how: 'Pick the letters in order!', acc: 'x_driver', words: 1,
       at: function(R, S, k){ return S.a + 11 + k * ((S.b - S.a - 20) / Math.max(1, R.n)); },
-      enter: function(R, S, back){ if (!R.A.mem || !R.A.mem.w || !back){ var w = advWord(R, 7); R.A.mem = { seq: w.split(''), show: 'Spell ' + (ADV_PIC[w] || w), say: 'Spell ' + w, w: w }; R.i = 0; } R.mem = R.A.mem; R.n = R.mem.seq.length; R.s = this.at(R, S, R.i); R.u = 0; R.y = 1.62; speakOk('Spell ' + R.mem.w, 'guide'); this.ask(R); },
+      enter: function(R, S, back){ if (!R.A.mem || !R.A.mem.w) R.A.mem = advSpell(R); if (!back) R.i = 0; R.pre = false; R.mem = R.A.mem; R.n = R.mem.seq.length; R.s = this.at(R, S, R.i); R.u = 0; R.y = 1.62; speakOk('Spell ' + R.mem.w, 'guide'); this.ask(R); },
       ask: function(R){ var W = advRow(R, R.mem, R.i); R.q = { show: R.mem.show, say: R.mem.say, seq: R.mem.seq.slice(0, R.i).join('') + ' ' + rep('_ ', R.n - R.i), opts: W.opts, good: W.good, num: R.mem.seq[R.i] }; R.free = true; advPaint(); },
       pick: function(R, S, j){ var me = this, ok = R.q.good === j; R.free = false; R.pick = j;
         if (ok){ R.i++; advRight(R, 1); advSave(R); isleSfx('', [[330, 330, 0.12, 'square', 0.03], [440, 440, 0.25, 'square', 0.03, 0.14]]); var last = R.i >= R.n; if (last) speakOk(R.mem.w + '!', 'guide'); advHop(R, last ? S.b - 1 : me.at(R, S, R.i), 0, 1.62, 0, last ? 2.6 : 1.5, function(){ if (last){ advHop(R, S.b + 0.6, 0, 1, 1.2, 0.5, function(){ advDone(R); }); } else me.ask(R); }, 'ride'); }
@@ -270,7 +306,7 @@
             advHop(R, S.a + 4, 0, 1, 1.2, 0.45, function(){ advAsk(R); }); }, 1050); }); },
       draw: function(R, S){ var j, c, t = R.t, B = R.T.boss, g = R.goal || 5, a = R.act && t - R.act.t < 1 ? R.act : null, me = R.me - (a && a.ok ? 1 - Math.min(1, (t - a.t) * 2.2) : 0), th = R.th - (a && !a.ok ? 1 - Math.min(1, (t - a.t) * 2.2) : 0), v = { s: S.a + 16.5, u: 2.6, y: 1.5, mood: a ? (a.ok ? -1 : 1) : 0 }, beat = R.beat ? Math.min(1, (t - R.beat) * 1.2) : 0, k, w;
           c = advPos(R, S.a + 16.5, 0, 1); igPush(); igT(c.x, c.y, c.z); igRY(c.yaw); igCyl(0, 0.12, 0, 11, 0.36, 6, [0.86, 0.34, 0.4]); igCyl(0, 0.26, 0, 10.3, 0.3, 5.5, [1, 0.86, 0.5]); igPop();
-          for (j = 0; j < 3; j++){ c = advPos(R, S.a + 8, ADV_U[j], 1.1); w = R.press && R.press.j === j; var good = R.q && R.q.good === j && (advTries(R) >= 3 || (!!R.hint && R.press)); igCyl(c.x, c.y + (w ? -0.02 : 0.08), c.z, 2.05, 0.36, 2.05, w ? (R.press.ok ? [0.2, 0.9, 0.4] : [0.95, 0.3, 0.3]) : [[1, 0.35, 0.4], [1, 0.78, 0.2], [0.3, 0.65, 1]][j], w || good ? 0.5 : 0.08); if (R.q && !R.beat) advSign('o' + j, R.q.opts[j], c.x, c.y + (B === 'tug' && j === 1 ? 1.75 : 0.86), c.z, c.yaw, B === 'tug' && j === 1 ? 0.2 : 0.75, 1.95, 1.15, good ? '#ffe36b' : '#ffffff', '#0A1A5C'); }
+          for (j = 0; j < 3; j++){ c = advPos(R, S.a + 8, ADV_U[j], 1.1); w = R.press && R.press.j === j; var good = R.q && R.q.good === j && (advTries(R) >= 3 || (!!R.hint && R.press)); igCyl(c.x, c.y + (w ? -0.02 : 0.08), c.z, 2.05, 0.36, 2.05, w ? (R.press.ok ? [0.2, 0.9, 0.4] : [0.95, 0.3, 0.3]) : [[1, 0.35, 0.4], [1, 0.78, 0.2], [0.3, 0.65, 1]][j], w || good ? 0.5 : R.free && R.aim === j ? 0.4 : 0.08); if (R.q && !R.beat) advSign('o' + j, R.q.opts[j], c.x, c.y + (B === 'tug' && j === 1 ? 1.75 : 0.86), c.z, c.yaw, B === 'tug' && j === 1 ? 0.2 : 0.75, 1.95, 1.15, good ? '#ffe36b' : '#ffffff', '#0A1A5C'); }
           if (B === 'balloon'){ [[-2.7, me, [0.25, 0.6, 1]], [2.7, th, [0.95, 0.3, 0.35]]].forEach(function(q, n){ var r = 0.55 + q[1] * (R.goal > 5 ? 0.26 : 0.36), p2 = advPos(R, S.a + 15.6 + (n ? 0 : 0), q[0] * 1.35, 1.4); igCyl(p2.x, p2.y + 0.35, p2.z, 0.7, 0.7, 0.7, [0.35, 0.37, 0.45]); if (R.beat && !n) return; igCone(p2.x, p2.y + 0.82, p2.z, 0.36, 0.4, 0.36, q[2]); igSph(p2.x, p2.y + 0.95 + r, p2.z, r * 1.85, r * 2.1, r * 1.85, q[2], 0.08); igSph(p2.x - r * 0.35, p2.y + 1 + r * 1.45, p2.z - r * 0.62, r * 0.42, r * 0.5, r * 0.3, [1, 1, 1], 0.3, 0.75); }); v.u = 1.0; v.s = S.a + 17; }
           else if (B === 'pies'){ v.u = 0; if (a){ k = Math.min(1, (t - a.t) / 0.45); c = advPos(R, S.a + 8 + (a.ok ? k : 1 - k) * 8, 0, 2.2 + Math.sin(k * Math.PI) * 1.8); if (k < 1){ igCyl(c.x, c.y, c.z, 0.9, 0.24, 0.9, [0.85, 0.6, 0.3]); igSph(c.x, c.y + 0.16, c.z, 0.8, 0.5, 0.8, [1, 0.97, 0.92]); } else if (k >= 1 && a.ok && !a.hit){ a.hit = 1; isleSfx('thud'); c = advPos(R, S.a + 16, 0, 3.2); advPuff(R, c.x, c.y, c.z, [1, 0.97, 0.92], 3, 0.24, 14); } }
             for (k = 0; k < (R.beat ? 0 : R.me); k++){ c = advPos(R, S.a + 15.55, (k % 2 ? 0.45 : -0.4) * (0.4 + k * 0.16), 2.2 + (k * 0.47) % 1.7); igSph(c.x, c.y, c.z, 0.62, 0.55, 0.2, [1, 0.97, 0.92]); igSph(c.x - 0.1, c.y - 0.3, c.z, 0.2, 0.5, 0.16, [1, 0.97, 0.92]); } }
@@ -307,14 +343,14 @@
   function advDraw(){
     var R = IS.ridePlay, S = advSec(R), k = advKind(R), c = R.at || (R.at = advPos(R, R.s, R.u, R.y)), H = R.hop, t = R.t, o, q, n; ADV_USED = {};
     /* the parts in sight: this one, the one just done and the next */
-    if (R.m === 'do' || R.m === 'win') ADVK[k].draw(R, S); else advPreview(R, S);
+    if (R.m === 'do' || R.m === 'win' || (R.pre && /^(tiles|lily|monkey|mole|boss)$/.test(k))) ADVK[k].draw(R, S); else advPreview(R, S);
     if (R.sec > 0 && R.m === 'walk') advPrev(R, R.S[R.sec - 1]);
     if (R.m === 'do' && R.S[R.sec + 1] && S.b - R.s < 40) advPreview(R, R.S[R.sec + 1]);
     [S, R.S[R.sec + 1]].forEach(function(Q){ if (Q && (Q !== S || R.m === 'walk')) Q.coins.forEach(function(g, i){ if (g[2]) return; q = advPos(R, g[0], g[1], 1.75 + Math.sin(t * 3 + i) * 0.1); igPush(); igT(q.x, q.y, q.z); igRY(t * 3 + i); igRZ(Math.PI / 2); igCyl(0, 0, 0, 0.72, 0.13, 0.72, [1, 0.78, 0.15], 0.38); igPop(); }); });
     advGate(R, S);
     if (R.m === 'win'){ q = R.box; n = Math.min(1, R.wt * 1.4); igPush(); igT(q.x, q.y, q.z); igRY(q.yaw); igCube(0, 0.6, 0, 2.3, 1.2, 1.5, [0.55, 0.34, 0.18]); [-0.8, 0.8].forEach(function(x){ igCube(x, 0.62, 0, 0.2, 1.26, 1.56, [1, 0.8, 0.25]); }); igPush(); igT(0, 1.2, 0.72); igRX(n * 1.7); igCube(0, 0.22, -0.72, 2.3, 0.46, 1.5, [0.62, 0.4, 0.22]); igPop(); if (n > 0.4){ igSph(0, 1.3, 0, 1.9, 0.9, 1.1, [1, 0.82, 0.2], 0.55); for (n = 0; n < 3; n++) if (n < R.stars) isleStar((n - 1) * 1.5, 3.3 + Math.sin(t * 2 + n) * 0.12 + (n === 1 ? 0.5 : 0), 0, 0.62, t * 1.4, [1, 0.86, 0.2], 0.6); } igPop(); }
     /* the hero */
-    o = { yaw: c.yaw + (R.m === 'walk' ? (R.face || 0) : 0), v: R.m === 'walk' || R.run ? (H ? 7 : R.v) : 0, up: R.cheer > t && !H ? 1 : 0, air: !!H || R.y > 1.06, acc: R.m === 'do' ? ADVK[k].acc : null };
+    o = { yaw: c.yaw + (R.m === 'walk' || ADVK[k].next ? (R.face || 0) : 0), v: R.m === 'walk' || R.run || (R.m === 'do' && ADVK[k].next && !R.air) ? (H ? 7 : R.v) : 0, up: R.cheer > t && !H ? 1 : 0, air: !!H || !!R.air || R.y > 1.06, acc: R.m === 'do' ? ADVK[k].acc : null };
     if (R.m === 'do' && /^(tiles|lily|balloon)$/.test(k)) o.small = 1.85;      /* a big giant would stand in front of the answers */
     if (R.m === 'do'){
       if (k === 'monkey' && R.hang){ o.hang = true; o.air = false; o.up = 0; if (H) o.tr = { rx: Math.sin(H.t / H.d * Math.PI * 2) * 0.5, h: 1.6 }; }
@@ -339,13 +375,15 @@
     else if (k === 'boss' || k === 'boulder'){ c = advPos(R, S.a + 16.5, 0, 1.3); if (k === 'boss'){ igCyl(c.x, 1.12, c.z, 11, 0.36, 6, [0.86, 0.34, 0.4]); } hdModel('av:v-' + R.T.v, c.x, c.y, c.z, c.yaw + Math.PI, 1.18, '', 0); HDM.list[HDM.n - 1].ex = { t: R.t, mood: 0 }; } }
   function advPrev(R, S){ var c, n; if (R.s - S.b > 30) return; if (S.k === 'monkey') for (n = 0; n < 4; n++){ c = advPos(R, ADVK.monkey.at(S, n), 0, 0); hdModel('av:vines', c.x, 0, c.z, c.yaw, 1, '', 0); } else if (S.k === 'mole'){ c = advPos(R, ADVK.mole.at(S, 2), 0, 1); hdModel('av:hill', c.x, 0.95, c.z, c.yaw, 1, '', 0); } else if (S.k === 'balloon'){ c = advPos(R, S.b - 0.4, 3.4, 0.95); hdModel('av:balloon', c.x + 0, c.y, c.z, c.yaw, 1, '', 0); } }
   /* an arch over the path at the start of each part, with its picture on it; and the finish */
-  function advGate(R, S){ if (R.m !== 'walk') return; var c = advPos(R, S.a - 1.2, 0, 1), b = S.k === 'boss', col = b ? [0.9, 0.2, 0.25] : [0.16, 0.36, 0.95]; igPush(); igT(c.x, c.y, c.z); igRY(c.yaw); [-3.35, 3.35].forEach(function(x){ igCyl(x, 2.1, 0, 0.42, 4.2, 0.42, [0.98, 0.98, 0.98]); igSph(x, 4.35, 0, 0.62, 0.62, 0.62, [1, 0.82, 0.2], 0.2); [0.9, 2.1, 3.3].forEach(function(y){ igCyl(x, y, 0, 0.46, 0.45, 0.46, col); }); }); igCube(0, 4.1, 0, 6.5, 0.95, 0.3, col); igPop(); advSign('gate', (b ? ADV_BAD[R.T.v][1] + ' ' + ADV_BAD[R.T.v][0] : ADV_SEC[S.k][0] + ' ' + ADV_SEC[S.k][1]), c.x - Math.sin(c.yaw) * 0.17, c.y + 4.1, c.z - Math.cos(c.yaw) * 0.17, c.yaw, 0, 6.1, 0.84, '', '#ffffff'); }
+  function advGate(R, S){ if (R.m !== 'walk') return; var c = advPos(R, S.a - 7, 0, 1), b = S.k === 'boss', col = b ? [0.9, 0.2, 0.25] : [0.16, 0.36, 0.95]; igPush(); igT(c.x, c.y, c.z); igRY(c.yaw); [-3.35, 3.35].forEach(function(x){ igCyl(x, 2.1, 0, 0.42, 4.2, 0.42, [0.98, 0.98, 0.98]); igSph(x, 4.35, 0, 0.62, 0.62, 0.62, [1, 0.82, 0.2], 0.2); [0.9, 2.1, 3.3].forEach(function(y){ igCyl(x, y, 0, 0.46, 0.45, 0.46, col); }); }); igPop(); }
   function advCam(dt){
-    var R = IS.ridePlay, k = R.m === 'do' ? advKind(R) : '', big = advTall(R) / 1.75, D = 7.4, H = 3.5, A = 5, lookY = 1.35, C = IS.cam, asp = IG.w / IG.h, e, l, y0 = Math.max(0.6, R.hop && R.y < 0.5 ? 0.6 : R.y), m, ss = R.s, uu = R.u * 0.45, kk = dt <= 0 ? 1 : Math.min(1, dt * 4.6);
-    if (k === 'tiles'){ D = 6.4; H = 6.2; A = 4.2; lookY = -0.4; y0 = 1; } else if (k === 'lily'){ D = 6.8; H = 4.6; A = 4.4; lookY = 0.3; y0 = 1; } else if (k === 'monkey'){ D = 8.6; H = 3.6; A = 5; lookY = 1.9; y0 = Math.max(1.5, Math.min(2.4, y0)); } else if (k === 'mole'){ D = 7.4; H = 4.6; A = 7; lookY = 0.7; y0 = 1; } else if (k === 'balloon'){ D = 10.5; H = 3.4; A = 6; lookY = 2.1; } else if (k === 'train'){ D = 9.4; H = 5; A = 6.5; lookY = 1; } else if (k === 'car'){ D = 8.6; H = 3.7; A = 8; lookY = 1.5; } else if (k === 'write' || k === 'lang'){ D = 5.6; H = 2.6; A = 5; lookY = 1.6; }
+    var R = IS.ridePlay, k = R.m === 'do' ? advKind(R) : '', big = advTall(R) / 1.75, D = 7.4, H = 3.5, A = 5, lookY = 1.35, C = IS.cam, asp = IG.w / IG.h, e, l, near = R.m === 'walk' && advSec(R).a - R.s < 7.5 && /^(tiles|lily)$/.test(advKind(R)), y0 = Math.max(0.6, R.hop && R.y < 0.5 ? 0.6 : R.y), m, ss = R.s, uu = R.u * 0.45, kk = dt <= 0 ? 1 : Math.min(1, dt * 4.6);
+    if (near) k = advKind(R);      /* rise up early, so the numbers can be read before the water */
+    if (k === 'tiles'){ D = 6.6; H = 7.5; A = 5.6; lookY = -0.6; y0 = 1; uu = R.u * 0.3; } else if (k === 'lily'){ D = 7; H = 5.6; A = 5.6; lookY = 0.1; y0 = 1; uu = R.u * 0.3; } else if (k === 'monkey'){ D = 8; H = 1.5; A = 6; lookY = 1.8; y0 = R.i > 0 || R.hop ? 2.4 : 1.5; uu = R.u * 0.3;      /* under the leafy beam, so the next swing's answers are in clear view */ } else if (k === 'mole'){ D = 7.4; H = 4.6; A = 7; lookY = 0.7; y0 = 1; } else if (k === 'balloon'){ D = 10.5; H = 3.4; A = 6; lookY = 2.1; } else if (k === 'train'){ D = 9.4; H = 5; A = 6.5; lookY = 1; } else if (k === 'car'){ D = 8.6; H = 3.7; A = 8; lookY = 1.5; } else if (k === 'write' || k === 'lang'){ D = 5.6; H = 2.6; A = 5; lookY = 1.6; }
     else if (k === 'boss' || R.m === 'win'){ m = advSec(R).a; if (R.m === 'win'){ m = advSec(R).b; ss = m - 10.5; D = 5.4; H = 3.3; A = 9; lookY = 1.6; uu = 0; y0 = 1; } else { ss = m + 4; uu = 0; D = 7; H = 4.4; A = 11; lookY = 1.7; y0 = 1; } } else if (k === 'boulder'){ ss = R.s + 9.5; D = 0; H = 4.3; A = -8; lookY = 1.5; y0 = 1; }
-    if (k !== 'boulder'){ D *= 0.72 + big * 0.28; H *= 0.75 + big * 0.25; } if (asp < 1.2){ m = 1.2 / Math.max(0.45, asp); D *= m; H *= 0.7 + m * 0.4; }
+    if (k !== 'boulder'){ D *= 0.72 + big * 0.28; H *= 0.75 + big * 0.25; } if (asp < 1.2){ m = 1.2 / Math.max(0.45, asp); if (k === 'monkey') m = Math.min(m, 1.4); D *= m; H *= 0.7 + m * 0.4; }
     if (k === 'boulder' && R.t > R.go - 0.6){ D = 7.6 * (asp < 1.2 ? 1.4 : 1); H = 4; A = 8; lookY = 1.6; ss = R.s; }      /* first you see the rock coming, then you run */
+    if (k === 'mole' && R.i > 0) D = Math.min(D, Math.max(2.5, ss - ADVK.mole.at(advSec(R), R.i - 1) - 5.4));      /* never inside the hill behind */
     e = advPos(R, ss - D, uu, y0 + H); l = advPos(R, ss + A, uu * 0.6, y0 + lookY);
     if (!C || !C.adv){ C = IS.cam = { x: l.x, y: l.y, z: l.z, d: 8, adv: true, e: [e.x, e.y, e.z] }; kk = 1; }
     C.x += (l.x - C.x) * kk; C.y += (l.y - C.y) * kk; C.z += (l.z - C.z) * kk; C.e[0] += (e.x - C.e[0]) * kk; C.e[1] += (e.y - C.e[1]) * kk; C.e[2] += (e.z - C.e[2]) * kk;
