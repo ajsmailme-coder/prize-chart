@@ -7,20 +7,20 @@
      V.adv[kid] = { l: the level they are on, s: which part of it, i: how far through that part, me/th: the baddie's score,
      m: slips this level, d: harder or easier, ok: clean parts in a row, st: { level: stars }, mem: the row of numbers or word }. */
   var ADV_ON = NEW3D && !/[?&](notitle|roam)/.test(location.search || '');
-  var ADV_W = 2.75, ADV_X = 700, ADV_LINK = 13;
+  var ADV_W = 2.75, ADV_X = 700, ADV_LINK = 26;
   var ADV = [
-    { n: 'Sunny Meadow', i: '🌼', secs: ['tiles', 'lily', 'mole', 'write', 'balloon'], boss: 'balloon', v: 'goblin', t: [10, 2, 11, 5], trees: ['oak', 'blossom', 'birch', 'oak2'], gr: [[0.3, 0.56, 0.14], [0.46, 0.7, 0.2]], pa: [0.62, 0.6, 0.56], fl: [[1, 0.5, 0.7], [1, 0.9, 0.4], [1, 1, 1]] },
-    { n: 'Golden Wood', i: '🍂', secs: ['monkey', 'tiles', 'train', 'lang', 'lily'], boss: 'pies', v: 'fox', t: [2, 5, 10, 3], trees: ['autumn', 'gold', 'birch', 'autumn'], gr: [[0.5, 0.5, 0.14], [0.72, 0.6, 0.2]], pa: [0.6, 0.5, 0.42], fl: [[1, 0.55, 0.2], [1, 0.85, 0.3], [0.9, 0.3, 0.2]], sky: { hor: [0.86, 0.72, 0.52], sunC: [1, 0.84, 0.58] } },
-    { n: 'Pirate Beach', i: '🏖️', secs: ['balloon', 'tiles', 'car', 'write', 'mole'], boss: 'tug', v: 'pirate', t: [3, 3, 11], trees: ['palm', 'palm', 'orange'], gr: [[0.86, 0.74, 0.46], [0.95, 0.86, 0.6]], pa: [0.72, 0.6, 0.42], fl: [[1, 0.45, 0.3], [1, 0.8, 0.2], [0.4, 0.8, 1]] },
-    { n: 'Snowy Peaks', i: '❄️', secs: ['lily', 'train', 'monkey', 'lang', 'car'], boss: 'climb', v: 'snow', t: [3, 3, 4, 10], trees: ['snowpine', 'snowpine', 'pine'], gr: [[0.86, 0.91, 0.98], [0.97, 0.98, 1]], pa: [0.7, 0.78, 0.88], fl: [[0.6, 0.8, 1], [0.8, 0.7, 1], [1, 1, 1]], snow: 1, sky: { hor: [0.78, 0.87, 0.95], mid: [0.5, 0.7, 0.95] } },
-    { n: 'Monkey Jungle', i: '🐒', secs: ['monkey', 'mole', 'tiles', 'write', 'balloon'], boss: 'pies', v: 'chimp', t: [4, 4, 3, 5], trees: ['palm', 'oak2', 'oak', 'palm', 'oak2'], gr: [[0.12, 0.42, 0.14], [0.26, 0.6, 0.2]], pa: [0.52, 0.48, 0.38], fl: [[1, 0.3, 0.5], [1, 0.6, 0.1], [0.8, 0.4, 1]], thick: 1 },
-    { n: 'Cactus Canyon', i: '🌵', secs: ['car', 'tiles', 'train', 'lang', 'mole'], boss: 'tug', v: 'cactus', t: [3, 4, 6, 11], trees: ['cactus', 'cactus2', 'mesq', 'pinyon'], gr: [[0.82, 0.55, 0.32], [0.93, 0.7, 0.44]], pa: [0.76, 0.52, 0.36], fl: [[1, 0.4, 0.5], [1, 0.85, 0.3], [1, 0.6, 0.3]], sky: { hor: [0.95, 0.76, 0.56], sunC: [1, 0.88, 0.66] } },
-    { n: 'Fiesta Hills', i: '🎉', secs: ['balloon', 'lily', 'monkey', 'lang', 'tiles'], boss: 'balloon', v: 'don', t: [6, 6, 4], trees: ['orange', 'olive', 'cypress', 'orange'], gr: [[0.5, 0.56, 0.2], [0.7, 0.7, 0.32]], pa: [0.8, 0.66, 0.5], fl: [[1, 0.25, 0.25], [1, 0.8, 0.1], [1, 0.5, 0.1]] },
-    { n: 'Volcano Valley', i: '🌋', secs: ['mole', 'tiles', 'car', 'write', 'monkey'], boss: 'climb', v: 'lava', t: [7, 3, 6, 11], trees: ['pinyon', 'mesq', 'autumn'], gr: [[0.32, 0.25, 0.27], [0.5, 0.38, 0.36]], pa: [0.4, 0.34, 0.36], fl: [[1, 0.5, 0.1], [1, 0.3, 0.1], [1, 0.75, 0.2]], sea: [[0.62, 0.07, 0.01], [1.1, 0.3, 0.03]], sky: { hor: [0.86, 0.45, 0.32], mid: [0.5, 0.34, 0.5], top: [0.18, 0.14, 0.4], sunC: [1, 0.72, 0.5] } },
-    { n: 'Lost Temple', i: '🗿', secs: ['tiles', 'monkey', 'lang', 'train', 'mole'], boss: 'boulder', v: 'mummy', t: [8, 7, 4], trees: ['palm', 'oak2', 'palm', 'olive'], gr: [[0.34, 0.5, 0.18], [0.6, 0.62, 0.3]], pa: [0.74, 0.64, 0.46], fl: [[1, 0.8, 0.2], [1, 0.4, 0.4], [1, 1, 0.8]], sky: { hor: [0.92, 0.78, 0.52], sunC: [1, 0.86, 0.6] } },
-    { n: 'Rainbow Castle', i: '🏰', secs: ['car', 'lily', 'write', 'train', 'balloon'], boss: 'balloon', v: 'king', t: [9, 8, 7, 6], trees: ['lilac', 'blossom', 'lilac', 'blossom'], gr: [[0.42, 0.6, 0.42], [0.66, 0.78, 0.5]], pa: [0.76, 0.66, 0.86], fl: [[1, 0.5, 0.9], [0.6, 0.6, 1], [1, 0.9, 0.5]], sky: { hor: [0.95, 0.72, 0.84], mid: [0.6, 0.56, 0.96], top: [0.3, 0.26, 0.8] }, goal: 7 }
+    { n: 'Sunny Meadow', i: '🌼', secs: ['tiles', 'goal', 'lily', 'mole', 'smash', 'write', 'balloon'], boss: 'balloon', v: 'goblin', t: [10, 2, 11, 5], trees: ['oak', 'blossom', 'birch', 'oak2'], gr: [[0.3, 0.56, 0.14], [0.46, 0.7, 0.2]], pa: [0.62, 0.6, 0.56], fl: [[1, 0.5, 0.7], [1, 0.9, 0.4], [1, 1, 1]] },
+    { n: 'Golden Wood', i: '🍂', secs: ['monkey', 'ducks', 'tiles', 'train', 'boat', 'lang', 'lily'], boss: 'pies', v: 'fox', t: [2, 5, 10, 3], trees: ['autumn', 'gold', 'birch', 'autumn'], gr: [[0.5, 0.5, 0.14], [0.72, 0.6, 0.2]], pa: [0.6, 0.5, 0.42], fl: [[1, 0.55, 0.2], [1, 0.85, 0.3], [0.9, 0.3, 0.2]], sky: { hor: [0.86, 0.72, 0.52], sunC: [1, 0.84, 0.58] } },
+    { n: 'Pirate Beach', i: '🏖️', secs: ['balloon', 'boat', 'tiles', 'car', 'goal', 'write', 'mole'], boss: 'tug', v: 'pirate', t: [3, 3, 11], trees: ['palm', 'palm', 'orange'], gr: [[0.86, 0.74, 0.46], [0.95, 0.86, 0.6]], pa: [0.72, 0.6, 0.42], fl: [[1, 0.45, 0.3], [1, 0.8, 0.2], [0.4, 0.8, 1]] },
+    { n: 'Snowy Peaks', i: '❄️', secs: ['lily', 'ducks', 'train', 'monkey', 'smash', 'lang', 'car'], boss: 'climb', v: 'snow', t: [3, 3, 4, 10], trees: ['snowpine', 'snowpine', 'pine'], gr: [[0.86, 0.91, 0.98], [0.97, 0.98, 1]], pa: [0.7, 0.78, 0.88], fl: [[0.6, 0.8, 1], [0.8, 0.7, 1], [1, 1, 1]], snow: 1, sky: { hor: [0.78, 0.87, 0.95], mid: [0.5, 0.7, 0.95] } },
+    { n: 'Monkey Jungle', i: '🐒', secs: ['monkey', 'smash', 'mole', 'tiles', 'boat', 'write', 'balloon'], boss: 'pies', v: 'chimp', t: [4, 4, 3, 5], trees: ['palm', 'oak2', 'oak', 'palm', 'oak2'], gr: [[0.12, 0.42, 0.14], [0.26, 0.6, 0.2]], pa: [0.52, 0.48, 0.38], fl: [[1, 0.3, 0.5], [1, 0.6, 0.1], [0.8, 0.4, 1]], thick: 1 },
+    { n: 'Cactus Canyon', i: '🌵', secs: ['car', 'goal', 'tiles', 'train', 'ducks', 'lang', 'mole'], boss: 'tug', v: 'cactus', t: [3, 4, 6, 11], trees: ['cactus', 'cactus2', 'mesq', 'pinyon'], gr: [[0.82, 0.55, 0.32], [0.93, 0.7, 0.44]], pa: [0.76, 0.52, 0.36], fl: [[1, 0.4, 0.5], [1, 0.85, 0.3], [1, 0.6, 0.3]], sky: { hor: [0.95, 0.76, 0.56], sunC: [1, 0.88, 0.66] } },
+    { n: 'Fiesta Hills', i: '🎉', secs: ['balloon', 'ducks', 'lily', 'monkey', 'goal', 'lang', 'tiles'], boss: 'balloon', v: 'don', t: [6, 6, 4], trees: ['orange', 'olive', 'cypress', 'orange'], gr: [[0.5, 0.56, 0.2], [0.7, 0.7, 0.32]], pa: [0.8, 0.66, 0.5], fl: [[1, 0.25, 0.25], [1, 0.8, 0.1], [1, 0.5, 0.1]] },
+    { n: 'Volcano Valley', i: '🌋', secs: ['mole', 'boat', 'tiles', 'car', 'smash', 'write', 'monkey'], boss: 'climb', v: 'lava', t: [7, 3, 6, 11], trees: ['pinyon', 'mesq', 'autumn'], gr: [[0.32, 0.25, 0.27], [0.5, 0.38, 0.36]], pa: [0.4, 0.34, 0.36], fl: [[1, 0.5, 0.1], [1, 0.3, 0.1], [1, 0.75, 0.2]], sea: [[0.62, 0.07, 0.01], [1.1, 0.3, 0.03]], sky: { hor: [0.86, 0.45, 0.32], mid: [0.5, 0.34, 0.5], top: [0.18, 0.14, 0.4], sunC: [1, 0.72, 0.5] } },
+    { n: 'Lost Temple', i: '🗿', secs: ['tiles', 'ducks', 'monkey', 'lang', 'boat', 'train', 'mole'], boss: 'boulder', v: 'mummy', t: [8, 7, 4], trees: ['palm', 'oak2', 'palm', 'olive'], gr: [[0.34, 0.5, 0.18], [0.6, 0.62, 0.3]], pa: [0.74, 0.64, 0.46], fl: [[1, 0.8, 0.2], [1, 0.4, 0.4], [1, 1, 0.8]], sky: { hor: [0.92, 0.78, 0.52], sunC: [1, 0.86, 0.6] } },
+    { n: 'Rainbow Castle', i: '🏰', secs: ['car', 'goal', 'lily', 'write', 'smash', 'train', 'balloon'], boss: 'balloon', v: 'king', t: [9, 8, 7, 6], trees: ['lilac', 'blossom', 'lilac', 'blossom'], gr: [[0.42, 0.6, 0.42], [0.66, 0.78, 0.5]], pa: [0.76, 0.66, 0.86], fl: [[1, 0.5, 0.9], [0.6, 0.6, 1], [1, 0.9, 0.5]], sky: { hor: [0.95, 0.72, 0.84], mid: [0.6, 0.56, 0.96], top: [0.3, 0.26, 0.8] }, goal: 7 }
   ];
-  var ADV_SEC = { tiles: ['🟦', 'Stepping tiles'], lily: ['🐸', 'Lily pads'], monkey: ['🐵', 'Monkey swing'], mole: ['🕳️', 'Mole tunnels'], balloon: ['🎈', 'Balloon ride'], train: ['🚂', 'Spelling train'], car: ['🏎️', 'Supercar gates'], write: ['✏️', 'Writing'], lang: ['🗣️', 'New words'], boss: ['👹', 'The boss'] };
+  var ADV_SEC = { tiles: ['🟦', 'Stepping tiles'], lily: ['🐸', 'Lily pads'], monkey: ['🐵', 'Monkey swing'], mole: ['🕳️', 'Mole tunnels'], balloon: ['🎈', 'Balloon ride'], train: ['🚂', 'Spelling train'], car: ['🏎️', 'Supercar gates'], boat: ['🚤', 'Speedboat'], goal: ['⚽', 'Penalties'], ducks: ['🦆', 'Fairground ducks'], smash: ['📦', 'Crate smash'], dash: ['🛹', 'Victory ride'], write: ['✏️', 'Writing'], lang: ['🗣️', 'New words'], boss: ['👹', 'The boss'] };
   var ADV_BAD = {
     goblin: ['Grumble', '👺', 'Nobody has a bigger balloon than me!'], fox: ['Slinky Fox', '🦊', 'Hee hee! You can’t catch me!'], pirate: ['Captain Crumbs', '🏴‍☠️', 'Arrr! This is MY beach!'], snow: ['Frosty Fibber', '⛄', 'I’m the best climber in the snow!'], chimp: ['Cheeky Charlie', '🐒', 'Ooh ooh! Fancy a banana?'],
     cactus: ['Sheriff Spike', '🌵', 'I’m the strongest in the canyon!'], don: ['Don Grumpo', '🎭', 'My balloon is magnifico!'], lava: ['Blister', '🔥', 'Too hot for you up here!'], mummy: ['Mummy Muddle', '🧟', 'Oops! I dropped my big rock!'], king: ['King Kerfuffle', '👑', 'Nobody has ever beaten the king!']
@@ -29,13 +29,13 @@
   var ADV_WORDS = { 1: [['cat', 'dog', 'sun', 'pig', 'hat', 'bed', 'fox', 'bus', 'hen'], ['ship', 'frog', 'duck', 'fish', 'moon', 'star', 'tree', 'bee']], 2: [['frog', 'cake', 'boat', 'train', 'moon', 'star'], ['rocket', 'monkey', 'winter', 'castle', 'water', 'tiger', 'apple', 'robot']], 5: [['island', 'knight', 'thumb', 'guitar', 'castle', 'rocket'], ['muscle', 'volcano', 'machine', 'dolphin', 'biscuit', 'penguin', 'science']] };
 
   /* ---------- where everyone is up to ---------- */
-  function advOf(kid){ V.adv = V.adv || {}; return V.adv[kid] || (V.adv[kid] = { l: 1, s: 0, i: 0, me: 0, th: 0, m: 0, d: 0, ok: 0, st: {}, mem: null }); }
+  function advOf(kid){ V.adv = V.adv || {}; return V.adv[kid] || (V.adv[kid] = { l: 1, s: 0, i: 0, me: 0, th: 0, m: 0, d: 0, ok: 0, st: {}, mem: null, w: 2 }); }
   function advPrefs(o){      /* what was kept on this iPad, checked */
     var out = {}; function n(v, lo, hi){ v = Math.floor(+v); return v >= lo ? Math.min(hi, v) : lo; }
     if (o && typeof o === 'object') Object.keys(o).forEach(function(id){ var S = o[id], st = {}, m = null; if (!/^[a-z]{3,8}$/.test(id) || !S || typeof S !== 'object') return;
       if (S.st && typeof S.st === 'object') Object.keys(S.st).forEach(function(k){ if (/^(10|[1-9])$/.test(k)) st[k] = n(S.st[k], 1, 3); });
       if (S.mem && Array.isArray(S.mem.seq) && S.mem.seq.length < 12) m = { seq: S.mem.seq.map(function(q){ return String(q).slice(0, 12); }), show: String(S.mem.show || '').slice(0, 60), say: String(S.mem.say || '').slice(0, 90), w: String(S.mem.w || '').slice(0, 14) };
-      out[id] = { l: n(S.l, 1, 10), top: n(S.top || S.l, 1, 10), s: n(S.s, 0, 5), i: n(S.i, 0, 12), me: n(S.me, 0, 8), th: n(S.th, 0, 8), m: n(S.m, 0, 999), d: Math.max(-1, Math.min(3, Math.floor(+S.d) || 0)), ok: n(S.ok, 0, 9), st: st, mem: m, done: S.done ? 1 : 0 }; });
+      out[id] = { l: n(S.l, 1, 10), top: n(S.top || S.l, 1, 10), s: S.w === 2 ? n(S.s, 0, 8) : [0, 2, 3, 5, 6, 7][n(S.s, 0, 5)], w: 2, i: n(S.i, 0, 12), me: n(S.me, 0, 8), th: n(S.th, 0, 8), m: n(S.m, 0, 999), d: Math.max(-1, Math.min(3, Math.floor(+S.d) || 0)), ok: n(S.ok, 0, 9), st: st, mem: m, done: S.done ? 1 : 0 }; });
     return out;
   }
   function advTop(A){ return Math.max(A.top || 1, A.l || 1); }
@@ -88,10 +88,10 @@
   function advVal(s){ return +String(s).replace('−', '-'); }
 
   /* ---------- laying the trail ---------- */
-  var ADV_LEN = { tiles: 22, lily: 25, monkey: 31, mole: 72, balloon: 74, train: 74, car: 112, write: 8, lang: 8, boss: 27, boulder: 190 };
-  var ADV_N = { tiles: 7, lily: 4, monkey: 4, mole: 3, balloon: 4, car: 4, write: 3, lang: 3, boulder: 6 };
+  var ADV_LEN = { tiles: 22, lily: 25, monkey: 31, mole: 72, balloon: 74, train: 74, car: 112, boat: 100, goal: 22, ducks: 20, smash: 20, dash: 106, write: 8, lang: 8, boss: 27, boulder: 190 };
+  var ADV_N = { tiles: 7, lily: 4, monkey: 4, mole: 3, balloon: 4, car: 4, boat: 4, goal: 4, ducks: 4, smash: 4, dash: 0, write: 3, lang: 3, boulder: 6 };
   function advLay(T){
-    var L = [], s = 9, kinds = T.secs.concat(['boss']);
+    var L = [], s = 21, kinds = T.secs.concat(['boss', 'dash']);
     kinds.forEach(function(k){ var ln = ADV_LEN[k === 'boss' && T.boss === 'boulder' ? 'boulder' : k]; L.push({ k: k, a: s, b: s + ln, coins: [] }); s += ln + ADV_LINK; });
     return L;
   }
@@ -100,7 +100,7 @@
   function advAt(R, s){ var f = Math.max(0, Math.min(R.P.length - 1.001, s + 24)), i = Math.floor(f), k = f - i, a = R.P[i], b = R.P[i + 1]; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: a[2] + (b[2] - a[2]) * k }; }
   function advPos(R, s, u, y){ var c = advAt(R, s); return { x: c.x - Math.cos(c.yaw) * u, y: y == null ? 1 : y, z: c.z + Math.sin(c.yaw) * u, yaw: c.yaw }; }
   function advWet(R, s){      /* 1 in the water, 0 on land, with sloping banks */
-    var w = 0; R.S.forEach(function(S){ var k; if (!/^(tiles|lily|monkey|balloon)$/.test(S.k)) return; k = Math.min((s - S.a + 0.2) / 1.6, (S.b - s + 0.2) / 1.6); w = Math.max(w, Math.min(1, k)); }); return Math.max(0, w); }
+    var w = 0; R.S.forEach(function(S){ var k; if (!/^(tiles|lily|monkey|balloon|boat)$/.test(S.k)) return; k = Math.min((s - S.a + 0.2) / 1.6, (S.b - s + 0.2) / 1.6); w = Math.max(w, Math.min(1, k)); }); return Math.max(0, w); }
   function advN(x, z){ return Math.sin(x * 0.13 + 1.7) * Math.cos(z * 0.11) * 0.5 + Math.sin(x * 0.31 + z * 0.27) * 0.3 + Math.sin(x * 0.07 - z * 0.05) * 0.4; }
   function advHigh(R, s, u, w){ var a = Math.abs(u), c, h = 1, t, k; if (a > 3.3){ c = advPos(R, s, u); t = Math.min(1, (a - 3.3) / 9); t = t * t * (3 - 2 * t); h = 1 + t * (0.75 + 1.35 * advN(c.x, c.z)) + (R.T.v === 'snow' || R.T.v === 'lava' ? t * 1.2 : 0); k = Math.max(0, Math.min(1, (a - 19) / 13)); k = k * k * (3 - 2 * k); h += (-2.4 - h) * k; } if (w == null) w = advWet(R, s); return h + (-1.9 - h) * w; }
 
@@ -109,9 +109,9 @@
     var A = advOf(p.kid), T, R, S; if (!HD || !NEW3D) return false; if (IS.shopUI) return false;
     lv = Math.max(1, Math.min(10, lv || A.l)); if (lv !== A.l || fresh || A.done){ A.l = lv; A.s = 0; A.i = 0; A.me = 0; A.th = 0; A.m = 0; A.mem = null; A.done = 0; }
     T = ADV[lv - 1]; S = advLay(T); R = { adv: true, p: p, A: A, L: lv, T: T, S: S, sec: Math.min(S.length - 1, A.s), i: A.i, me: A.me, th: A.th, t: 0, s: 0, u: 0, y: 1, vy: 0, v: 0, yaw: 0, m: 'walk', fx: [], px: 0, pz: 0, got: 0, fade: 1, shown: {}, tg: [] };
-    R.len = S[S.length - 1].b; R.P = advLine(R.len, lv * 1.9); S.forEach(function(q, n){ var c; if (n || true) for (c = 0; c < 5; c++) q.coins.push([q.a - ADV_LINK + 2.2 + c * 2, Math.sin(c * 1.1 + n) * 1.6, 0]); });
-    p.ctl.mx = p.ctl.mz = 0; p.speed = 0; IS.hub = false; advMapHide(); IS.ridePlay = R; IS.cam = null; $('isle').classList.add('riding');
-    S = R.S[R.sec]; R.s = R.sec === 0 && !R.i ? 0 : S.a - 3; R.lo = R.sec ? S.a - ADV_LINK : -3;
+    R.len = S[S.length - 1].b; R.P = advLine(R.len, lv * 1.9); S.forEach(function(q, n){ var c; if (n || true) for (c = 0; c < 5; c++) q.coins.push([q.a - 9.4 + c * 2, Math.sin(c * 1.1 + n) * 1.6, 0]); });
+    p.ctl.mx = p.ctl.mz = 0; p.speed = 0; IS.hub = false; advMapHide(); IS.ridePlay = R; IS.cam = null; $('isle').classList.add('riding'); advBitsLay(R);
+    S = R.S[R.sec]; R.s = R.sec === 0 && !R.i ? 0 : S.a - 3; R.lo = R.sec ? S.a - ADV_LINK : -3; if (R.sec && !R.i && !R.me && !R.th) R.s = S.a - 9;
     if (R.i > 0 || R.me || R.th) advEnter(R, true); else advPrep(R);
     advSave(R); advPaint(); isleSfx('yes'); advTitle(R, T.i + ' Level ' + lv, T.n); return true;
   }
@@ -134,7 +134,7 @@
   function advPrep(R){
     var S = advSec(R), k = advKind(R), K = ADVK[k]; R.i = 0; R.me = R.th = 0; R.n = ADV_N[k] || 5; R.sink = null; R.free = false; R.goal = R.T.goal || 5; R.q = null; R.rest = false; R.act = R.press = null; R.beat = 0; R.hint = null;
     if (k === 'tiles' || k === 'train'){ if (!R.A.mem || (k === 'train') !== (R.A.mem.w && R.A.mem.tr ? true : false)) R.A.mem = k === 'tiles' ? advSeq(R, ADV_N.tiles) : advSpell(R); R.mem = R.A.mem; R.n = R.mem.seq.length; if (k === 'tiles'){ R.rowsOf = R.mem; R.rows = R.mem.seq.map(function(_, n){ return advRow(R, R.mem, n); }); } R.q = { show: R.mem.show, say: R.mem.say, seq: '', opts: [] }; }
-    else if (k !== 'write' && k !== 'lang') R.q = advQ(R); R.pre = !!R.q; void S; void K;
+    else if (!/^(write|lang|dash)$/.test(k)) R.q = advQ(R); R.pre = !!R.q; void S; void K;
   }
   function advSpell(R){ var w = advWord(R, 7); return { seq: w.split(''), show: 'Spell ' + (ADV_PIC[w] || w), say: 'Spell ' + w, w: w, tr: 1 }; }
   function advAsk(R, words){ if (R.pre && R.q && R.q.opts.length){ R.pre = false; R.pick = null; R.free = true; advPaint(); return; } R.pre = false; R.q = advQ(R, words); R.pick = null; R.free = true; advPaint(); }
@@ -142,7 +142,7 @@
   function advDone(R){
     var S = advSec(R); S.done = true; R.q = null; R.mem = R.A.mem = null; R.free = false; R.bal = null; R.hint = null;
     if (!R.slip){ R.A.ok++; if (R.A.ok >= 3){ R.A.ok = 0; R.A.d = Math.min(3, R.A.d + 1); } } R.slip = 0;
-    if (S.k === 'boss'){ advWin(R); return; }
+    if (R.sec >= R.S.length - 1){ advWin(R); return; }
     R.m = 'walk'; R.i = 0; R.sec++; R.lo = S.b - 0.5; R.s = Math.max(R.s, R.lo); R.y = 1; R.vy = 0; R.v = 0; R.cheer = R.t + 1; isleSfx('', [[523, 523, 0.1, 'triangle', 0.05], [659, 659, 0.1, 'triangle', 0.05, 0.1], [784, 784, 0.1, 'triangle', 0.05, 0.2], [1047, 1047, 0.26, 'triangle', 0.06, 0.3]]); advPrep(R); advSave(R); advSecTitle(R); advPaint();
   }
   function advSecTitle(R){ var S = advSec(R); if (S.k !== 'boss') advTitle(R, ADV_SEC[S.k][0] + ' ' + ADV_SEC[S.k][1], ADVK[S.k].how || ''); }
@@ -154,7 +154,7 @@
   /* choosing: 0 left, 1 middle, 2 right */
   function advPick(j){ var R = IS.ridePlay, K; if (!R || !R.adv || R.m !== 'do' || R.hop || !R.free) return; K = ADVK[advKind(R)]; if (K.pick && j >= 0 && j <= 2) K.pick(R, advSec(R), j); }
   function advStep(dt){
-    var R = IS.ridePlay, S = advSec(R), K = IS.keys || {}, mx = R.px, mz = R.pz, H = R.hop, u, sp, c, k = advKind(R), e, j; R.t += dt; dt = Math.min(dt, 0.05);
+    var R = IS.ridePlay, S = advSec(R), K = IS.keys || {}, mx = R.px, mz = R.pz, H = R.hop, u, sp, c, k = advKind(R), e, j, q; R.t += dt; dt = Math.min(dt, 0.05);
     R.fade = R.out ? Math.min(1, R.fade + dt * 3) : R.dark ? Math.min(1, R.fade + dt * 5) : Math.max(0, R.fade - dt * 2.4); if (R.out && R.fade >= 1){ advLeave(); return; }
     if (R.ttl && (R.ttl.t -= dt) <= 0){ R.ttl = null; e = $('adv-ttl'); if (e) e.className = 'avttl'; }
     if (R.hint && (R.hint.t -= dt) <= 0){ R.hint = null; advPaint(); }
@@ -163,12 +163,13 @@
       H.t += dt; u = Math.min(1, H.t / H.d); e = u * u * (3 - 2 * u); R.s = H.s0 + (H.s1 - H.s0) * e; R.u = H.u0 + (H.u1 - H.u0) * e; R.y = H.y0 + (H.y1 - H.y0) * e + Math.sin(u * Math.PI) * H.up; if (u >= 1){ R.hop = null; R.y = H.y1; if (H.cb) H.cb(R); }
     } else if (R.m === 'walk'){
       if (Math.abs(mx) + Math.abs(mz) > 0.25) R.auto = false; if (R.auto) mz = 1;
-      sp = 6.6; R.v = Math.min(1, Math.hypot(mx, mz)) * sp; R.s = Math.max(R.lo, Math.min(S.a, R.s + mz * sp * dt)); R.u = Math.max(-ADV_W + 0.45, Math.min(ADV_W - 0.45, R.u + mx * sp * 0.8 * dt));
-      if (R.auto) R.u += (0 - R.u) * Math.min(1, dt * 1.5); if (R.v > 0.3) R.face = Math.atan2(-mx, mz); R.vy -= 23 * dt; R.y += R.vy * dt; if (R.y <= 1){ R.y = 1; R.vy = 0; if (R.jump || R.jh){ if (ADVK[k].next && S.a - R.s < 2 && mz > 0.3){ advEnter(R); return; } R.vy = 8.3; isleSfx('jump'); } } R.jump = false;
+      sp = 6.6; q = R.s; R.v = Math.min(1, Math.hypot(mx, mz)) * sp; if (R.jump2){ R.jump = true; R.jump2 = false; } R.s = Math.max(R.lo, Math.min(S.a, R.s + mz * sp * dt)); R.u = Math.max(-ADV_W + 0.45, Math.min(ADV_W - 0.45, R.u + mx * sp * 0.8 * dt));
+      if (R.auto) R.u += (0 - R.u) * Math.min(1, dt * 1.5); if (R.v > 0.3) R.face = Math.atan2(-mx, mz); R.vy -= 23 * dt; R.y += R.vy * dt; if (R.y <= 1){ R.y = 1; R.vy = 0; if (R.jump || R.jh){ if (ADVK[k].next && S.a - R.s < 2 && mz > 0.3){ advEnter(R); return; } R.vy = 8.3; isleSfx('jump'); } } R.jump = false; advBits(R, S, dt, q);
       S.coins.forEach(function(q){ if (!q[2] && Math.abs(q[0] - R.s) < 0.9 && Math.abs(q[1] - R.u) < 1.15 && R.y < 2.6){ q[2] = 1; R.got++; earn(R.p, 1, 1); isleSfx('gem'); advCoins(); } });
       if (R.s >= S.a - 0.05 && (R.y <= 1 || !ADVK[k].next)) advEnter(R);
     } else if (R.m === 'do'){
       if (ADVK[k].next) advFree(R, S, dt, mx, mz);
+      else if (ADVK[k].own){}
       else if (advJumps(R)){      /* hold a direction, press (or hold) Jump: no direction means straight on */
         R.aim = mx < -0.35 && -mx > mz * 0.45 ? 0 : mx > 0.35 && mx > mz * 0.45 ? 2 : mz > 0.3 ? 1 : -1; if ((R.jump || R.jh) && R.aim >= 0 && R.free) advPick(R.aim); }
       else { j = mx < -0.5 ? 0 : mx > 0.5 ? 2 : mz > 0.5 && k !== 'boulder' ? 1 : -1; if (j < 0) R.held = false; else if (!R.held && !R.stick){ R.held = true; advPick(j); } }
@@ -179,7 +180,7 @@
     for (j = R.fx.length - 1; j >= 0; j--){ e = R.fx[j]; e.l -= dt; if (e.l <= 0){ R.fx.splice(j, 1); continue; } e.vy -= 9 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; }
   }
   /* the jumping parts: a thumb on the direction and a Jump button, the same as walking about */
-  function advJumps(R){ var k = advKind(R); return R.m === 'do' && (k === 'tiles' || k === 'lily' || k === 'monkey' || k === 'boss'); }
+  function advJumps(R){ var k = advKind(R); return R.m === 'do' && (k === 'tiles' || k === 'lily' || k === 'monkey' || k === 'boss' || !!ADVK[k].own); }
   /* across the water: walk about on the tile you are on, hold a way to go and jump. The jump always lands on a tile, the one you are
      steering at; you can change your mind in the air. Holding Jump keeps hopping. */
   function advAim(N, u0, mx, mz){      /* which tile a direction means, from where you stand; -1 for none */
@@ -343,10 +344,11 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
   function advDraw(){
     var R = IS.ridePlay, S = advSec(R), k = advKind(R), c = R.at || (R.at = advPos(R, R.s, R.u, R.y)), H = R.hop, t = R.t, o, q, n; ADV_USED = {};
     /* the parts in sight: this one, the one just done and the next */
-    if (R.m === 'do' || R.m === 'win' || (R.pre && /^(tiles|lily|monkey|mole|boss)$/.test(k))) ADVK[k].draw(R, S); else advPreview(R, S);
+    if (R.m === 'do' || R.m === 'win' || (R.pre && /^(tiles|lily|monkey|mole|boss|boat|goal|ducks)$/.test(k))) ADVK[k].draw(R, S); else advPreview(R, S);
     if (R.sec > 0 && R.m === 'walk') advPrev(R, R.S[R.sec - 1]);
     if (R.m === 'do' && R.S[R.sec + 1] && S.b - R.s < 40) advPreview(R, R.S[R.sec + 1]);
-    [S, R.S[R.sec + 1]].forEach(function(Q){ if (Q && (Q !== S || R.m === 'walk')) Q.coins.forEach(function(g, i){ if (g[2]) return; q = advPos(R, g[0], g[1], 1.75 + Math.sin(t * 3 + i) * 0.1); igPush(); igT(q.x, q.y, q.z); igRY(t * 3 + i); igRZ(Math.PI / 2); igCyl(0, 0, 0, 0.72, 0.13, 0.72, [1, 0.78, 0.15], 0.38); igPop(); }); });
+    [S, R.S[R.sec + 1]].forEach(function(Q){ if (Q && (Q !== S || R.m === 'walk')) Q.coins.forEach(function(g, i){ if (g[2]) return; q = advPos(R, g[0], g[1], 1.75 + Math.sin(t * 3 + i) * 0.1); igPush(); igT(q.x, q.y, q.z); igRY(t * 3 + i); igRZ(Math.PI / 2); igCyl(0, 0, 0, 0.72, 0.13, 0.72, [1, 0.78, 0.15], 0.22); igPop(); }); });
+    advBitsDraw(R, S); if (R.S[R.sec + 1] && S.b - R.s < 45) advBitsDraw(R, R.S[R.sec + 1]);
     advGate(R, S);
     if (R.m === 'win'){ q = R.box; n = Math.min(1, R.wt * 1.4); igPush(); igT(q.x, q.y, q.z); igRY(q.yaw); igCube(0, 0.6, 0, 2.3, 1.2, 1.5, [0.55, 0.34, 0.18]); [-0.8, 0.8].forEach(function(x){ igCube(x, 0.62, 0, 0.2, 1.26, 1.56, [1, 0.8, 0.25]); }); igPush(); igT(0, 1.2, 0.72); igRX(n * 1.7); igCube(0, 0.22, -0.72, 2.3, 0.46, 1.5, [0.62, 0.4, 0.22]); igPop(); if (n > 0.4){ igSph(0, 1.3, 0, 1.9, 0.9, 1.1, [1, 0.82, 0.2], 0.55); for (n = 0; n < 3; n++) if (n < R.stars) isleStar((n - 1) * 1.5, 3.3 + Math.sin(t * 2 + n) * 0.12 + (n === 1 ? 0.5 : 0), 0, 0.62, t * 1.4, [1, 0.86, 0.2], 0.6); } igPop(); }
     /* the hero */
@@ -358,6 +360,7 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
       if (k === 'mole' && R.run && H && !R.up){ o.air = false; } if (R.up) o.tr = { rx: (t - R.up.t) * 9, h: 0.9 };
       if (k === 'boss' && R.T.boss === 'tug' && !H) o.pull = 1; if (k === 'boulder'){ o.v = t < R.go ? 0 : R.v; o.air = R.y > 1.06; o.up = 0; if (R.trip > t) o.tr = { rx: 0.7, h: 0 }; }
     }
+    if (R.m === 'do' && !R.hop && ADVK[k].hero){ ADVK[k].hero(R, o); c = advPos(R, R.s, R.u, R.y + (o.dy || 0)); } if (k === 'smash' && R.m === 'do' && !R.hop){ o.v = R.v; o.yaw = c.yaw + (R.face || 0); }
     if (R.m === 'win') o.yaw += Math.PI;
     if (R.y > -1.2 && !(R.dark && R.fade > 0.7)) advHero(R, c, o);
     R.fx.forEach(function(f){ var z = f.s * Math.min(1, f.l * 2.4); igCube(f.x, f.y, f.z, z, z, z, f.c, 0.6); });
@@ -371,7 +374,7 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
     else if (k === 'balloon'){ c = advPos(R, S.a + 0.6, 0, 0.95); hdModel('av:balloon', c.x, c.y, c.z, c.yaw, 1, '', 0); }
     else if (k === 'train'){ c = advPos(R, S.a + 11, 0, 1.06); hdModel('av:loco', c.x, c.y, c.z, c.yaw, 1, '', 0); }
     else if (k === 'car'){ c = advPos(R, S.a + 2.6, 0, 1.05); hdModel('rv:' + ['zip', 'bolt', 'comet'][R.L % 3], c.x, c.y, c.z, c.yaw, 0.86, '', 0); HDM.list[HDM.n - 1].ex = {}; }
-    else if (k === 'write' || k === 'lang'){ K.draw(R, S); }
+    else if (/^(write|lang|dash|boat|goal|ducks)$/.test(k)){ n = R.q; R.q = null; K.draw(R, S); R.q = n; }
     else if (k === 'boss' || k === 'boulder'){ c = advPos(R, S.a + 16.5, 0, 1.3); if (k === 'boss'){ igCyl(c.x, 1.12, c.z, 11, 0.36, 6, [0.86, 0.34, 0.4]); } hdModel('av:v-' + R.T.v, c.x, c.y, c.z, c.yaw + Math.PI, 1.18, '', 0); HDM.list[HDM.n - 1].ex = { t: R.t, mood: 0 }; } }
   function advPrev(R, S){ var c, n; if (R.s - S.b > 30) return; if (S.k === 'monkey') for (n = 0; n < 4; n++){ c = advPos(R, ADVK.monkey.at(S, n), 0, 0); hdModel('av:vines', c.x, 0, c.z, c.yaw, 1, '', 0); } else if (S.k === 'mole'){ c = advPos(R, ADVK.mole.at(S, 2), 0, 1); hdModel('av:hill', c.x, 0.95, c.z, c.yaw, 1, '', 0); } else if (S.k === 'balloon'){ c = advPos(R, S.b - 0.4, 3.4, 0.95); hdModel('av:balloon', c.x + 0, c.y, c.z, c.yaw, 1, '', 0); } }
   /* an arch over the path at the start of each part, with its picture on it; and the finish */
@@ -381,6 +384,7 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
     if (near) k = advKind(R);      /* rise up early, so the numbers can be read before the water */
     if (k === 'tiles'){ D = 6.6; H = 7.5; A = 5.6; lookY = -0.6; y0 = 1; uu = R.u * 0.3; } else if (k === 'lily'){ D = 7; H = 5.6; A = 5.6; lookY = 0.1; y0 = 1; uu = R.u * 0.3; } else if (k === 'monkey'){ D = 8; H = 1.5; A = 6; lookY = 1.8; y0 = R.i > 0 || R.hop ? 2.4 : 1.5; uu = R.u * 0.3;      /* under the leafy beam, so the next swing's answers are in clear view */ } else if (k === 'mole'){ D = 7.4; H = 4.6; A = 7; lookY = 0.7; y0 = 1; } else if (k === 'balloon'){ D = 10.5; H = 3.4; A = 6; lookY = 2.1; } else if (k === 'train'){ D = 9.4; H = 5; A = 6.5; lookY = 1; } else if (k === 'car'){ D = 8.6; H = 3.7; A = 8; lookY = 1.5; } else if (k === 'write' || k === 'lang'){ D = 5.6; H = 2.6; A = 5; lookY = 1.6; }
     else if (k === 'boss' || R.m === 'win'){ m = advSec(R).a; if (R.m === 'win'){ m = advSec(R).b; ss = m - 10.5; D = 5.4; H = 3.3; A = 9; lookY = 1.6; uu = 0; y0 = 1; } else { ss = m + 4; uu = 0; D = 7; H = 4.4; A = 11; lookY = 1.7; y0 = 1; } } else if (k === 'boulder'){ ss = R.s + 9.5; D = 0; H = 4.3; A = -8; lookY = 1.5; y0 = 1; }
+    if (R.m === 'do' && ADVK[k].cam){ m = ADVK[k].cam(R); D = m.D; H = m.H; A = m.A; lookY = m.lookY; y0 = m.y0; uu = m.uu; if (m.ss != null) ss = m.ss; }
     if (k !== 'boulder'){ D *= 0.72 + big * 0.28; H *= 0.75 + big * 0.25; } if (asp < 1.2){ m = 1.2 / Math.max(0.45, asp); if (k === 'monkey') m = Math.min(m, 1.4); D *= m; H *= 0.7 + m * 0.4; }
     if (k === 'boulder' && R.t > R.go - 0.6){ D = 7.6 * (asp < 1.2 ? 1.4 : 1); H = 4; A = 8; lookY = 1.6; ss = R.s; }      /* first you see the rock coming, then you run */
     if (k === 'mole' && R.i > 0) D = Math.min(D, Math.max(2.5, ss - ADVK.mole.at(advSec(R), R.i - 1) - 5.4));      /* never inside the hill behind */
