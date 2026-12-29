@@ -22,15 +22,16 @@
       h('div', { class: 'itsparks', 'aria-hidden': 'true' }, stars),
       h('button', { class: 'itx', type: 'button', id: 'title-back', 'data-act': 'isle-close', 'aria-label': 'Back', text: '←' }),
       h('div', { class: 'itme', id: 'title-me' }, h('span', { class: 'itname', id: 'title-name', text: names }), h('span', { class: 'itcoin', id: 'title-coins', text: '🪙 ' + coinsOf(kid) }), h('span', { class: 'itlv', text: '⭐ ' + lvOf(xpOf(kid)) })),
-      h('div', { class: 'ittop' }, titleLogo(isl.name), h('p', { class: 'ittag', text: 'Explore · Play · Learn' })),
+      h('div', { class: 'ittop' }, titleLogo(isl.name), h('p', { class: 'ittag', text: ADV_ON ? '10 levels · 10 baddies · 1 trail' : 'Explore · Play · Learn' })),
       h('div', { class: 'itbot', id: 'title-menu' },
         h('div', { class: 'itrow main' },
           h('button', { class: 'itplay', type: 'button', id: 'title-play', 'data-act': 'title-play' }, h('span', { 'aria-hidden': 'true', text: '▶' }), ' Play'),
-          h('button', { class: 'itfree', type: 'button', id: 'title-free', 'data-act': 'title-play', 'data-v': 'free', text: '🏃 Free play' })),
+          ADV_ON ? null : h('button', { class: 'itfree', type: 'button', id: 'title-free', 'data-act': 'title-play', 'data-v': 'free', text: '🏃 Free play' })),
         h('div', { class: 'itrow' },
           h('button', { class: 'itbtn', type: 'button', id: 'title-hero', 'data-act': 'title-hero' }, h('span', { 'aria-hidden': 'true', text: '🦸' }), h('small', { text: 'My hero' })),
           h('button', { class: 'itbtn', type: 'button', id: 'title-shop', 'data-act': 'title-shop' }, h('span', { 'aria-hidden': 'true', text: '🛍️' }), h('small', { text: 'Coin shop' })),
-          h('button', { class: 'itbtn', type: 'button', id: 'title-more', 'data-act': 'title-more' }, h('span', { 'aria-hidden': 'true', text: '🗺️' }), h('small', { text: FR ? 'Islands' : 'Islands & players' })))),
+          ADV_ON ? [h('button', { class: 'itbtn', type: 'button', id: 'title-giant', 'data-act': 'adv-giant' }, h('span', { 'aria-hidden': 'true', text: '🦖' }), h('small', { text: 'My giant' })), h('button', { class: 'itbtn', type: 'button', id: 'title-salon', 'data-act': 'adv-store', 'data-v': 'salon' }, h('span', { 'aria-hidden': 'true', text: '💇' }), h('small', { text: 'Salon' })), h('button', { class: 'itbtn', type: 'button', id: 'title-tech', 'data-act': 'adv-store', 'data-v': 'tech' }, h('span', { 'aria-hidden': 'true', text: '🍊' }), h('small', { text: 'Orange Store' }))] : null,
+          ADV_ON && FR ? null : h('button', { class: 'itbtn', type: 'button', id: 'title-more', 'data-act': 'title-more' }, h('span', { 'aria-hidden': 'true', text: '🗺️' }), h('small', { text: ADV_ON ? 'Players' : FR ? 'Islands' : 'Islands & players' })))),
       h('div', { class: 'itpick', id: 'title-pick', hidden: true }));
   }
   function titleSplashDom(){
@@ -40,7 +41,7 @@
   /* Called at the end of isleStart when the game opens on the start-up screen. */
   function titleBegin(){
     var root = $('isle'), me = titleMe();
-    Object.keys(TITLE_ACTS).forEach(function(k){ ACTS[k] = TITLE_ACTS[k]; }); shopActs();
+    Object.keys(TITLE_ACTS).forEach(function(k){ ACTS[k] = TITLE_ACTS[k]; }); shopActs(); Object.keys(ADV_ACTS).forEach(function(k){ ACTS[k] = ADV_ACTS[k]; });
     IS.title = { t: 0, real: Date.now(), a: (me ? me.yaw : 0) + 0.55, a0: (me ? me.yaw : 0) + 0.3, out: null, ready: false, pick: '', light: '' };
     root.classList.add('titled'); root.classList.add('loading');
     add(root, [titleDom(), titleSplashDom()]);
@@ -74,6 +75,7 @@
     var Tt = IS.title, me = titleMe(), root = $('isle');
     if (!Tt || Tt.out != null || !Tt.ready) return;
     unlockAudio();
+    if (ADV_ON){ titlePick(''); isleSfx('yes'); advMapShow(); return; }      /* straight to the trail map: there is no wandering off (Adam, 29 Dec 2026) */
     IS.free = !!free; titlePick('');
     if (me){ IS.yaw = me.yaw + Math.PI; IS.cheer[me.id] = IS.t + 0.9; }      /* a little cheer, and the camera will come to rest behind them */
     Tt.out = 0; root.classList.add('leaving');
@@ -97,7 +99,7 @@
   var TITLE_ACTS = {
     'title-play': function(b){ if (IS && IS.title) titlePlay(!!b && b.getAttribute('data-v') === 'free'); },
     'title-hero': function(){ if (IS && IS.title && IS.title.out == null) titlePick('hero'); },
-    'title-shop': function(){ if (IS && IS.title && IS.title.out == null) titlePick('shop'); },
+    'title-shop': function(){ if (IS && IS.title && IS.title.out == null){ IS.shopStore = ''; IS.shopSel = ''; titlePick('shop'); } },
     'title-pick-done': function(){ if (IS && IS.title){ titlePick(''); titleCoins(); } },
     'title-hero-pick': function(b){ var v = b.getAttribute('data-v'), me = titleMe(); if (!IS || !IS.title || !me || !HEROES.some(function(q){ return q[0] === v; })) return; V.hero = V.hero || {}; V.hero[me.id] = v; savePrefs(); isleSfx('pop'); titlePick('hero'); if (IS.look[me.id]) IS.look[me.id].hero = v; },
     'title-more': function(){ if (!IS || !IS.title) return; var who = IS.who, isl = IS.island; isleStop(); $('isle').classList.remove('titled', 'loading', 'leaving', 'picking'); IS = { step: 'setup', who: who, island: isl }; isleBuild(); }

@@ -1421,6 +1421,7 @@ function APP(boot){
       o = p.zoo.extra && typeof p.zoo.extra === 'object' ? p.zoo.extra : {}; for (k in o) if (/^[a-z]{2,12}$/.test(k) && isNum(o[k]) && o[k] > 0) V.zoo.extra[k] = Math.min(6, Math.floor(o[k]));
     }
     if (p.grow) V.grow = growPrefs(p.grow);
+    if (p.adv) V.adv = advPrefs(p.adv);
     if (p.carBest && typeof p.carBest === 'object'){ V.carBest = {}; Object.keys(p.carBest).forEach(function(k){ var n = +p.carBest[k]; if (/^[a-z]{3,8}$/.test(k) && n > 0 && n < 9999) V.carBest[k] = Math.round(n); }); }
     if (p.shop && typeof p.shop === 'object' && !Array.isArray(p.shop)){
       V.shop = {};
@@ -1432,7 +1433,7 @@ function APP(boot){
       });
     }
   }
-  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, hero: V.hero, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, zoo: V.zoo, shop: V.shop, grow: V.grow, carBest: V.carBest, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet, fid: V.fid, fLook: V.fLook, stats: V.stats }; lsSet(PREFS, p); ssSet(PREFS, p); }
+  function savePrefs(){ var p = { kid: V.kid, me: V.me, keys: V.keys, group: V.group, target: V.target, seen: V.seen, seenAt: V.seenAt, seenSt: V.seenSt, place: V.place, fun: V.fun, look: V.look, hero: V.hero, built: V.built, seenLv: V.seenLv, seenTeam: V.seenTeam, seenPod: V.seenPod, waiting: V.waiting, sound: V.sound, told: V.told, isleLv: V.isleLv, isleLast: V.isleLast, isleSkin: V.isleSkin, coins: V.coins, xp: V.xp, wall: V.wall, coinBank: V.coinBank, houses: V.houses, zoo: V.zoo, shop: V.shop, grow: V.grow, adv: V.adv, carBest: V.carBest, stash: V.stash, missions: V.missions, sheetOk: V.sheetOk, worlds: V.worlds, seenCheer: V.seenCheer, pet: V.pet, fid: V.fid, fLook: V.fLook, stats: V.stats }; lsSet(PREFS, p); ssSet(PREFS, p); }
   function stashNow(){ return { ts: Date.now(), kid: V.kid, view: V.view, unlockedUntil: V.unlockedUntil, seen: V.seen, pending: V.pending }; }
   function syncStash(){ ssSet(STASH, stashNow()); }
 
@@ -3996,7 +3997,7 @@ function APP(boot){
       if (other) ageCheck(other, function(ok){ if (ok) go(); else isleBuild(); }); else go(); } },
     'isle-pick': function(b){ var v = b.getAttribute('data-v'); if (IS && IS.step === 'setup' && ISLANDS[v] && (v !== 'spain' || spainOpen())){ IS.island = v; V.isleLast = v; savePrefs(); isleBuild(); } },
     'isle-key': function(){ spainKey(); },
-    'isle-go': function(b){ if (IS && IS.step === 'setup' && !sheetLocked(IS.island, IS.who)){ unlockAudio(); IS.free = !!b && b.getAttribute('data-v') === 'free'; isleStart(); } },
+    'isle-go': function(b){ if (IS && IS.step === 'setup' && !sheetLocked(IS.island, IS.who)){ unlockAudio(); IS.free = !!b && b.getAttribute('data-v') === 'free'; if (ADV_ON){ IS.free = false; IS.wantTitle = true; IS.island = 'star'; } isleStart(); } },
     'sheet-ask': function(b){
       var k = b.getAttribute('data-k'), ph = (V.sheetPhoto || {})[k], isl = IS && IS.island;
       if (!KIDS[k] || !ph || ph.day !== today()) return;

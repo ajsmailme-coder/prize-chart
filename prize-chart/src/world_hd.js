@@ -261,11 +261,11 @@
     if (HD.sea){ HD.sc.remove(HD.sea); HD.sea.geometry.dispose(); HD.sea.material.dispose(); }
     if (!HD.seaN){ HD.seaN = hdNoiseNormal(T); }
     if (HD.seaH) HD.seaH.dispose(); HD.seaH = hdSeaHeights();
-    m = new T.ShaderMaterial({ fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { tH: { value: null }, tN: { value: null }, uT: { value: 0 }, uSpan: { value: HD_SEA_SPAN },
+    m = new T.ShaderMaterial({ fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { tH: { value: null }, tN: { value: null }, uT: { value: 0 }, uSpan: { value: HD_SEA_SPAN }, uOff: { value: new T.Vector2(0, 0) },
         uDeep: { value: new T.Vector3(q[0] * 0.5, q[1] * 0.62, q[2] * 0.8) }, uShal: { value: new T.Vector3(q[0] * 0.5 + 0.12, q[1] * 0.6 + 0.42, q[2] * 0.5 + 0.38) }, uSkyC: { value: new T.Vector3(0.62, 0.8, 1.0) }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3(1, 0.92, 0.75) } }]),
       vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: 'uniform sampler2D tH; uniform sampler2D tN; uniform float uT; uniform float uSpan; uniform vec3 uDeep; uniform vec3 uShal; uniform vec3 uSkyC; uniform vec3 uSunDir; uniform vec3 uSunC; varying vec3 vW;\n#include <common>\n#include <fog_pars_fragment>\n' +
-        'void main(){ vec2 huv = vW.xz / uSpan + 0.5; float inside = step(0.0, huv.x) * step(huv.x, 1.0) * step(0.0, huv.y) * step(huv.y, 1.0);\n' +
+      fragmentShader: 'uniform sampler2D tH; uniform sampler2D tN; uniform float uT; uniform float uSpan; uniform vec2 uOff; uniform vec3 uDeep; uniform vec3 uShal; uniform vec3 uSkyC; uniform vec3 uSunDir; uniform vec3 uSunC; varying vec3 vW;\n#include <common>\n#include <fog_pars_fragment>\n' +
+        'void main(){ vec2 huv = (vW.xz - uOff) / uSpan + 0.5; float inside = step(0.0, huv.x) * step(huv.x, 1.0) * step(0.0, huv.y) * step(huv.y, 1.0);\n' +
         'vec2 hh = texture2D(tH, huv).rg * 8.0 - 3.0; float d = mix(1.0, clamp((-0.1 - hh.x) / 2.4, 0.0, 1.0), inside), dw = mix(1.0, clamp((0.35 - hh.y) / 2.9, 0.0, 1.0), inside);\n' +      /* d: right at the edge; dw: the wide, smoothed depth */
         'vec2 r2 = vec2(vW.x * 0.6 - vW.z * 0.8, vW.x * 0.8 + vW.z * 0.6);\n' +      /* the second layer of ripples runs across the first, so they never line up in stripes */
         'vec3 n1 = texture2D(tN, vW.xz * 0.045 + vec2(uT * 0.011, uT * 0.007)).xyz * 2.0 - 1.0, n2 = texture2D(tN, r2 * 0.083 - vec2(uT * 0.013, -uT * 0.009)).xyz * 2.0 - 1.0;\n' +
@@ -1209,7 +1209,8 @@ g = new T.LatheGeometry([[0.02, 0.5], [0.36, 0.72], [0.56, 1.3], [0.62, 2.1], [0
     var T = HD.T, C = IS.cam, w = IG.cw, h = IG.ch, i, k, o, im, gm, c, a, gl, n, P = IS.pal;
     if (HD.w !== w || HD.h !== h){ HD.r.setSize(w, h, false); HD.w = w; HD.h = h; }
     HD.cam.aspect = w / h; HD.cam.fov = IFOV * 180 / Math.PI; HD.cam.position.set(IG.eye[0], IG.eye[1], IG.eye[2]); HD.cam.lookAt(C.x, C.y + (IS.lookUp != null ? IS.lookUp : NEW3D ? 1.7 : 1), C.z); HD.cam.updateProjectionMatrix();
-    if (NEW3D && IS.ridePlay) hdMineOn();
+    if (NEW3D && IS.ridePlay && IS.ridePlay.adv) advOn();
+    else if (NEW3D && IS.ridePlay) hdMineOn();
     else if (NEW3D){ if (HD.mine) hdMineOff(); hdLook(); HD.sc.fog.near = 45; HD.sc.fog.far = 170; if (!HD.paths && IS.rooms) hdPathsInit(); if (!HD.meadow) hdMeadowInit(); HD.windT.value = IS.t; HD.heroAt.value.set(C.x, C.y, C.z); hdMeadow(C.x, C.z); if (hdOwnTrees()){ if (!HD.trees) hdTreesInit(); hdTrees(C.x, C.z); hdTreeClear(); } hdCottages(C.x, C.z); if (!/nolife/.test(location.search)){ if (!HD.far) hdFarInit(); if (!HD.life) hdLifeInit(); hdLife(C.x, C.z); } if (HD.land && !HD.land.material.userData.painted){ HD.land.material.userData.painted = true; hdGroundPaint(HD.land.material); } }      /* soft mist and the meadow round the player */
     else { HD.sc.fog.near = C.d + 40; HD.sc.fog.far = C.d + 170; }
     HD.sun.position.set(C.x + HD.sunDir.x * 90, C.y + HD.sunDir.y * 90, C.z + HD.sunDir.z * 90); HD.sun.target.position.set(C.x, C.y, C.z); HD.sun.target.updateMatrixWorld();

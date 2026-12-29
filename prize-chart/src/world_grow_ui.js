@@ -174,7 +174,7 @@
     G.l++; U.won = giantWon(G.l); G.on = 1; G.t = G.a = G.c = 0; U.mode = 'grow'; U.t = 0; U.boom = 0; U.from = from; U.to = GROW_H[G.l]; IS.net.dirty = true; savePrefs();
     isleSfx('', [[260, 520, 0.2, 'triangle', 0.07], [330, 660, 0.2, 'triangle', 0.07, 0.28], [390, 780, 0.2, 'triangle', 0.07, 0.56], [520, 1040, 0.4, 'triangle', 0.08, 0.84]]); growPaint(); growPill();
   }
-  function growClose(){ var el = $('isle-grow'), root = $('isle'); if (IS && IS.growUI && (IS.growUI.mode === 'grow' || IS.growUI.snap)) growPhoto(IS.growUI.p); if (el) el.remove(); if (root) root.classList.remove('growing'); if (!IS || !IS.growUI) return; IS.growUI = null; growPill(); IS.net.dirty = true; IS.saveAt = IS.t + 0.5; }
+  function growClose(){ var el = $('isle-grow'), root = $('isle'); if (IS && IS.growUI && (IS.growUI.mode === 'grow' || IS.growUI.snap)) growPhoto(IS.growUI.p); if (el) el.remove(); if (root) root.classList.remove('growing'); if (!IS || !IS.growUI) return; IS.growUI = null; if (IS.hubGrow){ IS.hubGrow = null; IS.cam = null; savePrefs(); advHub(!!IS.hubMap); IS.hubMap = false; return; } growPill(); IS.net.dirty = true; IS.saveAt = IS.t + 0.5; }
   function growPanel(p){ if (!IS || IS.step !== 'play' || IS.title || IS.growUI || !growFreeUI(p)) return; isleSfx('pop'); growOpenUI(p, 'panel'); }
   function growFreeUI(p){ return !(IS.inside || IS.zooUI || IS.shopUI || IS.mapUI || IS.typing || IS.book || IS.ridePlay || IS.qq || rescueScene()) && !!p; }
   function growGo(){      /* off to where the mission is */
@@ -208,9 +208,9 @@
     }
     else {
       loc = IS.g.players.filter(function(q){ return q.local; });
-      kids.push(h('div', { class: 'igk' }, h('div', { class: 'igtop' }, h('p', { class: 'igh', text: (loc.length > 1 ? nameOf(p) + ' · ' : '') + (G.l >= 10 ? '🏆 Mega giant' : 'Mission ' + (G.l + 1) + ' of 10') }), loc.length > 1 ? h('button', { type: 'button', class: 'igo', 'data-g': 'who', text: nameOf(loc[loc[0] === p ? 1 : 0]) }) : null, h('button', { type: 'button', class: 'igx', id: 'grow-x', 'data-g': 'x', 'aria-label': 'Close', text: '×' })),
-        h('div', { class: 'igm' }, step(T[0], T[1].replace('3 rescues', M[1] > 1 ? '3 rescues' : 'a rescue'), G.t, M[1], 't'), step('🧠', 'Right answers', G.a, M[2], 'a'), step('🪙', 'Win coins', G.c, M[3], 'c')),
-        G.t < M[1] ? h('button', { type: 'button', class: 'igo big', id: 'grow-go', 'data-g': 'go', text: 'Go! ➜' }) : null,
+      kids.push(h('div', { class: 'igk' }, h('div', { class: 'igtop' }, h('p', { class: 'igh', text: (loc.length > 1 ? nameOf(p) + ' · ' : '') + (G.l >= 10 ? '🏆 Mega giant' : ADV_ON ? (G.l ? 'My giant · level ' + G.l : 'Beat level 1 to win a giant!') : 'Mission ' + (G.l + 1) + ' of 10') }), loc.length > 1 ? h('button', { type: 'button', class: 'igo', 'data-g': 'who', text: nameOf(loc[loc[0] === p ? 1 : 0]) }) : null, h('button', { type: 'button', class: 'igx', id: 'grow-x', 'data-g': 'x', 'aria-label': 'Close', text: '×' })),
+        ADV_ON ? (G.l && G.l < 10 ? h('p', { class: 'igh', style: { fontSize: '1rem' }, text: '⬆️ Beat level ' + (G.l + 1) + ' to grow again' }) : null) : h('div', { class: 'igm' }, step(T[0], T[1].replace('3 rescues', M[1] > 1 ? '3 rescues' : 'a rescue'), G.t, M[1], 't'), step('🧠', 'Right answers', G.a, M[2], 'a'), step('🪙', 'Win coins', G.c, M[3], 'c')),
+        !ADV_ON && G.t < M[1] ? h('button', { type: 'button', class: 'igo big', id: 'grow-go', 'data-g': 'go', text: 'Go! ➜' }) : null,
         G.l ? h('div', { class: 'igr1' }, card('me', '🧒', 'Me', !G.on, 'igd'), GIANT_IDS.map(function(k){ var at = GIANTS[k].at || 0, b = card('k:' + k, GIANTS[k].icon, GIANTS[k].name + (at > G.l ? ', wins at level ' + at : ''), G.on && G.k === k, 'igd' + (at > G.l ? ' lock' : '')); if (at > G.l) b.appendChild(h('i', { text: '🔒' + at })); return b; })) : null,
         G.l > 1 && G.on ? h('div', { class: 'igr1 ups' }, (function(){ row = []; for (i = 2; i <= G.l; i++) row.push(h('span', { class: 'igu' }, [0, 1, 2].map(function(n){ return card('u:' + i + '_' + n, GROW_UP[i][n + 1][0], GROW_UP[i][n + 1][1], G.u[i] === n, 'igd'); }))); return row; })()) : null));
     }

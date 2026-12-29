@@ -288,6 +288,8 @@
   /*__CARS_UI__*/
   /*__STORES_UI__*/
   /*__GROW_UI__*/
+  /*__ADV_UI__*/
+  /*__ADV2_UI__*/
   /* the ground of the four lands */
   var ZONE_GROUND = { snow: [0.92, 0.95, 1], mega: [0.66, 0.6, 0.95], forest: [0.24, 0.52, 0.24], wood: [0.6, 0.64, 0.3], zoo: [0.78, 0.72, 0.62] };
   function isleMesh(){
@@ -703,7 +705,7 @@
     if (out < 0.05) igLabel(x + shake, y + 1.12 * k, z + 0.74 * k, 1.16 * k, 'p:' + text, 'p', false, 1);
   }
   function isleScene(){
-    if (IS.ridePlay){ mineDraw(); return; }
+    if (IS.ridePlay){ if (IS.ridePlay.adv) advDraw(); else mineDraw(); return; }
     var g = IS.g, t = IS.t, P = IS.pal, blue = [0.14, 0.28, 1], gold = [1, 0.78, 0.24], teal = [0.05, 0.65, 0.63], cream = [0.99, 0.97, 0.9], grey = [0.56, 0.64, 0.76], T = ISLE.TREE, gy = ISLE.groundAt(T.x, T.z);
     var loc = g.players.filter(function(p){ return p.local; }), i, j, k, R, L, c, s, m, u, y, key, need, col, H = g.hill, lit, fx = IG.fx, fz = IG.fz;
     function wants(id){ return loc.some(function(p){ return !ISLE.has(g, p, id); }); }
@@ -863,7 +865,7 @@
     return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * IG.cw, (1 - ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5 + 0.5)) * IG.ch];
   }
   function isleCam(dt){
-    if (IS.ridePlay){ mineCam(dt); return; }
+    if (IS.ridePlay){ if (IS.ridePlay.adv) advCam(dt); else mineCam(dt); return; }
     var YW, PT, g = IS.g, C = IS.cam, n = 0, x = 0, y = 0, z = 0, sep = 0, a = null, i, p, d, asp = IG.w / IG.h, k = dt <= 0 ? 1 : Math.min(1, dt * 5), hs, a0;
     for (i = 0; i < g.players.length; i++){ p = g.players[i]; if (!p.local) continue; x += p.x; z += p.z; y += Math.max(0, p.dead > 0 ? p.safe.y : p.y); n++; if (a) sep = Math.sqrt((a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)); a = p; }
     x /= n; y /= n; z /= n; YW = IS.yaw || 0; PT = IS.pitch != null ? IS.pitch : (HD && NEW3D ? 0.3 : IPITCH); if (!(HD && NEW3D)){ x -= Math.sin(YW) * (n > 1 ? 1.6 : 2.6); z -= Math.cos(YW) * (n > 1 ? 1.6 : 2.6); }      /* look a little ahead, the way the camera faces */
@@ -1520,7 +1522,7 @@
     if (IS.title) titleStep(dt);
     solidStep();
     ISLE.tick(g, dt);
-    if (IS.ridePlay) mineStep(dt); else { roomsStep(); mineNear(); storeNear(); rescueStep(dt); } storeStep(); roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt); growStep(dt);
+    if (IS.ridePlay) (IS.ridePlay.adv ? advStep : mineStep)(dt); else { roomsStep(); mineNear(); storeNear(); rescueStep(dt); } storeStep(); roomTick(dt); zoneStep(); shopStep(dt); skyStep(dt); growStep(dt);
     if (IS.net.on) isleLink(dt);
     for (i = IS.balls.length - 1; i >= 0; i--){ b = IS.balls[i]; if (t - b.t0 >= b.dur){ IS.balls.splice(i, 1); IS.aim[b.p] = 0; ISLE.answer(g, b.p, b.j); } }
     isleEvents();
@@ -1993,7 +1995,7 @@
   /* ---------- the Wizard: leads the way, helps with the answer, and keeps nodding off ---------- */
   function wizInit(){ IS.wiz = { x: 7, z: 5, hx: 7, hz: 5, y: ISLE.groundAt(7, 5), yaw: 0, st: 'idle', walk: 0, speed: 0, nap: 60 + Math.random() * 40, talk: 0 }; }
   /* Someone is already being talked to (or doing a quiz, a race, an arm wrestle): nobody else chips in. */
-  function busyNow(){ var g = IS.g; return !!(IS.ridePlay || rescueScene() || growBusy() || IS.chat || IS.team || IS.book || IS.typing || g.players.some(function(q){ return q.local && (q.act || q.race || q.task); })); }
+  function busyNow(){ var g = IS.g; return !!(IS.ridePlay || IS.hub || rescueScene() || growBusy() || IS.chat || IS.team || IS.book || IS.typing || g.players.some(function(q){ return q.local && (q.act || q.race || q.task); })); }
   function wizLead(p){
     var g = IS.g, best = null, bd = 1e9, kid = p.kid, n;
     g.rings.forEach(function(R){ var d = (R.x - p.x) * (R.x - p.x) + (R.z - p.z) * (R.z - p.z); if (!ISLE.has(g, p, R.id) && d < bd){ bd = d; best = R; } });
@@ -3034,6 +3036,8 @@
     var k = String(ev.key || '').toLowerCase(), g, two, n;
     if (!IS || IS.step !== 'play') return false;
     if (IS.title){ if ((k === 'enter' || k === ' ') && down) titlePlay(false); return true; }
+    if ($('adv-map')) return false;
+    if (IS.ridePlay && IS.ridePlay.adv) return advKey(k, down, ev.repeat);
     if (IS.ridePlay && down && (k === 'arrowleft' || k === 'a' || k === 'arrowright' || k === 'd')) minePick(k === 'arrowleft' || k === 'a' ? 'L' : 'R');      /* on the mine cart: the arrow keys pick the way (and lean) */
     g = IS.g; two = IS.who.length > 1;
     if (k === ' ' || k === 'spacebar'){ if (down && !ev.repeat){ if (g.players[0].ctl.jump) g.players[0].ctl.jump2 = true; g.players[0].ctl.jump = true; } return true; }
@@ -3137,7 +3141,7 @@
     who.forEach(function(k){ opts[k] = friendLevel(k, isleLevel(k)); });
     V.isleLast = island; ISLE.setIsland(island);
     IS = { step: 'play', island: island, who: who, g: ISLE.newGame(who, opts, Math.random), pal: islePal(), t: 0, last: 0, raf: 0, hold: false, camDt: 0, cam: null, px: 30, keys: {}, look: {}, men: {}, sink: {}, rise: {}, plat: [0, 0, 0], platText: null,
-      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { V: V, grow: { of: growOf, m: growM, task: growTask, count: growCount }, reach: rescueReach, aim: rescueAim, step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, fit: function(){ isleBarFit(); }, hd: function(){ return HD; }, prims: function(){ return IB; }, models: function(){ return HDM; }, light: function(n){ if (HD){ hdLook(); hdLight(n); } }, warp: function(id){ isleWarp(id); }, ask: function(k, a){ var p0 = IS.g.players[0]; return k === 'chat' ? chatQ(p0, a) : k === 'word' ? wordQ(p0) : k === 'words' ? wordsQ(p0) : k === 'zone' ? zoneQ(a, p0) : k === 'zoo' ? zooQ(a, zooPens()[a === 'build' ? 0 : rint(0, 29)], p0) : k === 'year' ? yearOf(p0) : null; } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
+      net: { on: false, p: 0, h: -9, dirty: false }, streak: {}, trail: {}, wheelSpin: {}, chat: null, met: {}, lastPick: {}, askAt: {}, hinted: {}, hint: null, team: null, wiz: null, teach: {}, treats: [], treatN: 0, storm: null, nextStorm: 120, coinPop: [], saveAt: 0, book: null, hushed: false, chop: {}, dug: {}, shake: {}, typing: null, wheel: -1, press: null, frogs: isleFrogs(), frogN: 0, rode: 0, tricks: {}, hi5: [], music: 0, noteT: 0, mapT: 0, mapImg: null, prints: [], printT: {}, printSide: {}, sparkT: 0, fade: {}, treeA: 1, ddt: 0, api: { V: V, adv: { start: function(l, f){ advTitleOff(); return advStart(shopMe(), l, f); }, of: advOf, pick: advPick, hub: advHub, defs: ADV, kinds: ADVK, enter: advEnter, sec: advSec, paint: advPaint, off: function(){ advTitleOff(); } }, grow: { of: growOf, m: growM, task: growTask, count: growCount }, reach: rescueReach, aim: rescueAim, step: isleStep, draw: isleDraw, proj: isleProj, isle: ISLE, fit: function(){ isleBarFit(); }, hd: function(){ return HD; }, prims: function(){ return IB; }, models: function(){ return HDM; }, light: function(n){ if (HD){ hdLook(); hdLight(n); } }, warp: function(id){ isleWarp(id); }, ask: function(k, a){ var p0 = IS.g.players[0]; return k === 'chat' ? chatQ(p0, a) : k === 'word' ? wordQ(p0) : k === 'words' ? wordsQ(p0) : k === 'zone' ? zoneQ(a, p0) : k === 'zoo' ? zooQ(a, zooPens()[a === 'build' ? 0 : rint(0, 29)], p0) : k === 'year' ? yearOf(p0) : null; } }, parts: [], fly: [], balls: [], lights: [], bulbs: bulbs, cheer: {}, land: {}, miss: {}, said: {}, aim: {}, toastT: 0, padT: 0, padSay: 0, bridgeT: 0, topOn: 0, fire: 0, fired: false, nextFire: 0, endAt: 0,
       pad: who.map(function(){ return { pid: null, mx: 0, mz: 0, ox: 0, oy: 0, R: 50 }; }), q: { scale: 2, sh: true, acc: 0, n: 0 } };
     who.forEach(function(k){ IS.look[k] = isleLook(k); });
     IS.free = free; IS.okKey = ''; IS.inv = {};
@@ -3253,12 +3257,12 @@
     root.textContent = ''; root._w = IS;
     if (IS.step === 'setup'){
       add(root, h('div', { class: 'icard', id: 'isle-setup' },
-        h('div', { class: 'ihero', 'data-island': IS.island }, h('h2', { id: 'isle-title', text: ISLANDS[IS.island].name }), h('p', { id: 'isle-how', text: ISLANDS[IS.island].how }), hear('isle-hear', 4, ISLANDS[IS.island].how)),
+        h('div', { class: 'ihero', 'data-island': IS.island }, h('h2', { id: 'isle-title', text: ISLANDS[IS.island].name }), h('p', { id: 'isle-how', text: ADV_ON ? 'Follow the trail. Beat all ten baddies!' : ISLANDS[IS.island].how }), hear('isle-hear', 4, ADV_ON ? 'Follow the trail. Beat all ten baddies!' : ISLANDS[IS.island].how)),
         h('div', { class: 'ibody' },
           lobbyBox(),
           API ? lbBox() : null,
-          h('p', { class: 'ilab', text: 'Which island?' }),
-          h('div', { class: 'iisles', role: 'group', 'aria-label': 'Which island' }, isleOrder().map(function(id){
+          ADV_ON ? null : h('p', { class: 'ilab', text: 'Which island?' }),
+          ADV_ON ? null : h('div', { class: 'iisles', role: 'group', 'aria-label': 'Which island' }, isleOrder().map(function(id){
             var I = ISLANDS[id];
             return h('button', { type: 'button', class: 'iisle', id: 'isle-pick-' + id, 'data-act': 'isle-pick', 'data-v': id, 'data-island': id, 'aria-pressed': String(IS.island === id) },
               h('span', { class: 'iic', 'aria-hidden': 'true', text: I.icon }), h('b', { text: I.name }), h('small', { text: I.what }),
@@ -3285,8 +3289,8 @@
                 ANIMAL_ORDER.map(function(id){ return h('button', { type: 'button', class: 'iskin', id: 'isle-skin-' + k + '-' + id, 'data-act': 'isle-skin', 'data-k': k, 'data-v': id, 'aria-pressed': String(cur === id) }, h('span', { text: ANIMALS[id].icon }), h('small', { text: ANIMALS[id].name })); }))];
           }),
           (API && liveKey() && !FR) ? h('p', { class: 'ilab2', id: 'isle-two-ipads', text: 'Two iPads? Each pick your own name and tap Go. You will see each other on the island.' }) : null,
-          h('ul', { class: 'ihow' }, h('li', { text: 'Push the round stick to walk.' }), h('li', { text: 'Tap Jump to jump. Tap it again in the air to flip!' }), h('li', { text: '⚡ is a super jump. 🌀 rolls. Swipe across 🌀 to side step.' }), h('li', { text: 'Find the friends from the league and say hello.' }), h('li', { text: 'Hold your character to shout, wave or whistle. Ride the bikes and scooters!' }), h('li', { text: 'Can you find all the red-eyed tree frogs? 🐸' })),
-          h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'isle-back', 'data-act': 'isle-close', text: 'Back' }), h('button', { class: 'ikey', type: 'button', id: 'isle-key', 'data-act': 'isle-key', 'aria-label': 'Secret key', text: '🔑' }), sheetLocked(IS.island, IS.who) ? h('button', { class: 'ibig', type: 'button', id: 'isle-go-star', 'data-act': 'isle-pick', 'data-v': 'star', text: '🏝️ Star Island' }) : [h('button', { class: 'ibig free', type: 'button', id: 'isle-go-free', 'data-act': 'isle-go', 'data-v': 'free', text: '🏃 Free play' }), h('button', { class: 'ibig', type: 'button', id: 'isle-go', 'data-act': 'isle-go', text: '⭐ Star hunt' })]))));
+          ADV_ON ? null : h('ul', { class: 'ihow' }, h('li', { text: 'Push the round stick to walk.' }), h('li', { text: 'Tap Jump to jump. Tap it again in the air to flip!' }), h('li', { text: '⚡ is a super jump. 🌀 rolls. Swipe across 🌀 to side step.' }), h('li', { text: 'Find the friends from the league and say hello.' }), h('li', { text: 'Hold your character to shout, wave or whistle. Ride the bikes and scooters!' }), h('li', { text: 'Can you find all the red-eyed tree frogs? 🐸' })),
+          h('div', { class: 'irow' }, h('button', { class: 'ibig ghost', type: 'button', id: 'isle-back', 'data-act': 'isle-close', text: 'Back' }), h('button', { class: 'ikey', type: 'button', id: 'isle-key', 'data-act': 'isle-key', 'aria-label': 'Secret key', text: '🔑' }), sheetLocked(IS.island, IS.who) ? h('button', { class: 'ibig', type: 'button', id: 'isle-go-star', 'data-act': 'isle-pick', 'data-v': 'star', text: '🏝️ Star Island' }) : [ADV_ON ? null : h('button', { class: 'ibig free', type: 'button', id: 'isle-go-free', 'data-act': 'isle-go', 'data-v': 'free', text: '🏃 Free play' }), h('button', { class: 'ibig', type: 'button', id: 'isle-go', 'data-act': 'isle-go', text: ADV_ON ? '▶ Play' : '⭐ Star hunt' })]))));
       IS.who.forEach(function(k){ var inp = $('isle-photo-' + k); if (inp) inp.addEventListener('change', function(){ if (inp.files && inp.files[0]) sheetPhotoIn(k, inp.files[0]); }); });
       return;
     }
