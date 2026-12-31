@@ -169,9 +169,10 @@
       if (R.s >= S.a - 0.05 && (R.y <= 1 || !ADVK[k].next)) advEnter(R);
     } else if (R.m === 'do'){
       if (ADVK[k].next) advFree(R, S, dt, mx, mz);
+      else if (k === 'boss') advPads(R, S, dt, mx, mz);
       else if (ADVK[k].own){}
       else if (advJumps(R)){      /* hold a direction, press (or hold) Jump: no direction means straight on */
-        R.aim = mx < -0.35 && -mx > mz * 0.45 ? 0 : mx > 0.35 && mx > mz * 0.45 ? 2 : mz > 0.3 ? 1 : -1; if ((R.jump || R.jh) && R.aim >= 0 && R.free) advPick(R.aim); }
+        R.aim = mx < -0.35 && -mx > mz * 0.45 ? 0 : mx > 0.35 && mx > mz * 0.45 ? 2 : mz > 0.3 ? 1 : -1; if ((R.jump || R.jh) && R.free) advPick(R.aim < 0 ? 1 : R.aim); }
       else { j = mx < -0.5 ? 0 : mx > 0.5 ? 2 : mz > 0.5 && k !== 'boulder' ? 1 : -1; if (j < 0) R.held = false; else if (!R.held && !R.stick){ R.held = true; advPick(j); } }
       if (ADVK[k].step) ADVK[k].step(R, S, dt, mx, mz); R.jump = false;
     } else if (R.m === 'win'){ R.wt += dt; if (Math.random() < dt * 5 && !still()) advPuff(R, R.box.x + (Math.random() - 0.5) * 5, R.box.y + 3, R.box.z + (Math.random() - 0.5) * 5, cpick([[1, 0.8, 0.2], [0.3, 0.8, 1], [1, 0.4, 0.7], [0.5, 1, 0.5]]), 4, 0.2, 8); }
@@ -197,6 +198,14 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
     if (A.to != null){ w = Math.min(1, dt / Math.max(dt, A.d - A.t + dt)); R.s += (N.s - R.s) * w; R.u += (N.us[A.to] - R.u) * w; R.face = Math.atan2(-(N.us[A.to] - A.u0), 3); }
     R.v = 5; R.y = A.y0 + ((A.to != null ? N.y : A.y0) - A.y0) * u + Math.sin(u * Math.PI) * 1.35;
     if (u >= 1){ j = A.to; R.air = null; R.land = R.t + 0.12; if (j == null){ R.y = A.y0; return; } R.s = N.s; R.u = N.us[j]; R.y = N.y; R.pf = { s: N.s, u: R.u, l: N.l, w: N.w, y: N.y }; K.landed(R, S, j); }
+  }
+  /* the boss's three pumps: walk about in front of them and step on one, or jump and land on the one you are heading for (Adam, 31 Dec
+     2026: "won't work when trying to pump balloon": Jump on its own used to do nothing) */
+  function advPads(R, S, dt, mx, mz){
+    var j, b = 1, w = 5; if (!R.free || R.beat){ R.v = 0; R.face = 0; R.aim = -1; return; }
+    R.v = Math.min(1, Math.hypot(mx, mz)) * w; if (R.v > 0.3) R.face = Math.atan2(-mx, mz); R.s = Math.max(S.a + 2.4, Math.min(S.a + 8, R.s + mz * w * dt)); R.u = Math.max(-2.6, Math.min(2.6, R.u + mx * w * dt));
+    for (j = 0; j < 3; j++) if (Math.abs(ADV_U[j] - R.u) < Math.abs(ADV_U[b] - R.u)) b = j; R.aim = mx < -0.5 && b > 0 && mz < 0.9 ? b - 1 : mx > 0.5 && b < 2 && mz < 0.9 ? b + 1 : b;
+    if (R.jump || R.jh) advPick(R.aim); else if (R.s > S.a + 6.9) advPick(b);
   }
   function advWet2(R, S, back){      /* the wrong one: down it goes, a splash, and up again where you jumped from */
     advSplash(R); R.free = false; advHop(R, R.s, R.u, -1.6, 0, 0.35, function(){ R.s = back.s; R.u = back.u; advHop(R, back.s, back.u, back.y, 1.6, 0.5, function(){ R.sink = null; R.pf = back.pf; R.land = R.t + 0.3; R.free = true; advSave(R); advPaint(); }); });
@@ -297,9 +306,9 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
       enter: function(R, S, back){ R.n = ADV_N.lang; if (!back) R.i = 0; R.s = S.a + 2; R.u = -1.2; R.y = 1; R.lk = ['es', 'fr', 'de'][(R.L + (R.L > 5 ? 1 : 0)) % 3]; advTalk(R); },
       draw: function(R, S){ var c = advPos(R, S.a + 6, 1.1, 1), n = { es: 'Doctor_Female_Young', fr: 'Chef_Female', de: 'Worker_Male' }[R.lk || 'es']; hdModel(n, c.x, c.y, c.z, c.yaw + Math.PI, 1.1, R.cheer > R.t ? 'Victory' : 'Idle', R.t); c = advPos(R, S.a + 7.6, 0, 1); igPush(); igT(c.x, c.y, c.z); igRY(c.yaw); [-2.4, 2.4].forEach(function(x){ igCube(x, 1.9, 0, 0.2, 3.8, 0.2, [0.95, 0.95, 0.97]); }); igPop(); advSign('fl', { es: '🇪🇸', fr: '🇫🇷', de: '🇩🇪' }[R.lk || 'es'] + ' ' + { es: 'Hola!', fr: 'Bonjour!', de: 'Hallo!' }[R.lk || 'es'], c.x, c.y + 3.6, c.z, c.yaw, 0, 5, 1.3, '#ffffff', '#0A1A5C'); } },
     boss: { how: '',
-      enter: function(R, S, back){ R.goal = R.T.goal || 5; if (!back){ R.me = R.th = 0; } R.s = S.a + 4; R.u = 0; R.y = 1; R.n = R.goal; R.act = null; advAsk(R); },
-      pick: function(R, S, j){ var me = this, Q = R.q, ok = Q.good === j; R.free = false; isleSfx('jump'); R.pick = j;
-        advHop(R, S.a + 8, ADV_U[j], 1.32, 1.5, 0.5, function(){ R.press = { j: j, ok: ok, t: R.t };
+      enter: function(R, S, back){ R.goal = R.T.goal || 5; if (!back){ R.me = R.th = 0; } R.me = Math.min(R.me, R.goal - 1); R.th = Math.min(R.th, R.goal - 1); R.beat = 0; R.s = S.a + 4; R.u = 0; R.y = 1; R.n = R.goal; R.act = null; advAsk(R); },
+      pick: function(R, S, j){ var me = this, Q = R.q, ok = Q.good === j; R.free = false; isleSfx('jump'); R.pick = j; R.face = 0;
+        advHop(R, S.a + 8, ADV_U[j], 1.32, R.s > S.a + 6.8 ? 0.5 : 1.5, R.s > S.a + 6.8 ? 0.25 : 0.5, function(){ R.press = { j: j, ok: ok, t: R.t };
           if (ok){ R.me++; advRight(R, 3); } else { R.th++; advWrong(R, mathsAns(Q)); } R.act = { ok: ok, t: R.t }; isleSfx('', ok ? [[200, 700, 0.5, 'sine', 0.06]] : [[400, 150, 0.4, 'square', 0.04]]); advSave(R); advPaint();
           setTimeout(function(){ if (!IS || IS.ridePlay !== R) return; R.press = null;
             if (R.me >= R.goal){ R.beat = R.t; isleSfx('boom'); advBoom(R, S, false); setTimeout(function(){ if (IS && IS.ridePlay === R) advHop(R, S.b - 6.4, 0, 1, 1.4, 0.9, function(){ advDone(R); }); }, 1500); return; }
@@ -352,7 +361,7 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
     advGate(R, S);
     if (R.m === 'win'){ q = R.box; n = Math.min(1, R.wt * 1.4); igPush(); igT(q.x, q.y, q.z); igRY(q.yaw); igCube(0, 0.6, 0, 2.3, 1.2, 1.5, [0.55, 0.34, 0.18]); [-0.8, 0.8].forEach(function(x){ igCube(x, 0.62, 0, 0.2, 1.26, 1.56, [1, 0.8, 0.25]); }); igPush(); igT(0, 1.2, 0.72); igRX(n * 1.7); igCube(0, 0.22, -0.72, 2.3, 0.46, 1.5, [0.62, 0.4, 0.22]); igPop(); if (n > 0.4){ igSph(0, 1.3, 0, 1.9, 0.9, 1.1, [1, 0.82, 0.2], 0.55); for (n = 0; n < 3; n++) if (n < R.stars) isleStar((n - 1) * 1.5, 3.3 + Math.sin(t * 2 + n) * 0.12 + (n === 1 ? 0.5 : 0), 0, 0.62, t * 1.4, [1, 0.86, 0.2], 0.6); } igPop(); }
     /* the hero */
-    o = { yaw: c.yaw + (R.m === 'walk' || ADVK[k].next ? (R.face || 0) : 0), v: R.m === 'walk' || R.run || (R.m === 'do' && ADVK[k].next && !R.air) ? (H ? 7 : R.v) : 0, up: R.cheer > t && !H ? 1 : 0, air: !!H || !!R.air || R.y > 1.06, acc: R.m === 'do' ? ADVK[k].acc : null };
+    o = { yaw: c.yaw + (R.m === 'walk' || ADVK[k].next || k === 'boss' ? (R.face || 0) : 0), v: R.m === 'walk' || R.run || (R.m === 'do' && (ADVK[k].next || k === 'boss') && !R.air) ? (H ? 7 : R.v) : 0, up: R.cheer > t && !H ? 1 : 0, air: !!H || !!R.air || R.y > 1.06, acc: R.m === 'do' ? ADVK[k].acc : null };
     if (R.m === 'do' && /^(tiles|lily|balloon)$/.test(k)) o.small = 1.85;      /* a big giant would stand in front of the answers */
     if (R.m === 'do'){
       if (k === 'monkey' && R.hang){ o.hang = true; o.air = false; o.up = 0; if (H) o.tr = { rx: Math.sin(H.t / H.d * Math.PI * 2) * 0.5, h: 1.6 }; }
@@ -374,7 +383,7 @@ if (!A.fix && u < 0.6){ j = advAim(N, A.u0, mx, mz); if (j >= 0) A.to = j; } R.a
     else if (k === 'balloon'){ c = advPos(R, S.a + 0.6, 0, 0.95); hdModel('av:balloon', c.x, c.y, c.z, c.yaw, 1, '', 0); }
     else if (k === 'train'){ c = advPos(R, S.a + 11, 0, 1.06); hdModel('av:loco', c.x, c.y, c.z, c.yaw, 1, '', 0); }
     else if (k === 'car'){ c = advPos(R, S.a + 2.6, 0, 1.05); hdModel('rv:' + ['zip', 'bolt', 'comet'][R.L % 3], c.x, c.y, c.z, c.yaw, 0.86, '', 0); HDM.list[HDM.n - 1].ex = {}; }
-    else if (/^(write|lang|dash|boat|goal|ducks)$/.test(k)){ n = R.q; R.q = null; K.draw(R, S); R.q = n; }
+    else if (/^(write|lang|dash|boat|goal|ducks)$/.test(k)){ n = [R.q, R.m]; R.q = null; R.m = 'walk'; try { K.draw(R, S); } finally { R.q = n[0]; R.m = n[1]; } }      /* always hand the question back, whatever happens in here */
     else if (k === 'boss' || k === 'boulder'){ c = advPos(R, S.a + 16.5, 0, 1.3); if (k === 'boss'){ igCyl(c.x, 1.12, c.z, 11, 0.36, 6, [0.86, 0.34, 0.4]); } hdModel('av:v-' + R.T.v, c.x, c.y, c.z, c.yaw + Math.PI, 1.18, '', 0); HDM.list[HDM.n - 1].ex = { t: R.t, mood: 0 }; } }
   function advPrev(R, S){ var c, n; if (R.s - S.b > 30) return; if (S.k === 'monkey') for (n = 0; n < 4; n++){ c = advPos(R, ADVK.monkey.at(S, n), 0, 0); hdModel('av:vines', c.x, 0, c.z, c.yaw, 1, '', 0); } else if (S.k === 'mole'){ c = advPos(R, ADVK.mole.at(S, 2), 0, 1); hdModel('av:hill', c.x, 0.95, c.z, c.yaw, 1, '', 0); } else if (S.k === 'balloon'){ c = advPos(R, S.b - 0.4, 3.4, 0.95); hdModel('av:balloon', c.x + 0, c.y, c.z, c.yaw, 1, '', 0); } }
   /* an arch over the path at the start of each part, with its picture on it; and the finish */

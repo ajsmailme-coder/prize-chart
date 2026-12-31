@@ -40,6 +40,7 @@
       hc = document.createElement('canvas'); hc.id = 'isle-hd'; hc.className = 'ihd'; hc.setAttribute('aria-hidden', 'true'); cv.parentNode.insertBefore(hc, cv);
       r = new T.WebGLRenderer({ canvas: hc, antialias: false, powerPreference: 'high-performance' });
     } catch (e) { if (hc && hc.parentNode) hc.parentNode.removeChild(hc); return false; }
+    r.domElement.addEventListener('webglcontextlost', function(ev){ ev.preventDefault(); hdLost(); });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
     r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.92; r.outputColorSpace = T.SRGBColorSpace;
     sc = new T.Scene();
@@ -228,6 +229,10 @@
     var A = HD_LIGHT[a], B = HD_LIGHT[b], M = {}, key;
     for (key in A){ M[key] = Array.isArray(A[key]) ? A[key].map(function(v, i){ return v + (B[key][i] - v) * k; }) : A[key] + (B[key] - A[key]) * k; }
     hdLight(M);
+  }
+  function hdLost(){      /* the iPad took the graphics away (too many apps open): keep their place and offer one big button to carry on */
+    var root = document.getElementById('isle'); if (!root || document.getElementById('isle-lost') || !IS || IS.over) return; try { if (IS.ridePlay && IS.ridePlay.adv) advSave(IS.ridePlay); savePrefs(); } catch (e) {}
+    var b = h('button', { type: 'button', class: 'avbig', text: 'Carry on ➜' }), el = h('div', { id: 'isle-lost', style: { position: 'absolute', inset: '0', zIndex: 60, display: 'flex', flexDirection: 'column', gap: '18px', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(180deg,#6fd0f5,#2a86d8)', fontFamily: 'var(--display)', color: '#fff', fontWeight: 900, fontSize: '30px' } }, h('span', { text: '⭐ Your place is saved' }), b); b.addEventListener('click', function(){ location.reload(); }); root.appendChild(el);
   }
   function hdLight(name){
     var L = typeof name === 'string' ? (HD_LIGHT[name] || HD_LIGHT.day) : name, S = HD.sky && HD.sky.material.uniforms, set = function(u, c){ u.value.set(c[0], c[1], c[2]); };
